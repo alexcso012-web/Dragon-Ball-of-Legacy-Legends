@@ -391,3 +391,62 @@ test('boss pacing progression: all bosses are multi-phase with escalating stamin
   assert.ok(ENEMY_ARCHETYPES.abel_return_boss.maxHp < ENEMY_ARCHETYPES.great_ape_vegeta_boss.maxHp);
 });
 
+test('origin story sequence chains seamlessly and uses valid characters, props, and expressions', () => {
+  assert.equal(CUTSCENES.cs_origin_arrival.onCompleteCutscene, 'cs_origin_first_days');
+  assert.equal(CUTSCENES.cs_origin_first_days.onCompleteCutscene, 'cs_origin_first_months');
+  assert.equal(CUTSCENES.cs_origin_first_months.onCompleteCutscene, 'cs_origin_first_years');
+  assert.equal(CUTSCENES.cs_origin_first_years.onCompleteCutscene, 'cs_origin_to_childhood');
+  assert.equal(CUTSCENES.cs_origin_to_childhood.onCompleteFlag, 'origin_seen');
+  assert.equal(CUTSCENES.cs_origin_to_childhood.onCompleteCutscene, 'cs_prologue_opening');
+
+  // Arrival sequence must show sky approach, pod crash, Yoru running, opening wreckage, and baby discovery
+  const arrivalTypes = new Set(CUTSCENES.cs_origin_arrival.actions.map((a) => a.type));
+  assert.ok(arrivalTypes.has('sky_cut'));
+  assert.ok(arrivalTypes.has('pod_crash'));
+  assert.ok(arrivalTypes.has('prop'));
+  assert.ok(arrivalTypes.has('setCharacter'));
+  assert.ok(arrivalTypes.has('ambience'));
+  assert.ok(
+    CUTSCENES.cs_origin_arrival.actions.some((a) => a.type === 'move' && a.run === true),
+    'Yoru must run toward the crashed pod'
+  );
+  assert.ok(
+    CUTSCENES.cs_origin_arrival.actions.some((a) => a.type === 'setCharacter' && a.character === 'yoru_holding_baby'),
+    'Yoru must pick up and hold baby Liam'
+  );
+
+  // Childhood progression includes baby, toddler, and child stages + seasonal transition
+  const originActions = [
+    ...CUTSCENES.cs_origin_arrival.actions,
+    ...CUTSCENES.cs_origin_first_days.actions,
+    ...CUTSCENES.cs_origin_first_months.actions,
+    ...CUTSCENES.cs_origin_first_years.actions,
+    ...CUTSCENES.cs_origin_to_childhood.actions,
+  ];
+  const charsUsed = new Set<string>();
+  const exprsUsed = new Set<string>();
+  for (const a of originActions) {
+    if ('character' in a && a.character) charsUsed.add(a.character);
+    if ('expression' in a && a.expression) exprsUsed.add(a.expression);
+  }
+  assert.ok(charsUsed.has('liam_baby'));
+  assert.ok(charsUsed.has('liam_toddler'));
+  assert.ok(charsUsed.has('liam_child'));
+  assert.ok(charsUsed.has('yoru'));
+  assert.ok(charsUsed.has('yoru_holding_baby'));
+  assert.ok(exprsUsed.has('tired'));
+  assert.ok(exprsUsed.has('worried'));
+  assert.ok(exprsUsed.has('scared'));
+  assert.ok(exprsUsed.has('affectionate'));
+  assert.ok(exprsUsed.has('annoyed'));
+  assert.ok(exprsUsed.has('emotional'));
+  assert.ok(exprsUsed.has('crying'));
+
+  // Prologue no longer repeats narrator flashback about pods falling from the sky
+  assert.equal(
+    CUTSCENES.cs_prologue_opening.actions.some((a) => a.type === 'dialogue' && a.speaker === 'Narrador'),
+    false
+  );
+});
+
+

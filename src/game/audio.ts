@@ -158,6 +158,51 @@ const TRACKS: Record<string, TrackDef> = {
       [48, 4], [45, 4], [43, 4], [45, 4],
     ],
   },
+  origin_night: {
+    bpm: 68,
+    wave: 'sine',
+    bassWave: 'triangle',
+    melody: [
+      [64, 2], [67, 1], [71, 1], [69, 3], [0, 1],
+      [64, 1.5], [67, 0.5], [72, 2], [71, 3], [0, 1],
+      [69, 2], [67, 1], [64, 1], [62, 3], [0, 1],
+      [64, 2], [66, 1], [67, 1], [64, 4],
+    ],
+    bass: [
+      [40, 4], [45, 4], [48, 4], [47, 4],
+      [45, 4], [43, 4], [40, 4], [40, 4],
+    ],
+  },
+  childhood: {
+    bpm: 88,
+    wave: 'triangle',
+    bassWave: 'sine',
+    melody: [
+      [67, 1], [71, 1], [74, 1.5], [76, 0.5], [74, 2], [72, 1], [71, 1],
+      [69, 2], [71, 1], [72, 1], [67, 3], [0, 1],
+      [72, 1], [74, 1], [76, 1.5], [79, 0.5], [76, 2], [74, 1], [72, 1],
+      [71, 2], [69, 2], [67, 4],
+    ],
+    bass: [
+      [43, 4], [47, 4], [48, 4], [43, 4],
+      [48, 4], [43, 4], [45, 4], [43, 4],
+    ],
+  },
+  pod_tension: {
+    bpm: 112,
+    wave: 'sawtooth',
+    bassWave: 'triangle',
+    melody: [
+      [52, 0.5], [0, 0.5], [55, 0.5], [0, 0.5], [59, 1], [58, 1],
+      [57, 0.5], [0, 0.5], [55, 1], [52, 2],
+      [52, 0.5], [55, 0.5], [59, 0.5], [64, 0.5], [63, 1.5], [62, 0.5],
+      [59, 2], [0, 2],
+    ],
+    bass: [
+      [28, 2], [28, 2], [33, 2], [31, 2],
+      [28, 2], [30, 2], [31, 2], [28, 2],
+    ],
+  },
 };
 
 class GameAudio {
@@ -175,6 +220,9 @@ class GameAudio {
   private bassTimer = 0;
   private lastTick = 0;
   private unlocked = false;
+  private ambienceKind: 'night_forest' | 'indoor_warm' | 'none' = 'none';
+  private ambienceTimer: number | null = null;
+  private ambienceTick = 0;
 
   unlock() {
     if (this.unlocked && this.ctx) {
@@ -234,6 +282,45 @@ class GameAudio {
       window.clearInterval(this.loopTimer);
       this.loopTimer = null;
     }
+    this.setAmbience('none');
+  }
+
+  setAmbience(kind: 'night_forest' | 'indoor_warm' | 'none') {
+    this.ambienceKind = kind;
+    if (kind === 'none') {
+      if (this.ambienceTimer !== null) {
+        window.clearInterval(this.ambienceTimer);
+        this.ambienceTimer = null;
+      }
+      return;
+    }
+    if (this.ambienceTimer !== null) return;
+    this.ambienceTick = 0;
+    this.ambienceTimer = window.setInterval(() => {
+      if (!this.ctx || !this.sfxGain || this.muted || this.ctx.state !== 'running') return;
+      this.ambienceTick += 1;
+      if (this.ambienceKind === 'night_forest') {
+        // Gentle cricket chirp pattern
+        if (this.ambienceTick % 4 === 0 || this.ambienceTick % 7 === 0) {
+          const base = 3850 + Math.random() * 420;
+          this.scheduleNote(this.sfxGain, base, 0.04, 'sine', 0.028);
+          setTimeout(() => {
+            if (this.ctx && this.sfxGain && !this.muted && this.ctx.state === 'running') {
+              this.scheduleNote(this.sfxGain, base + 60, 0.038, 'sine', 0.022);
+            }
+          }, 55);
+        }
+        // Subtle night wind whisper
+        if (this.ambienceTick % 13 === 0) {
+          this.playNoise(0.85, 0.022);
+        }
+      } else if (this.ambienceKind === 'indoor_warm') {
+        // Soft hearth crackle pop occasionally
+        if (this.ambienceTick % 9 === 0) {
+          this.playNoise(0.035, 0.028);
+        }
+      }
+    }, 520);
   }
 
   pauseMusic(paused: boolean) {
@@ -399,6 +486,53 @@ class GameAudio {
         break;
       case 'menu':
         this.scheduleNote(this.sfxGain, 520, 0.055, 'triangle', 0.2);
+        break;
+      case 'pod_whistle':
+        this.scheduleNote(this.sfxGain, 1180, 0.95, 'sawtooth', 0.14, 130);
+        this.playNoise(0.95, 0.22);
+        break;
+      case 'pod_crash':
+        this.scheduleNote(this.sfxGain, 95, 0.72, 'sawtooth', 0.5, 24);
+        this.scheduleNote(this.sfxGain, 64, 0.85, 'square', 0.34, 20);
+        this.playNoise(0.85, 0.52);
+        break;
+      case 'baby_cry':
+        this.scheduleNote(this.sfxGain, 690, 0.16, 'triangle', 0.16, 860);
+        setTimeout(() => {
+          if (this.ctx && this.sfxGain && !this.muted && this.ctx.state === 'running') {
+            this.scheduleNote(this.sfxGain, 810, 0.22, 'triangle', 0.14, 620);
+          }
+        }, 170);
+        setTimeout(() => {
+          if (this.ctx && this.sfxGain && !this.muted && this.ctx.state === 'running') {
+            this.scheduleNote(this.sfxGain, 730, 0.2, 'triangle', 0.13, 580);
+          }
+        }, 420);
+        break;
+      case 'baby_giggle':
+        [620, 740, 880, 790].forEach((f, i) => {
+          setTimeout(() => {
+            if (this.ctx && this.sfxGain && !this.muted && this.ctx.state === 'running') {
+              this.scheduleNote(this.sfxGain, f, 0.08, 'sine', 0.15, f + 90);
+            }
+          }, i * 85);
+        });
+        break;
+      case 'footstep':
+        this.playNoise(0.045, 0.08);
+        break;
+      case 'chime':
+        [523, 659, 784].forEach((f, i) => {
+          setTimeout(() => {
+            if (this.ctx && this.sfxGain && !this.muted && this.ctx.state === 'running') {
+              this.scheduleNote(this.sfxGain, f, 0.28, 'sine', 0.14);
+            }
+          }, i * 95);
+        });
+        break;
+      case 'thunder':
+        this.scheduleNote(this.sfxGain, 88, 0.65, 'sawtooth', 0.28, 32);
+        this.playNoise(0.7, 0.28);
         break;
     }
   }

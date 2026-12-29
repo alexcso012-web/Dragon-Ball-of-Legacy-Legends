@@ -44,7 +44,14 @@ import {
   shouldSpawnEnemy,
   tickRespawnTimers,
 } from './spawns';
-import { drawCharacterSprite, drawEmoteBubble, drawEnemySprite, drawTile } from './sprites';
+import {
+  drawCharacterSprite,
+  drawCutsceneProp,
+  drawEmoteBubble,
+  drawEnemySprite,
+  drawTile,
+  type CutscenePropRuntime,
+} from './sprites';
 import type {
   CharacterId,
   CutsceneAction,
@@ -188,6 +195,7 @@ interface CutsceneMove {
   elapsed: number;
   dur: number;
   dir?: Direction;
+  run?: boolean;
   blocking: boolean;
 }
 
@@ -356,6 +364,19 @@ export class GameEngine {
   private csWaitingForDialogue = false;
   private csMoves: CutsceneMove[] = [];
   private csEffects: CutsceneFx[] = [];
+  private csProps: CutscenePropRuntime[] = [];
+  private csPodCrash: { x: number; y: number; elapsed: number; dur: number; impacted: boolean } | null = null;
+  private csTint: { kind: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'none'; alpha: number; targetAlpha: number; speed: number } = {
+    kind: 'none',
+    alpha: 0,
+    targetAlpha: 0,
+    speed: 2,
+  };
+  private csFadeAlpha = 0;
+  private csFadeTarget = 0;
+  private csFadeColor = '#090d16';
+  private csFadeSpeed = 2;
+  private csSkyCut: { kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter'; elapsed: number; dur: number } | null = null;
 
   private dialogueQueue: DialogueLine[] = [];
   private dialogueIdx = 0;
@@ -582,6 +603,7 @@ export class GameEngine {
     this.keysHeld.clear();
     this.save = createInitialSave(this.settings);
     this.activeCutscene = null;
+    this.clearCutsceneVisuals();
     this.beamClash = null;
     this.dialogueQueue = [];
     this.pendingCutsceneId = null;
@@ -591,16 +613,16 @@ export class GameEngine {
     this.pKneeling = false;
     this.shopOpen = false;
     this.travelOpen = false;
-    this.loadMap('yoru_home', 11, 11, 'down', false);
+    this.loadMap('bamboo_forest', 5, 7, 'right', false);
     const startEff = this.getEffectiveStats();
     this.save.stats.hp = startEff.maxHp;
     this.save.stats.ki = startEff.maxKi;
     this.pGhostHp = startEff.maxHp;
+    this.save.checkpoint = { mapId: 'yoru_home', x: 11, y: 11, dir: 'down' };
     this.screen = 'playing';
     this.syncBodyState();
     this.saveGame('autosave', false);
-    this.showBanner('PRÓLOGO', 'A Criança que Caiu na Terra', 2.4);
-    this.startCutscene('cs_prologue_opening');
+    this.startCutscene('cs_origin_arrival');
     this.emitHud();
   }
 
@@ -613,7 +635,16 @@ export class GameEngine {
     this.save.rewardedQuests = this.save.rewardedQuests ?? [];
     this.save.trackedQuestId = this.save.trackedQuestId ?? null;
     this.save.stats.yoruBond = this.save.stats.yoruBond ?? 0;
-    // Backward compatibility: veteran saves already past tournament arrival skip new childhood gate cleanly
+    // Backward compatibility: veteran saves keep progress untouched and skip new origin/childhood gates cleanly
+    if (
+      this.save.flags.opening_seen ||
+      this.save.flags.prologue_talked_yoru ||
+      this.save.flags.prologue_done ||
+      this.save.flags.arrived_tournament ||
+      this.save.playTimeSec > 0
+    ) {
+      this.save.flags.origin_seen = true;
+    }
     if (this.save.flags.arrived_tournament) {
       this.save.flags.yoru_spar_done = true;
       this.save.flags.bulma_child_met = true;
@@ -626,6 +657,7 @@ export class GameEngine {
     this.beamClash = null;
     this.csMoves = [];
     this.csEffects = [];
+    this.clearCutsceneVisuals();
     this.camOverride = null;
     this.camZoomOverride = null;
     this.dialogueQueue = [];
@@ -663,6 +695,7 @@ export class GameEngine {
     this.shockwaves = [];
     this.dialogueQueue = [];
     this.activeCutscene = null;
+    this.clearCutsceneVisuals();
     this.pendingCutsceneId = null;
     this.pendingCutsceneTimer = 0;
     this.chargeAnimTimer = 0;
@@ -700,6 +733,7 @@ export class GameEngine {
     this.travelOpen = false;
     this.dialogueQueue = [];
     this.activeCutscene = null;
+    this.clearCutsceneVisuals();
     this.pendingCutsceneId = null;
     this.pendingCutsceneTimer = 0;
     this.chargeAnimTimer = 0;
@@ -1268,6 +1302,16 @@ export class GameEngine {
     }
   }
 
+  private clearCutsceneVisuals() {
+    this.csProps = [];
+    this.csPodCrash = null;
+    this.csTint = { kind: 'none', alpha: 0, targetAlpha: 0, speed: 3 };
+    this.csFadeAlpha = 0;
+    this.csFadeTarget = 0;
+    this.csSkyCut = null;
+    gameAudio.setAmbience('none');
+  }
+
   private startCutscene(id: string) {
     const cs = CUTSCENES[id];
     if (!cs) return;
@@ -1277,6 +1321,8 @@ export class GameEngine {
     this.csWaitingForDialogue = false;
     this.csMoves = [];
     this.csEffects = [];
+    this.csPodCrash = null;
+    this.csSkyCut = null;
     this.camOverride = null;
     this.camZoomOverride = null;
     this.pAnim = null;
@@ -1301,6 +1347,52 @@ export class GameEngine {
       const fx = this.csEffects[i];
       fx.life -= dt;
       if (fx.life <= 0) this.csEffects.splice(i, 1);
+    }
+
+    // Tick animated pod crash sequence
+    if (this.csPodCrash) {
+      this.csPodCrash.elapsed += dt;
+      const prog = Math.min(1, this.csPodCrash.elapsed / Math.max(0.2, this.csPodCrash.dur));
+      if (prog >= 0.58 && !this.csPodCrash.impacted) {
+        this.csPodCrash.impacted = true;
+        this.triggerFlash('#fef3c7', 0.85);
+        this.addTrauma(0.95);
+        gameAudio.sfx('pod_crash');
+        this.emitParticles(this.csPodCrash.x, this.csPodCrash.y, 48, '#f97316', 230, 5.5);
+        this.emitParticles(this.csPodCrash.x, this.csPodCrash.y, 32, '#fef08a', 170, 4.5);
+        this.emitParticles(this.csPodCrash.x, this.csPodCrash.y - 8, 28, '#94a3b8', 110, 6);
+        this.csProps = this.csProps.filter((p) => p.id !== 'pod_active');
+        this.csProps.push({
+          id: 'pod_active',
+          kind: 'saiyan_pod_wreck',
+          x: this.csPodCrash.x,
+          y: this.csPodCrash.y,
+          open: false,
+          glow: true,
+        });
+      }
+      if (prog >= 1) this.csPodCrash = null;
+    }
+
+    // Tick smooth tint, fade, and sky cut overlays
+    const td = this.csTint.targetAlpha - this.csTint.alpha;
+    if (Math.abs(td) > 0.005) {
+      this.csTint.alpha += Math.sign(td) * Math.min(Math.abs(td), dt * this.csTint.speed);
+    } else {
+      this.csTint.alpha = this.csTint.targetAlpha;
+      if (this.csTint.alpha === 0 && this.csTint.kind !== 'none') this.csTint.kind = 'none';
+    }
+    const fd = this.csFadeTarget - this.csFadeAlpha;
+    if (Math.abs(fd) > 0.005) {
+      this.csFadeAlpha += Math.sign(fd) * Math.min(Math.abs(fd), dt * this.csFadeSpeed);
+    } else {
+      this.csFadeAlpha = this.csFadeTarget;
+    }
+    if (this.csSkyCut) {
+      this.csSkyCut.elapsed += dt;
+      if (this.csSkyCut.elapsed >= this.csSkyCut.dur) {
+        this.csSkyCut = null;
+      }
     }
 
     // Tick player & NPC cutscene animations/emotes
@@ -1333,18 +1425,26 @@ export class GameEngine {
       const nx = m.sx + (m.tx - m.sx) * ease;
       const ny = m.sy + (m.ty - m.sy) * ease;
       const moveDir = m.dir ?? this.getDirToward(m.tx - m.sx, m.ty - m.sy);
+      const walkSpeed = m.run ? 7.8 : 4.5;
+      if (m.run && Math.random() < dt * 16) {
+        this.emitParticles(nx, ny + 4, 1, '#d6c3a5', 22, 3);
+      }
       if (m.actor === 'player') {
         this.px = nx;
         this.py = ny;
-        this.pWalk += dt * 4.5;
+        this.pWalk += dt * walkSpeed;
         this.pdir = moveDir;
       } else {
         const npc = this.npcs.find((n) => n.id === m.actor);
         if (npc) {
           npc.x = nx;
           npc.y = ny;
-          npc.walkPhase += dt * 4.5;
+          npc.walkPhase += dt * walkSpeed;
           npc.dir = moveDir;
+          if (m.run) {
+            npc.anim = 'run';
+            npc.animTimer = Math.max(npc.animTimer ?? 0, 0.12);
+          }
         }
       }
       if (t >= 1) {
@@ -1378,6 +1478,9 @@ export class GameEngine {
       this.pEmote = null;
       this.pEmoteTimer = 0;
       this.npcs = this.npcs.filter((n) => !n.temp);
+      if (!nextCs) {
+        this.clearCutsceneVisuals();
+      }
       if (flag) {
         this.save.flags[flag] = true;
         this.updateArcFromFlag(flag);
@@ -1385,7 +1488,7 @@ export class GameEngine {
       this.syncQuestCompletions();
       if (nextMap) {
         this.loadMap(nextMap.mapId, nextMap.x, nextMap.y, nextMap.dir ?? 'down', true);
-      } else {
+      } else if (!nextCs) {
         this.refreshMapEntities();
       }
       this.saveGame('autosave', false);
@@ -1433,6 +1536,7 @@ export class GameEngine {
           elapsed: 0,
           dur: action.duration,
           dir: action.dir,
+          run: action.run,
           blocking: !action.async,
         });
         this.csIndex += 1;
@@ -1477,6 +1581,12 @@ export class GameEngine {
         });
         this.csIndex += 1;
         break;
+      case 'setCharacter': {
+        const npc = this.npcs.find((n) => n.id === action.actor);
+        if (npc) npc.character = action.character;
+        this.csIndex += 1;
+        break;
+      }
       case 'remove':
         this.npcs = this.npcs.filter((n) => n.id !== action.actor);
         this.csIndex += 1;
@@ -1589,9 +1699,90 @@ export class GameEngine {
           this.emitParticles(ix, iy, 18, action.color ?? '#fde047', 165, 4);
           this.addTrauma(0.32);
         }
+        if (action.kind === 'smoke') {
+          const sx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const sy = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py;
+          this.emitParticles(sx, sy, 22, action.color ?? '#94a3b8', 75, 6.5);
+        }
+        if (action.kind === 'light_burst') {
+          const lx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ly = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py;
+          this.emitParticles(lx, ly, 30, action.color ?? '#fef08a', 210, 5);
+          this.triggerFlash(action.color ?? '#fef3c7', 0.52);
+        }
+        if (action.kind === 'season_petals' || action.kind === 'season_leaves' || action.kind === 'season_snow' || action.kind === 'fireflies') {
+          const col =
+            action.kind === 'season_petals'
+              ? '#fbcfe8'
+              : action.kind === 'season_leaves'
+                ? '#f97316'
+                : action.kind === 'season_snow'
+                  ? '#e0f2fe'
+                  : '#fef08a';
+          for (let i = 0; i < 24; i++) {
+            this.emitParticles(
+              this.camX + (Math.random() - 0.5) * 320,
+              this.camY + (Math.random() - 0.5) * 180,
+              1,
+              col,
+              action.kind === 'fireflies' ? 18 : 42,
+              action.kind === 'season_snow' ? 3 : 4
+            );
+          }
+        }
         if (!action.async) this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
+      case 'pod_crash': {
+        const cx = action.x * TILE_SIZE + 16;
+        const cy = action.y * TILE_SIZE + 16;
+        this.csPodCrash = { x: cx, y: cy, elapsed: 0, dur: Math.max(0.8, action.duration), impacted: false };
+        gameAudio.sfx('pod_whistle');
+        if (!action.async) this.csActionTimer = action.duration;
+        this.csIndex += 1;
+        break;
+      }
+      case 'prop': {
+        this.csProps = this.csProps.filter((p) => p.id !== action.id);
+        if (!action.remove) {
+          this.csProps.push({
+            id: action.id,
+            kind: action.kind,
+            x: action.x * TILE_SIZE + 16,
+            y: action.y * TILE_SIZE + 16,
+            open: action.open,
+            glow: action.glow,
+          });
+        }
+        this.csIndex += 1;
+        break;
+      }
+      case 'tint': {
+        this.csTint.kind = action.tint;
+        this.csTint.targetAlpha = action.tint === 'none' ? 0 : (action.alpha ?? (action.tint === 'night' ? 0.58 : action.tint === 'warm_indoor' ? 0.22 : 0.28));
+        this.csTint.speed = action.duration > 0 ? 1 / action.duration : 10;
+        if (!action.async) this.csActionTimer = action.duration;
+        this.csIndex += 1;
+        break;
+      }
+      case 'fade': {
+        this.csFadeTarget = Math.max(0, Math.min(1, action.to));
+        this.csFadeColor = action.color ?? '#090d16';
+        this.csFadeSpeed = action.duration > 0 ? 1 / action.duration : 10;
+        if (!action.async) this.csActionTimer = action.duration;
+        this.csIndex += 1;
+        break;
+      }
+      case 'sky_cut': {
+        if (action.kind === 'none') {
+          this.csSkyCut = null;
+        } else {
+          this.csSkyCut = { kind: action.kind, elapsed: 0, dur: Math.max(0.2, action.duration) };
+        }
+        if (!action.async) this.csActionTimer = action.duration;
+        this.csIndex += 1;
+        break;
+      }
       case 'banner':
         this.showBanner(action.title, action.subtitle ?? '', action.duration);
         this.csActionTimer = Math.min(1.4, action.duration);
@@ -1599,6 +1790,10 @@ export class GameEngine {
         break;
       case 'music':
         gameAudio.playMusic(action.track);
+        this.csIndex += 1;
+        break;
+      case 'ambience':
+        gameAudio.setAmbience(action.kind);
         this.csIndex += 1;
         break;
       case 'setFlag':
@@ -1643,6 +1838,8 @@ export class GameEngine {
         break;
       }
       case 'teleport':
+        this.csProps = [];
+        this.csPodCrash = null;
         this.loadMap(action.mapId, action.x, action.y, action.dir ?? 'down', true);
         this.csIndex += 1;
         break;
@@ -3521,11 +3718,29 @@ export class GameEngine {
     // Determine tracked quest target for subtle NPC marker highlighting
     const trackedDef = this.getActiveQuestDef();
 
-    // Depth-sorted actors (NPCs, enemies, player)
+    // Depth-sorted props & actors (props, NPCs, enemies, player)
     const drawList: { y: number; draw: () => void }[] = [];
+
+    for (const prop of this.csProps) {
+      drawList.push({
+        y: prop.kind === 'crater_glow' ? prop.y - 40 : prop.y,
+        draw: () => drawCutsceneProp(ctx, prop, this.time),
+      });
+    }
+
+    const activeCsId = this.activeCutscene?.id;
+    const hidePlayerForOrigin =
+      activeCsId === 'cs_origin_arrival' ||
+      activeCsId === 'cs_origin_first_days' ||
+      activeCsId === 'cs_origin_first_months' ||
+      activeCsId === 'cs_origin_first_years' ||
+      (activeCsId === 'cs_origin_to_childhood' && Boolean(this.csSkyCut));
+    // Also hide standing Yoru/Taro NPCs during origin cutscenes so only scripted actors appear
+    const hideWorldNpcsForOrigin = Boolean(activeCsId && activeCsId.startsWith('cs_origin_'));
 
     for (const npc of this.npcs) {
       if (!npc.visible) continue;
+      if (hideWorldNpcsForOrigin && !npc.temp) continue;
       drawList.push({
         y: npc.y,
         draw: () => {
@@ -3541,6 +3756,16 @@ export class GameEngine {
             ready: npc.anim === 'ready',
             bowing: npc.anim === 'bow',
             waving: npc.anim === 'wave',
+            running: npc.anim === 'run',
+            holdingBaby: npc.anim === 'hold_baby' || npc.anim === 'cradle' || npc.anim === 'comfort' || npc.character === 'yoru_holding_baby',
+            crawling: npc.anim === 'crawl',
+            wobbling: npc.anim === 'wobble_walk',
+            sleeping: npc.anim === 'sleep',
+            crying: npc.anim === 'cry',
+            reaching: npc.anim === 'reach',
+            tired: npc.anim === 'tired',
+            scared: npc.anim === 'scared',
+            laughing: npc.anim === 'laugh',
             time: this.time,
           });
           if (npc.emote) {
@@ -3598,69 +3823,79 @@ export class GameEngine {
       });
     }
 
-    for (const e of this.enemies) {
+    if (!hideWorldNpcsForOrigin) {
+      for (const e of this.enemies) {
+        drawList.push({
+          y: e.y,
+          draw: () => {
+            if (e.state === 'ko') ctx.globalAlpha = Math.max(0, e.koTimer / 0.45);
+            drawEnemySprite(ctx, e.arch.sprite, e.x, e.y, e.dir, e.walkPhase, e.hurtFlash > 0, this.time);
+            ctx.globalAlpha = 1;
+            if (!e.arch.isBoss && e.hp < e.maxHp && e.state !== 'ko') {
+              const bw = 28;
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(e.x - bw / 2, e.y - 36, bw, 4);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(e.x - bw / 2 + 1, e.y - 35, (bw - 2) * (e.hp / e.maxHp), 2);
+            }
+          },
+        });
+      }
+    }
+
+    if (!hidePlayerForOrigin) {
       drawList.push({
-        y: e.y,
+        y: this.py,
         draw: () => {
-          if (e.state === 'ko') ctx.globalAlpha = Math.max(0, e.koTimer / 0.45);
-          drawEnemySprite(ctx, e.arch.sprite, e.x, e.y, e.dir, e.walkPhase, e.hurtFlash > 0, this.time);
-          ctx.globalAlpha = 1;
-          if (!e.arch.isBoss && e.hp < e.maxHp && e.state !== 'ko') {
-            const bw = 28;
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(e.x - bw / 2, e.y - 36, bw, 4);
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(e.x - bw / 2 + 1, e.y - 35, (bw - 2) * (e.hp / e.maxHp), 2);
+          ctx.save();
+          ctx.translate(this.px, this.py);
+          ctx.scale(this.pScaleX, this.pScaleY);
+          if (this.pInvuln > 0 && Math.floor(this.time * 18) % 2 === 0 && !this.pBlocking && this.pDodgeTimer <= 0) {
+            ctx.globalAlpha = 0.5;
+          }
+          drawCharacterSprite(ctx, this.getPlayerSpriteId(), 0, 0, this.pdir, this.pWalk, {
+            attacking: this.pAttackTimer > 0 || this.pAnim === 'attack' || this.pAnim === 'blast',
+            attackStep: this.pAttackStep,
+            charging: this.pCharging || this.pAnim === 'charge' || this.pAnim === 'transform',
+            hurtFlash: this.pHurtFlash > 0 || this.pAnim === 'hit',
+            blocking: this.pBlocking,
+            kneeling: this.pKneeling || this.pAnim === 'kneel',
+            leaping: this.pAnim === 'leap',
+            smiling: this.pAnim === 'smile',
+            sitting: this.pAnim === 'sit',
+            falling: this.pAnim === 'fall',
+            ready: this.pAnim === 'ready',
+            bowing: this.pAnim === 'bow',
+            waving: this.pAnim === 'wave',
+            running: this.pAnim === 'run',
+            sleeping: this.pAnim === 'sleep',
+            crying: this.pAnim === 'cry',
+            scared: this.pAnim === 'scared',
+            laughing: this.pAnim === 'laugh',
+            tired: this.pAnim === 'tired',
+            time: this.time,
+          });
+          ctx.restore();
+          if (this.pEmote) {
+            drawEmoteBubble(ctx, this.px, this.py, this.pEmote, this.time);
+          }
+
+          // Melee slash arc visual!
+          if (this.pAttackTimer > 0 || this.pAnim === 'attack') {
+            const dv = this.dirVector(this.pdir);
+            const ang = Math.atan2(dv.y, dv.x);
+            ctx.save();
+            ctx.translate(this.px, this.py - 12);
+            ctx.strokeStyle = this.pTransformed ? '#4ade80' : this.pAttackStep === 3 ? '#fbbf24' : '#e0f2fe';
+            ctx.lineWidth = this.pAttackStep === 3 ? 5 : 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, this.pAttackStep === 3 ? 28 : 22, ang - 0.95, ang + 0.95);
+            ctx.stroke();
+            ctx.restore();
           }
         },
       });
     }
-
-    drawList.push({
-      y: this.py,
-      draw: () => {
-        ctx.save();
-        ctx.translate(this.px, this.py);
-        ctx.scale(this.pScaleX, this.pScaleY);
-        if (this.pInvuln > 0 && Math.floor(this.time * 18) % 2 === 0 && !this.pBlocking && this.pDodgeTimer <= 0) {
-          ctx.globalAlpha = 0.5;
-        }
-        drawCharacterSprite(ctx, this.getPlayerSpriteId(), 0, 0, this.pdir, this.pWalk, {
-          attacking: this.pAttackTimer > 0 || this.pAnim === 'attack' || this.pAnim === 'blast',
-          attackStep: this.pAttackStep,
-          charging: this.pCharging || this.pAnim === 'charge' || this.pAnim === 'transform',
-          hurtFlash: this.pHurtFlash > 0 || this.pAnim === 'hit',
-          blocking: this.pBlocking,
-          kneeling: this.pKneeling || this.pAnim === 'kneel',
-          leaping: this.pAnim === 'leap',
-          smiling: this.pAnim === 'smile',
-          sitting: this.pAnim === 'sit',
-          falling: this.pAnim === 'fall',
-          ready: this.pAnim === 'ready',
-          bowing: this.pAnim === 'bow',
-          waving: this.pAnim === 'wave',
-          time: this.time,
-        });
-        ctx.restore();
-        if (this.pEmote) {
-          drawEmoteBubble(ctx, this.px, this.py, this.pEmote, this.time);
-        }
-
-        // Melee slash arc visual!
-        if (this.pAttackTimer > 0 || this.pAnim === 'attack') {
-          const dv = this.dirVector(this.pdir);
-          const ang = Math.atan2(dv.y, dv.x);
-          ctx.save();
-          ctx.translate(this.px, this.py - 12);
-          ctx.strokeStyle = this.pTransformed ? '#4ade80' : this.pAttackStep === 3 ? '#fbbf24' : '#e0f2fe';
-          ctx.lineWidth = this.pAttackStep === 3 ? 5 : 3;
-          ctx.beginPath();
-          ctx.arc(0, 0, this.pAttackStep === 3 ? 28 : 22, ang - 0.95, ang + 0.95);
-          ctx.stroke();
-          ctx.restore();
-        }
-      },
-    });
 
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.draw();
@@ -3864,10 +4099,101 @@ export class GameEngine {
       }
     }
 
+    // Animated descending Saiyan pod crash in world space
+    if (this.csPodCrash) {
+      const pc = this.csPodCrash;
+      const prog = Math.min(1, pc.elapsed / Math.max(0.2, pc.dur));
+      ctx.save();
+      if (prog < 0.58) {
+        const dp = prog / 0.58;
+        const pxCur = pc.x - 210 * (1 - dp);
+        const pyCur = pc.y - 290 * (1 - dp);
+        // Blazing atmospheric re-entry trail
+        const grad = ctx.createLinearGradient(pxCur - 70, pyCur - 96, pxCur, pyCur);
+        grad.addColorStop(0, 'rgba(249, 115, 22, 0)');
+        grad.addColorStop(0.55, 'rgba(249, 115, 22, 0.72)');
+        grad.addColorStop(1, '#fef08a');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 14 * (0.7 + dp * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(pxCur - 75, pyCur - 102);
+        ctx.lineTo(pxCur, pyCur);
+        ctx.stroke();
+        // Tumbling silver pod hull
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(pxCur, pyCur, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(pxCur, pyCur, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(pxCur + 3, pyCur + 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        // Flickering illumination halo on forest below
+        const light = ctx.createRadialGradient(pxCur, pyCur, 8, pxCur, pyCur, 110);
+        light.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+        light.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = light;
+        ctx.beginPath();
+        ctx.arc(pxCur, pyCur, 110, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const ep = (prog - 0.58) / 0.42;
+        const r = 18 + ep * 115;
+        ctx.globalAlpha = Math.max(0, 1 - ep);
+        const blast = ctx.createRadialGradient(pc.x, pc.y, 4, pc.x, pc.y, r);
+        blast.addColorStop(0, '#fffbeb');
+        blast.addColorStop(0.35, 'rgba(251, 146, 60, 0.85)');
+        blast.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = blast;
+        ctx.beginPath();
+        ctx.arc(pc.x, pc.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 4 * (1 - ep);
+        ctx.beginPath();
+        ctx.ellipse(pc.x, pc.y, r * 1.15, r * 0.52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
 
-    // Atmospheric time-of-day tint
-    if (this.map.timeTint === 'dawn') {
+    // Atmospheric time-of-day tint (cutscene override takes priority smoothly)
+    if (this.csTint.alpha > 0.01 && this.csTint.kind !== 'none') {
+      const a = this.csTint.alpha;
+      if (this.csTint.kind === 'night') {
+        ctx.fillStyle = `rgba(10, 20, 48, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+        // Subtle moonlight shaft from top-right
+        const mGrad = ctx.createRadialGradient(this.viewW * 0.78, this.viewH * 0.12, 20, this.viewW * 0.78, this.viewH * 0.12, this.viewW * 0.55);
+        mGrad.addColorStop(0, `rgba(186, 230, 253, ${a * 0.34})`);
+        mGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'warm_indoor') {
+        ctx.fillStyle = `rgba(120, 53, 15, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+        const wGrad = ctx.createRadialGradient(this.viewW * 0.5, this.viewH * 0.45, 40, this.viewW * 0.5, this.viewH * 0.45, this.viewW * 0.65);
+        wGrad.addColorStop(0, `rgba(254, 240, 138, ${a * 0.45})`);
+        wGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'dawn') {
+        ctx.fillStyle = `rgba(251, 191, 36, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'dusk') {
+        ctx.fillStyle = `rgba(234, 88, 12, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'storm') {
+        ctx.fillStyle = `rgba(15, 23, 42, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      }
+    } else if (this.map.timeTint === 'dawn') {
       ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
       ctx.fillRect(0, 0, this.viewW, this.viewH);
     } else if (this.map.timeTint === 'dusk') {
@@ -3875,10 +4201,21 @@ export class GameEngine {
       ctx.fillRect(0, 0, this.viewW, this.viewH);
     }
 
-    // Flash / Map Transition fade
+    // Full-frame animated pixel-art sky/season cutscene inserts
+    if (this.csSkyCut) {
+      this.renderSkyCut(ctx, this.csSkyCut.kind, this.csSkyCut.elapsed / Math.max(0.2, this.csSkyCut.dur));
+    }
+
+    // Flash / Map Transition / Cutscene fade
     if (this.flashAlpha > 0.01) {
       ctx.fillStyle = this.flashColor;
       ctx.globalAlpha = this.flashAlpha;
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+      ctx.globalAlpha = 1;
+    }
+    if (this.csFadeAlpha > 0.01) {
+      ctx.fillStyle = this.csFadeColor;
+      ctx.globalAlpha = Math.min(1, this.csFadeAlpha);
       ctx.fillRect(0, 0, this.viewW, this.viewH);
       ctx.globalAlpha = 1;
     }
@@ -3888,6 +4225,148 @@ export class GameEngine {
       ctx.fillRect(0, 0, this.viewW, this.viewH);
       ctx.globalAlpha = 1;
     }
+  }
+
+  private renderSkyCut(
+    ctx: CanvasRenderingContext2D,
+    kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter',
+    p: number
+  ) {
+    const w = this.viewW;
+    const h = this.viewH;
+    const t = this.time;
+    ctx.save();
+
+    if (kind === 'night_sky_pod') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#040817');
+      grad.addColorStop(0.6, '#0d1d42');
+      grad.addColorStop(1, '#1a2f4a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling stars
+      for (let i = 0; i < 65; i++) {
+        const sx = ((i * 197) % w);
+        const sy = ((i * 113) % (h * 0.72));
+        const twinkle = 0.4 + Math.sin(t * 3 + i) * 0.4;
+        ctx.fillStyle = `rgba(241, 245, 249, ${twinkle})`;
+        ctx.fillRect(sx, sy, i % 5 === 0 ? 3 : 2, i % 5 === 0 ? 3 : 2);
+      }
+      // Full moon illuminating clouds
+      const mx = w * 0.76;
+      const my = h * 0.24;
+      const mg = ctx.createRadialGradient(mx, my, 12, mx, my, 160);
+      mg.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+      mg.addColorStop(0.35, 'rgba(186, 230, 253, 0.28)');
+      mg.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(mx, my, 160, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.arc(mx, my, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Silhouetted bamboo forest horizon at bottom
+      ctx.fillStyle = '#07111e';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 28) {
+        const hh = h * 0.74 + Math.sin(x * 0.04) * 18 + ((x * 7) % 15);
+        ctx.lineTo(x, hh);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Damaged Saiyan space pod streaking diagonally across the night sky!
+      const px0 = w * (0.08 + p * 0.72);
+      const py0 = h * (0.08 + p * 0.68) + Math.sin(t * 28) * 3;
+      const trail = ctx.createLinearGradient(px0 - 220, py0 - 160, px0, py0);
+      trail.addColorStop(0, 'rgba(249, 115, 22, 0)');
+      trail.addColorStop(0.6, 'rgba(249, 115, 22, 0.65)');
+      trail.addColorStop(1, '#fef08a');
+      ctx.strokeStyle = trail;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(px0 - 220, py0 - 160);
+      ctx.lineTo(px0, py0);
+      ctx.stroke();
+
+      // Sparks shedding from damaged hull
+      for (let i = 0; i < 10; i++) {
+        const sp = ((t * 6 + i * 0.1) % 1);
+        ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ef4444';
+        ctx.fillRect(px0 - sp * 110 + Math.sin(i * 5) * 14, py0 - sp * 80 + Math.cos(i * 4) * 12, 4, 4);
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(px0, py0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(px0, py0, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(px0 + 4, py0 + 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'moonlight_crater') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#071226');
+      grad.addColorStop(1, '#1f2937');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      const glow = ctx.createRadialGradient(w * 0.5, h * 0.66, 20, w * 0.5, h * 0.66, 220);
+      glow.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
+      glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      // Seasonal time-lapse montage window over Yoru's home!
+      const isSpring = kind === 'home_seasons_spring';
+      const isSummer = kind === 'home_seasons_summer';
+      const isAutumn = kind === 'home_seasons_autumn';
+      const topCol = isSpring ? '#f9a8d4' : isSummer ? '#38bdf8' : isAutumn ? '#f97316' : '#cbd5e1';
+      const botCol = isSpring ? '#fef3c7' : isSummer ? '#bbf7d0' : isAutumn ? '#fef08a' : '#e0f2fe';
+      const label = isSpring ? 'PRIMAVERA' : isSummer ? 'VERÃO' : isAutumn ? 'OUTONO' : 'INVERNO';
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, topCol);
+      grad.addColorStop(1, botCol);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Floating seasonal elements
+      const elemCol = isSpring ? '#fce7f3' : isSummer ? '#fef08a' : isAutumn ? '#ea580c' : '#ffffff';
+      for (let i = 0; i < 42; i++) {
+        const fx = ((i * 79 + t * (isAutumn ? 110 : 65)) % (w + 40)) - 20;
+        const fy = ((i * 53 + t * (isSpring ? 45 : 70)) % (h + 40)) - 20;
+        ctx.fillStyle = elemCol;
+        ctx.fillRect(fx, fy, isSummer ? 5 : 8, isSummer ? 5 : 6);
+      }
+
+      // Cozy house roof silhouette
+      ctx.fillStyle = '#3b2416';
+      ctx.fillRect(w * 0.25, h * 0.66, w * 0.5, h * 0.34);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.18, h * 0.68);
+      ctx.lineTo(w * 0.5, h * 0.42);
+      ctx.lineTo(w * 0.82, h * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(w * 0.43, h * 0.72, w * 0.14, h * 0.14);
+
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillText(label, w * 0.5, h * 0.26);
+    }
+
+    ctx.restore();
   }
 
   private getActiveQuestDef() {

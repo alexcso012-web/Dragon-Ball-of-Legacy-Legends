@@ -18,12 +18,31 @@ interface DialogueBoxProps {
   onSelectChoice: (choice: DialogueChoice) => void;
 }
 
+// Expressions that benefit heavily from dynamic face-acting pixel-art portraits
+const DYNAMIC_EXPRESSIONS = new Set<Expression>([
+  'worried',
+  'tired',
+  'scared',
+  'affectionate',
+  'annoyed',
+  'emotional',
+  'crying',
+  'sleeping',
+  'shocked',
+  'angry',
+  'sad',
+  'injured',
+]);
+
 export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBoxProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [imgFailed, setImgFailed] = useState<string | null>(null);
 
   const keyArtPath =
-    dialogue.useKeyPortrait && dialogue.character && GAME_ASSETS.portraits[dialogue.character]
+    dialogue.useKeyPortrait &&
+    dialogue.character &&
+    GAME_ASSETS.portraits[dialogue.character] &&
+    !DYNAMIC_EXPRESSIONS.has(dialogue.expression)
       ? GAME_ASSETS.portraits[dialogue.character]
       : null;
 

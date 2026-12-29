@@ -16,9 +16,13 @@ const ASSET_MAP = {
   titleBg: 'src/assets/images/title_bg_1798566928635.jpg',
   portraits: {
     liam: 'src/assets/images/portrait_liam_1798566929734.jpg',
+    liam_baby: 'src/assets/images/liam_baby_portrait_1798574435335.jpg',
+    liam_child: 'src/assets/images/liam_child_portrait_1798574416728.jpg',
+    liam_teen: 'src/assets/images/liam_teen_portrait_1798574422348.jpg',
     abel: 'src/assets/images/portrait_abel_1798566928991.jpg',
-    yoru: 'src/assets/images/portrait_yoru_1798566930910.jpg',
-    bulma: 'src/assets/images/portrait_bulma_1798566929861.jpg',
+    yoru: 'src/assets/images/yoru_remake_portrait_1798574404020.jpg',
+    bulma: 'src/assets/images/bulma_remake_portrait_1798574417603.jpg',
+    bulma_teen: 'src/assets/images/bulma_teen_portrait_1798574418442.jpg',
     vegeta: 'src/assets/images/portrait_vegeta_1798566930872.jpg',
   },
 };
@@ -255,7 +259,8 @@ async function main() {
     console.log(`Final HTML size:    ${(Buffer.byteLength(finalHtml, 'utf8') / 1024).toFixed(1)} KB (${(Buffer.byteLength(finalHtml, 'utf8') / (1024 * 1024)).toFixed(2)} MB)`);
     console.log(`Original images:    ${(totalOrig / 1024).toFixed(1)} KB`);
     console.log(`Optimized images:   ${(totalOpt / 1024).toFixed(1)} KB`);
-    console.log(`Embedded JPEGs:     ${embeddedImages} (expected 6)`);
+    const expectedImgCount = 1 + Object.keys(ASSET_MAP.portraits).length;
+    console.log(`Embedded JPEGs:     ${embeddedImages} (expected ${expectedImgCount})`);
     console.log(`Inlined CSS blocks: ${inlinedCssCount}`);
     console.log(`Inlined JS blocks:  ${inlinedJsCount}`);
     console.log(`External tags:      ${externalLinkMatches.length}`);
@@ -263,8 +268,8 @@ async function main() {
     console.log(`Uninlined scripts:  ${uninlinedScripts.length}`);
     console.log(`Uninlined styles:   ${uninlinedStyles.length}`);
 
-    if (embeddedImages !== 6) {
-      throw new Error(`Expected 6 embedded JPEG images, found ${embeddedImages}`);
+    if (embeddedImages !== expectedImgCount) {
+      throw new Error(`Expected ${expectedImgCount} embedded JPEG images, found ${embeddedImages}`);
     }
     if (externalLinkMatches.length > 0) {
       throw new Error(`Found external HTML resource tags: ${externalLinkMatches.join(', ')}`);

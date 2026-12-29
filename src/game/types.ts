@@ -4,10 +4,13 @@ export type Direction = 'down' | 'up' | 'left' | 'right';
 
 export type CharacterId =
   | 'liam'
+  | 'liam_baby'
+  | 'liam_toddler'
   | 'liam_child'
   | 'liam_teen'
   | 'liam_ikari'
   | 'yoru'
+  | 'yoru_holding_baby'
   | 'abel'
   | 'goku'
   | 'goku_child'
@@ -39,7 +42,15 @@ export type Expression =
   | 'shocked'
   | 'sad'
   | 'injured'
-  | 'smiling';
+  | 'smiling'
+  | 'worried'
+  | 'tired'
+  | 'scared'
+  | 'affectionate'
+  | 'annoyed'
+  | 'emotional'
+  | 'crying'
+  | 'sleeping';
 
 export type StoryArc =
   | 'prologue'
@@ -315,18 +326,82 @@ export interface DialogueLine {
 
 export type CutsceneEmote = '!' | '?' | 'heart' | 'music' | 'anger' | 'dots' | 'spark' | 'sweat';
 
+export type CutscenePropKind =
+  | 'saiyan_pod'
+  | 'saiyan_pod_wreck'
+  | 'crib'
+  | 'blanket'
+  | 'bowl'
+  | 'toy_ball'
+  | 'smoke_plume'
+  | 'lantern'
+  | 'wood_bundle'
+  | 'tea_set'
+  | 'training_stick'
+  | 'crater_glow';
+
 export type CutsceneAction =
   | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
-  | { type: 'move'; actor: string; x: number; y: number; duration: number; dir?: Direction; async?: boolean }
+  | { type: 'move'; actor: string; x: number; y: number; duration: number; dir?: Direction; run?: boolean; async?: boolean }
   | { type: 'face'; actor: string; dir: Direction }
   | { type: 'emote'; actor: string; emote: CutsceneEmote; duration: number }
   | { type: 'spawn'; actor: string; character: CharacterId; x: number; y: number; dir?: Direction; name?: string }
+  | { type: 'setCharacter'; actor: string; character: CharacterId }
   | { type: 'remove'; actor: string }
-  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap' | 'sit' | 'stand' | 'fall' | 'ready' | 'bow' | 'wave'; duration: number; async?: boolean }
+  | {
+      type: 'anim';
+      actor: string;
+      anim:
+        | 'attack'
+        | 'charge'
+        | 'blast'
+        | 'hit'
+        | 'kneel'
+        | 'transform'
+        | 'smile'
+        | 'idle'
+        | 'leap'
+        | 'sit'
+        | 'stand'
+        | 'fall'
+        | 'ready'
+        | 'bow'
+        | 'wave'
+        | 'run'
+        | 'hold_baby'
+        | 'cradle'
+        | 'crawl'
+        | 'wobble_walk'
+        | 'sleep'
+        | 'cry'
+        | 'reach'
+        | 'tired'
+        | 'comfort'
+        | 'scared'
+        | 'laugh';
+      duration: number;
+      async?: boolean;
+    }
   | { type: 'camera'; x: number; y: number; duration: number; zoom?: number; reset?: boolean }
-  | { type: 'effect'; kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land' | 'impact'; x?: number; y?: number; tx?: number; ty?: number; color?: string; duration: number; async?: boolean }
+  | {
+      type: 'effect';
+      kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land' | 'impact' | 'smoke' | 'light_burst' | 'season_leaves' | 'season_snow' | 'season_petals' | 'fireflies';
+      x?: number;
+      y?: number;
+      tx?: number;
+      ty?: number;
+      color?: string;
+      duration: number;
+      async?: boolean;
+    }
+  | { type: 'pod_crash'; x: number; y: number; duration: number; async?: boolean }
+  | { type: 'prop'; id: string; kind: CutscenePropKind; x: number; y: number; open?: boolean; glow?: boolean; remove?: boolean }
+  | { type: 'tint'; tint: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'none'; alpha?: number; duration: number; async?: boolean }
+  | { type: 'fade'; to: number; color?: string; duration: number; async?: boolean }
+  | { type: 'sky_cut'; kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter' | 'none'; duration: number; async?: boolean }
   | { type: 'banner'; title: string; subtitle?: string; duration: number }
   | { type: 'music'; track: string }
+  | { type: 'ambience'; kind: 'night_forest' | 'indoor_warm' | 'none' }
   | { type: 'setFlag'; flag: string; value?: boolean }
   | { type: 'unlockSkill'; skillId: string }
   | { type: 'healFull' }

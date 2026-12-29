@@ -29,93 +29,135 @@ interface Palette {
 }
 
 const CHAR_PALETTES: Record<CharacterId, Palette> = {
+  liam_baby: {
+    hair: '#141824',
+    hairHi: '#334155',
+    skin: '#f6ceb0',
+    skinShade: '#d99e75',
+    top: '#fef3c7',
+    topShade: '#e7d29d',
+    belt: '#3b82f6',
+    pants: '#bfdbfe',
+    boots: '#f6ceb0',
+    accent: '#ef4444',
+    hasTail: true,
+    scale: 1,
+  },
+  liam_toddler: {
+    hair: '#141824',
+    hairHi: '#3b4a66',
+    skin: '#f5cbab',
+    skinShade: '#d99e75',
+    top: '#3b82f6',
+    topShade: '#1d4ed8',
+    belt: '#fef08a',
+    pants: '#1e3a5f',
+    boots: '#92400e',
+    accent: '#fef3c7',
+    hasTail: true,
+    scale: 1,
+  },
   liam_child: {
     hair: '#141824',
-    hairHi: '#334155',
-    skin: '#f4c7a1',
-    skinShade: '#d99e75',
-    top: '#1e3a5f',
-    topShade: '#152842',
+    hairHi: '#3b4d6b',
+    skin: '#f5c9a4',
+    skinShade: '#d69c72',
+    top: '#2a4f7c',
+    topShade: '#1a3556',
     belt: '#dc2626',
-    pants: '#1e3a5f',
+    pants: '#223f63',
     boots: '#7c2d12',
-    accent: '#f59e0b',
-    hasKanji: true,
-    scale: 0.86,
+    accent: '#facc15',
+    hasKanji: false,
+    scale: 1,
   },
   liam_teen: {
-    hair: '#141824',
-    hairHi: '#334155',
-    skin: '#f4c7a1',
-    skinShade: '#d99e75',
+    hair: '#121826',
+    hairHi: '#3a4c6e',
+    skin: '#f2c39d',
+    skinShade: '#cf9568',
     top: '#1e3a5f',
-    topShade: '#152842',
+    topShade: '#132640',
     belt: '#dc2626',
     pants: '#1e3a5f',
-    boots: '#431407',
+    boots: '#3b1d0c',
     accent: '#f59e0b',
     hasKanji: true,
-    scale: 0.96,
+    scale: 1,
   },
   liam: {
-    hair: '#111622',
-    hairHi: '#3b4a66',
-    skin: '#f1c29a',
-    skinShade: '#cf9568',
-    top: '#1d3a68',
-    topShade: '#122645',
+    hair: '#0f1420',
+    hairHi: '#3b4e70',
+    skin: '#efc098',
+    skinShade: '#c98e62',
+    top: '#1b3a6a',
+    topShade: '#102443',
     belt: '#dc2626',
-    pants: '#1d3a68',
+    pants: '#1b3a6a',
     boots: '#1e293b',
     accent: '#f59e0b',
     hasKanji: true,
-    scale: 1.04,
+    scale: 1,
   },
   liam_ikari: {
-    hair: '#0c1218',
+    hair: '#0a1216',
     hairHi: '#4ade80',
-    skin: '#f1c29a',
-    skinShade: '#c88d60',
-    top: '#122a4e',
-    topShade: '#0b1c36',
+    skin: '#efc098',
+    skinShade: '#c2865a',
+    top: '#112a50',
+    topShade: '#091a34',
     belt: '#ef4444',
-    pants: '#122a4e',
+    pants: '#112a50',
     boots: '#0f172a',
     accent: '#22c55e',
     hasKanji: true,
     ikariAura: true,
     tallHair: true,
-    scale: 1.12,
+    scale: 1,
   },
   yoru: {
-    hair: '#2b303a',
-    hairHi: '#64748b',
-    skin: '#f2caa8',
-    skinShade: '#d4a37d',
-    top: '#52796f',
-    topShade: '#354f52',
+    hair: '#3a2b2c',
+    hairHi: '#785a58',
+    skin: '#f4ceb0',
+    skinShade: '#d5a380',
+    top: '#4e7a68',
+    topShade: '#2e4e44',
     belt: '#fef3c7',
-    pants: '#354f52',
+    pants: '#2f4b44',
     boots: '#451a03',
-    accent: '#fef3c7',
+    accent: '#fde68a',
+    scale: 1,
+  },
+  yoru_holding_baby: {
+    hair: '#3a2b2c',
+    hairHi: '#785a58',
+    skin: '#f4ceb0',
+    skinShade: '#d5a380',
+    top: '#4e7a68',
+    topShade: '#2e4e44',
+    belt: '#fef3c7',
+    pants: '#2f4b44',
+    boots: '#451a03',
+    accent: '#fde68a',
+    scale: 1,
   },
   abel: {
     hair: '#0f172a',
     hairHi: '#475569',
     skin: '#ebc09c',
     skinShade: '#c7936a',
-    top: '#334155',
-    topShade: '#1e293b',
+    top: '#2d3b4f',
+    topShade: '#192332',
     belt: '#991b1b',
     pants: '#1e293b',
-    boots: '#cbd5e1',
+    boots: '#e2e8f0',
     accent: '#cbd5e1',
     hasArmor: true,
     hasCape: true,
     scale: 1.04,
   },
   goku: {
-    hair: '#0f172a',
+    hair: '#0d1320',
     hairHi: '#334155',
     skin: '#f4c7a1',
     skinShade: '#d99e75',
@@ -125,7 +167,7 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     pants: '#ea580c',
     boots: '#1e3a8a',
     accent: '#1d4ed8',
-    scale: 1.03,
+    scale: 1.04,
   },
   goku_child: {
     hair: '#0f172a',
@@ -140,7 +182,7 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     accent: '#f97316',
     hasTail: true,
     hasPowerPole: true,
-    scale: 0.84,
+    scale: 0.88,
   },
   piccolo: {
     hair: '#f8fafc',
@@ -156,7 +198,7 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     hasCape: true,
     bald: true,
     greenSkin: true,
-    scale: 1.1,
+    scale: 1.12,
   },
   gohan: {
     hair: '#1e1b4b',
@@ -172,29 +214,30 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     scale: 0.78,
   },
   bulma: {
-    hair: '#14b8a6',
+    hair: '#0d9488',
     hairHi: '#5eead4',
-    skin: '#f8d2b6',
-    skinShade: '#dda985',
+    skin: '#f9d6bc',
+    skinShade: '#dba582',
     top: '#f8fafc',
     topShade: '#cbd5e1',
     belt: '#ef4444',
     pants: '#2563eb',
     boots: '#1e293b',
-    accent: '#ef4444',
+    accent: '#facc15',
+    scale: 1,
   },
   bulma_teen: {
-    hair: '#14b8a6',
+    hair: '#0d9488',
     hairHi: '#5eead4',
     skin: '#fae0c8',
     skinShade: '#dda985',
     top: '#fb7185',
-    topShade: '#e11d48',
-    belt: '#fef08a',
+    topShade: '#be123c',
+    belt: '#fde047',
     pants: '#1e293b',
     boots: '#7c2d12',
     accent: '#fef08a',
-    scale: 0.94,
+    scale: 0.96,
   },
   kuririn: {
     hair: '#f4c7a1',
@@ -404,6 +447,270 @@ function tileBg(ctx: CanvasRenderingContext2D, x: number, y: number, color: stri
   ctx.fillRect(Math.floor(x), Math.floor(y), 33, 33);
 }
 
+export interface SpriteDrawOpts {
+  attacking?: boolean;
+  attackStep?: number;
+  charging?: boolean;
+  hurtFlash?: boolean;
+  blocking?: boolean;
+  kneeling?: boolean;
+  leaping?: boolean;
+  smiling?: boolean;
+  sitting?: boolean;
+  falling?: boolean;
+  ready?: boolean;
+  bowing?: boolean;
+  waving?: boolean;
+  running?: boolean;
+  holdingBaby?: boolean;
+  crawling?: boolean;
+  wobbling?: boolean;
+  sleeping?: boolean;
+  crying?: boolean;
+  reaching?: boolean;
+  tired?: boolean;
+  scared?: boolean;
+  laughing?: boolean;
+  time?: number;
+}
+
+function drawSwaddledBabyBundle(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  t: number,
+  opts?: { sleeping?: boolean; crying?: boolean; laughing?: boolean }
+) {
+  const wiggle = opts?.crying ? Math.sin(t * 24) * 1.2 : opts?.laughing ? Math.sin(t * 14) * 1.0 : Math.sin(t * 3.5) * 0.4;
+  ctx.save();
+  ctx.translate(bx, by + wiggle);
+  // Blanket body
+  px(ctx, -6, -4, 13, 8, '#0a0f1a');
+  px(ctx, -5, -3, 11, 6, '#fef3c7');
+  px(ctx, -5, 1, 11, 2, '#f5d0a9');
+  // Blue ribbon band
+  px(ctx, -2, -3, 3, 6, '#3b82f6');
+  // Tiny tail peeking out
+  const wag = Math.sin(t * 6) * 1.5;
+  px(ctx, 6, 0 + wag * 0.4, 4, 2, '#78350f');
+  // Baby head
+  px(ctx, -8, -7, 8, 7, '#0a0f1a');
+  px(ctx, -7, -6, 6, 5, '#f6ceb0');
+  // Rosy cheeks
+  px(ctx, -7, -3, 2, 1, '#fda4af');
+  px(ctx, -3, -3, 2, 1, '#fda4af');
+  // Hair tuft
+  px(ctx, -7, -8, 6, 2, '#141824');
+  px(ctx, -6, -9, 2, 2, '#141824');
+  px(ctx, -3, -9, 2, 1, '#141824');
+  if (opts?.sleeping) {
+    px(ctx, -6, -4, 2, 1, '#3b2416');
+    px(ctx, -3, -4, 2, 1, '#3b2416');
+  } else if (opts?.crying) {
+    px(ctx, -6, -4, 2, 1, '#111827');
+    px(ctx, -3, -4, 2, 1, '#111827');
+    px(ctx, -5, -2, 2, 1, '#b91c1c');
+    // tiny tears
+    px(ctx, -7, -3, 1, 2, '#60a5fa');
+    px(ctx, -2, -3, 1, 2, '#60a5fa');
+  } else {
+    px(ctx, -6, -5, 2, 2, '#0f172a');
+    px(ctx, -3, -5, 2, 2, '#0f172a');
+    px(ctx, -6, -5, 1, 1, '#ffffff');
+    px(ctx, -3, -5, 1, 1, '#ffffff');
+  }
+  ctx.restore();
+}
+
+function drawLiamBabySprite(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Direction, opts?: SpriteDrawOpts) {
+  const t = opts?.time ?? 0;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+
+  // Soft shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 9, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bounce = opts?.crying ? Math.sin(t * 22) * 1.2 : opts?.laughing ? Math.abs(Math.sin(t * 10)) * 2.5 : Math.sin(t * 3.5) * 0.5;
+  ctx.translate(0, -bounce);
+
+  if (opts?.sleeping) {
+    drawSwaddledBabyBundle(ctx, 0, -2, t, { sleeping: true });
+    // tiny Zzz
+    const zy = (t * 10) % 10;
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 6px monospace';
+    ctx.fillText('z', 7, -8 - zy * 0.6);
+    ctx.restore();
+    return;
+  }
+
+  // Tail peeking & wagging
+  const wag = Math.sin(t * 6.5) * 2.2;
+  const tailX = dir === 'left' ? 5 : -10;
+  px(ctx, tailX, -4 + wag * 0.3, 5, 2, '#78350f');
+  px(ctx, tailX + (dir === 'left' ? 3 : -2), -6 + wag, 3, 3, '#92400e');
+
+  // Chubby swaddled/romper body
+  if (opts?.crawling) {
+    px(ctx, -8, -7, 15, 8, '#0a0f1a');
+    px(ctx, -7, -6, 13, 6, '#fef3c7');
+    px(ctx, -2, -6, 3, 6, '#93c5fd');
+    const handStep = Math.sin(t * 8) * 2;
+    px(ctx, dir === 'left' ? -10 : 5, -2 + handStep * 0.4, 4, 3, '#f6ceb0');
+    px(ctx, dir === 'left' ? 5 : -9, -1 - handStep * 0.4, 4, 3, '#f6ceb0');
+  } else {
+    px(ctx, -6, -8, 12, 9, '#0a0f1a');
+    px(ctx, -5, -7, 10, 7, '#fef3c7');
+    px(ctx, -5, -2, 10, 2, '#93c5fd');
+    // Tiny hands
+    const reachY = opts?.reaching ? -4 : 0;
+    px(ctx, -8, -7 + reachY, 3, 4, '#f6ceb0');
+    px(ctx, 5, -7 + reachY, 3, 4, '#f6ceb0');
+    // Tiny feet
+    px(ctx, -5, 0, 4, 3, '#f6ceb0');
+    px(ctx, 1, 0, 4, 3, '#f6ceb0');
+  }
+
+  // Oversized round baby head (~48% of silhouette!)
+  const hx = opts?.crawling ? (dir === 'left' ? -4 : 4) : 0;
+  const hy = opts?.crawling ? -12 : -15;
+  px(ctx, hx - 7, hy - 6, 14, 12, '#0a0f1a');
+  px(ctx, hx - 6, hy - 5, 12, 10, '#f6ceb0');
+  px(ctx, hx - 5, hy + 3, 10, 2, '#e2b08d');
+  // Rosy cheeks
+  px(ctx, hx - 5, hy + 1, 2, 2, '#fda4af');
+  px(ctx, hx + 3, hy + 1, 2, 2, '#fda4af');
+  // Cute spiky newborn tuft
+  px(ctx, hx - 6, hy - 7, 12, 3, '#141824');
+  px(ctx, hx - 4, hy - 10, 3, 4, '#141824');
+  px(ctx, hx + 1, hy - 11, 3, 5, '#141824');
+  px(ctx, hx - 9, hy - 6, 4, 3, '#141824');
+  px(ctx, hx + 5, hy - 6, 4, 3, '#141824');
+  px(ctx, hx - 1, hy - 8, 3, 2, '#3b4a66');
+
+  if (dir !== 'up') {
+    if (opts?.crying) {
+      px(ctx, hx - 4, hy - 1, 3, 1, '#111827');
+      px(ctx, hx + 1, hy - 1, 3, 1, '#111827');
+      px(ctx, hx - 2, hy + 1, 4, 3, '#991b1b');
+      px(ctx, hx - 5, hy, 2, 4, '#38bdf8');
+      px(ctx, hx + 3, hy, 2, 4, '#38bdf8');
+    } else if (opts?.laughing || opts?.smiling) {
+      px(ctx, hx - 4, hy - 1, 3, 1, '#0f172a');
+      px(ctx, hx + 1, hy - 1, 3, 1, '#0f172a');
+      px(ctx, hx - 2, hy + 2, 4, 2, '#be123c');
+    } else {
+      // Big sparkling newborn eyes
+      px(ctx, hx - 4, hy - 2, 3, 3, '#ffffff');
+      px(ctx, hx + 1, hy - 2, 3, 3, '#ffffff');
+      px(ctx, hx - 3, hy - 2, 2, 3, '#0f172a');
+      px(ctx, hx + 2, hy - 2, 2, 3, '#0f172a');
+      px(ctx, hx - 3, hy - 2, 1, 1, '#ffffff');
+      px(ctx, hx + 2, hy - 2, 1, 1, '#ffffff');
+    }
+  }
+  ctx.restore();
+}
+
+function drawLiamToddlerSprite(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Direction, walkPhase: number, opts?: SpriteDrawOpts) {
+  const t = opts?.time ?? 0;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 9.5, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const wobble = opts?.wobbling ? Math.sin(t * 10) * 0.16 : 0;
+  const scareShake = opts?.scared ? Math.sin(t * 32) * 1.4 : 0;
+  const bob = opts?.sitting || opts?.crawling ? 3 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2;
+  ctx.translate(scareShake, -bob);
+  if (wobble) ctx.rotate(wobble);
+
+  // Wagging Saiyan tail
+  const wag = Math.sin(t * 7) * 3;
+  const tailX = dir === 'left' ? 5 : -11;
+  px(ctx, tailX, -4 + wag * 0.3, 6, 2, '#78350f');
+  px(ctx, tailX + (dir === 'left' ? 4 : -3), -8 + wag, 4, 4, '#92400e');
+
+  if (opts?.crawling) {
+    // Low crawling toddler pose
+    px(ctx, -8, -8, 16, 8, '#0a0f1a');
+    px(ctx, -7, -7, 14, 6, '#3b82f6');
+    px(ctx, -2, -7, 4, 6, '#fef3c7');
+    const step = Math.sin(walkPhase * Math.PI * 2 + t * 8) * 2;
+    px(ctx, dir === 'left' ? -10 : 6, -2 + step * 0.5, 4, 4, '#f5cbab');
+    px(ctx, dir === 'left' ? 6 : -10, -2 - step * 0.5, 4, 4, '#92400e');
+  } else {
+    const stride = opts?.sitting ? 0 : Math.sin(walkPhase * Math.PI * 2) * 2.8;
+    // Chubby short toddler legs
+    px(ctx, -5, -1 + stride * 0.6, 4, 5, '#0a0f1a');
+    px(ctx, -4, -1 + stride * 0.6, 2, 3, '#1e3a5f');
+    px(ctx, -5, 2 + stride * 0.6, 4, 2, '#92400e');
+    px(ctx, 1, -1 - stride * 0.6, 4, 5, '#0a0f1a');
+    px(ctx, 2, -1 - stride * 0.6, 2, 3, '#1e3a5f');
+    px(ctx, 1, 2 - stride * 0.6, 4, 2, '#92400e');
+    // Round toddler tunic body
+    px(ctx, -7, -12, 14, 11, '#0a0f1a');
+    px(ctx, -6, -11, 12, 9, '#3b82f6');
+    px(ctx, -3, -11, 6, 3, '#fef3c7');
+    px(ctx, -6, -4, 12, 2, '#fef08a'); // little sash
+    // Arms (flailing for balance on wobble walk!)
+    const armLift = opts?.wobbling ? -5 : opts?.reaching ? -6 : opts?.scared ? -4 : 0;
+    px(ctx, -10, -11 + armLift, 4, 6, '#0a0f1a');
+    px(ctx, -9, -10 + armLift, 2, 4, '#f5cbab');
+    px(ctx, 6, -11 + armLift, 4, 6, '#0a0f1a');
+    px(ctx, 7, -10 + armLift, 2, 4, '#f5cbab');
+  }
+
+  // Big expressive toddler head
+  const hx = opts?.crawling ? (dir === 'left' ? -5 : 5) : 0;
+  const hy = opts?.crawling ? -14 : -19;
+  px(ctx, hx - 7, hy - 5, 14, 11, '#0a0f1a');
+  px(ctx, hx - 6, hy - 4, 12, 9, '#f5cbab');
+  px(ctx, hx - 5, hy + 2, 2, 2, '#fda4af');
+  px(ctx, hx + 3, hy + 2, 2, 2, '#fda4af');
+  // Spiky toddler hair
+  px(ctx, hx - 8, hy - 7, 16, 4, '#0a0f1a');
+  px(ctx, hx - 7, hy - 6, 14, 3, '#141824');
+  ctx.fillStyle = '#141824';
+  ctx.beginPath();
+  ctx.moveTo(hx - 6, hy - 6); ctx.lineTo(hx - 12, hy - 8); ctx.lineTo(hx - 7, hy - 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx + 6, hy - 6); ctx.lineTo(hx + 12, hy - 8); ctx.lineTo(hx + 7, hy - 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx - 4, hy - 6); ctx.lineTo(hx - 1, hy - 12); ctx.lineTo(hx + 3, hy - 6); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx + 1, hy - 6); ctx.lineTo(hx + 5, hy - 11); ctx.lineTo(hx + 6, hy - 6); ctx.fill();
+  px(ctx, hx - 2, hy - 8, 3, 2, '#3b4a66');
+
+  if (dir !== 'up') {
+    if (opts?.laughing || opts?.smiling) {
+      px(ctx, hx - 4, hy - 1, 3, 1, '#0f172a');
+      px(ctx, hx + 1, hy - 1, 3, 1, '#0f172a');
+      px(ctx, hx - 2, hy + 2, 4, 2, '#b91c1c');
+    } else if (opts?.crying) {
+      px(ctx, hx - 4, hy - 1, 3, 1, '#111827');
+      px(ctx, hx + 1, hy - 1, 3, 1, '#111827');
+      px(ctx, hx - 5, hy, 2, 3, '#38bdf8');
+      px(ctx, hx + 3, hy, 2, 3, '#38bdf8');
+      px(ctx, hx - 2, hy + 2, 4, 2, '#991b1b');
+    } else {
+      px(ctx, hx - 4, hy - 2, 3, 3, '#ffffff');
+      px(ctx, hx + 1, hy - 2, 3, 3, '#ffffff');
+      px(ctx, hx - 3, hy - 2, 2, 3, '#0f172a');
+      px(ctx, hx + 2, hy - 2, 2, 3, '#0f172a');
+      px(ctx, hx - 3, hy - 2, 1, 1, '#ffffff');
+      px(ctx, hx + 2, hy - 2, 1, 1, '#ffffff');
+    }
+  }
+  ctx.restore();
+}
+
 export function drawCharacterSprite(
   ctx: CanvasRenderingContext2D,
   id: CharacterId,
@@ -411,22 +718,7 @@ export function drawCharacterSprite(
   y: number,
   dir: Direction,
   walkPhase: number,
-  opts?: {
-    attacking?: boolean;
-    attackStep?: number;
-    charging?: boolean;
-    hurtFlash?: boolean;
-    blocking?: boolean;
-    kneeling?: boolean;
-    leaping?: boolean;
-    smiling?: boolean;
-    sitting?: boolean;
-    falling?: boolean;
-    ready?: boolean;
-    bowing?: boolean;
-    waving?: boolean;
-    time?: number;
-  }
+  opts?: SpriteDrawOpts
 ) {
   const pal = CHAR_PALETTES[id] || CHAR_PALETTES.liam;
   const t = opts?.time ?? 0;
@@ -435,78 +727,111 @@ export function drawCharacterSprite(
     drawGreatApe(ctx, x, y, dir, walkPhase, opts?.hurtFlash ?? false, t);
     return;
   }
+  if (id === 'liam_baby') {
+    drawLiamBabySprite(ctx, x, y, dir, opts);
+    return;
+  }
+  if (id === 'liam_toddler') {
+    drawLiamToddlerSprite(ctx, x, y, dir, walkPhase, opts);
+    return;
+  }
+
+  const isYoru = id === 'yoru' || id === 'yoru_holding_baby';
+  const isHoldingBaby = id === 'yoru_holding_baby' || Boolean(opts?.holdingBaby);
+  const isBulma = id === 'bulma' || id === 'bulma_teen';
+  const isLiamChild = id === 'liam_child';
+  const isLiamTeen = id === 'liam_teen';
+  const isLiamAdult = id === 'liam' || id === 'liam_ikari';
+  const isPiccolo = id === 'piccolo';
+  const isVegeta = id === 'vegeta';
+  const isAbel = id === 'abel';
 
   const sc = pal.scale ?? 1;
   const breathe = Math.sin(t * 2.8 + x * 0.05) * 0.7;
+  const runFactor = opts?.running ? 1.55 : 1;
   const leapLift = opts?.leaping ? Math.abs(Math.sin(t * 14)) * 18 + 6 : 0;
-  const smileHop = opts?.smiling ? Math.abs(Math.sin(t * 7)) * 2.5 : 0;
+  const smileHop = opts?.smiling || opts?.laughing ? Math.abs(Math.sin(t * 7)) * 2.2 : 0;
   const readyDip = opts?.ready ? -2.2 + Math.sin(t * 8) * 0.8 : 0;
+  const tiredSlump = opts?.tired ? 2.5 : 0;
+  const scareShake = opts?.scared ? Math.sin(t * 32) * 1.2 : 0;
   const bob =
-    (opts?.kneeling || opts?.sitting || opts?.falling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2) -
+    (opts?.kneeling || opts?.sitting || opts?.falling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * (opts?.running ? 3.5 : 2.1)) -
     breathe * 0.4 +
     leapLift +
     smileHop +
-    readyDip;
-  const stride = opts?.sitting || opts?.falling || opts?.bowing ? 0 : Math.sin(walkPhase * Math.PI * 2) * 3.5;
+    readyDip -
+    tiredSlump;
+  const stride =
+    opts?.sitting || opts?.falling || opts?.bowing ? 0 : Math.sin(walkPhase * Math.PI * 2) * (opts?.running ? 5.2 : 3.5);
+
+  // Distinct anatomical proportions (NOT uniform scale copies!)
+  const torsoW = isLiamChild ? 13 : isLiamTeen ? 14 : isLiamAdult ? 17 : isYoru || isBulma ? 13 : 16;
+  const torsoH = isLiamChild ? 10 : isLiamTeen ? 13 : isLiamAdult ? 14 : isYoru || isBulma ? 13 : 13;
+  const headW = isLiamChild ? 15 : isLiamAdult ? 14 : isYoru || isBulma ? 13 : 14;
+  const headH = isLiamChild ? 11 : 11;
+  const headY = -torsoH - headH - 3;
+  const torsoTop = -torsoH - 3;
 
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y));
+  ctx.translate(Math.round(x + scareShake), Math.round(y));
 
   // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
   ctx.beginPath();
-  ctx.ellipse(0, 6, 11 * sc, 4.5 * sc, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 6, (torsoW * 0.68) * sc, 4.4 * sc, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Ikari aura glow
   if (pal.ikariAura || opts?.charging) {
-    const auraColor = pal.ikariAura ? 'rgba(34, 197, 94, 0.34)' : 'rgba(56, 189, 248, 0.30)';
+    const auraColor = pal.ikariAura ? 'rgba(34, 197, 94, 0.36)' : 'rgba(56, 189, 248, 0.30)';
     const rimColor = pal.ikariAura ? '#86efac' : '#bae6fd';
-    const pulse = 1 + Math.sin(t * 16) * 0.12;
+    const pulse = 1 + Math.sin(t * 16) * 0.14;
     ctx.fillStyle = auraColor;
     ctx.beginPath();
-    ctx.ellipse(0, -10 * sc, 17 * sc * pulse, 23 * sc * pulse, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -12 * sc, 18 * sc * pulse, 25 * sc * pulse, 0, 0, Math.PI * 2);
     ctx.fill();
-    for (let i = 0; i < 4; i++) {
-      const ang = t * 6 + i * (Math.PI / 2);
-      const sx = Math.cos(ang) * 14 * sc;
-      const sy = -10 * sc - ((t * 50 + i * 11) % 24);
+    for (let i = 0; i < (pal.ikariAura ? 6 : 4); i++) {
+      const ang = t * 7 + i * (Math.PI / (pal.ikariAura ? 3 : 2));
+      const sx = Math.cos(ang) * 15 * sc;
+      const sy = -11 * sc - ((t * 54 + i * 11) % 26);
       px(ctx, sx, sy, 2, 7, rimColor);
     }
   }
 
   ctx.scale(sc, sc);
-  if (opts?.kneeling || opts?.sitting) {
-    ctx.translate(0, 5);
-  }
+  if (opts?.kneeling || opts?.sitting) ctx.translate(0, 5);
   if (opts?.falling) {
     ctx.translate(0, 8);
     ctx.rotate(dir === 'left' ? -1.15 : 1.15);
   } else if (opts?.bowing) {
     ctx.translate(dir === 'left' ? -1 : dir === 'right' ? 1 : 0, 2.5);
-    ctx.rotate(dir === 'left' ? -0.18 : 0.18);
+    ctx.rotate(dir === 'left' ? -0.2 : 0.2);
+  } else if (opts?.running) {
+    ctx.rotate(dir === 'left' ? -0.14 : dir === 'right' ? 0.14 : 0);
   } else if (opts?.ready) {
     ctx.scale(1.06, 0.94);
   }
   const lean = opts?.attacking ? (dir === 'left' ? -3 : dir === 'right' ? 3 : 0) : 0;
   ctx.translate(lean, -bob);
 
-  // Back long hair (Raditz)
+  // Back long hair (Raditz / Bulma / Yoru hair ribbon tail)
   if (pal.longHair) {
-    px(ctx, -9, -24, 18, 22, '#0a0f1a');
-    px(ctx, -8, -22, 16, 18, pal.hair);
+    px(ctx, -10, headY + 2, 20, 24, '#0a0f1a');
+    px(ctx, -9, headY + 4, 18, 20, pal.hair);
   }
 
   // Cape (Piccolo / Abel)
   if (pal.hasCape && dir !== 'up') {
-    const capeCol = id === 'piccolo' ? '#f8fafc' : '#7f1d1d';
-    px(ctx, -10, -14, 20, 16, '#0a0f1a');
-    px(ctx, -9, -13, 18, 14, capeCol);
+    const capeCol = isPiccolo ? '#f8fafc' : '#7f1d1d';
+    const capeTrim = isPiccolo ? '#cbd5e1' : '#ef4444';
+    px(ctx, -11, torsoTop + 1, 22, 17, '#0a0f1a');
+    px(ctx, -10, torsoTop + 2, 20, 15, capeCol);
+    px(ctx, -10, torsoTop + 15, 20, 2, capeTrim);
   }
 
   // Saiyan Tail (Kid Goku)
   if (pal.hasTail) {
-    const wag = Math.sin(t * 5.2 + x * 0.04) * 2.5;
+    const wag = Math.sin(t * 5.2 + x * 0.04) * 2.8;
     const tx = dir === 'left' ? 7 : -12;
     px(ctx, tx, -6 + wag * 0.3, 6, 3, '#78350f');
     px(ctx, tx + (dir === 'left' ? 4 : -3), -9 + wag, 4, 4, '#92400e');
@@ -516,205 +841,303 @@ export function drawCharacterSprite(
   if (pal.hasPowerPole) {
     ctx.save();
     ctx.rotate(-0.55);
-    px(ctx, -2, -28, 4, 30, '#0a0f1a');
-    px(ctx, -1, -27, 2, 28, '#dc2626');
+    px(ctx, -2, -29, 4, 30, '#0a0f1a');
+    px(ctx, -1, -28, 2, 28, '#dc2626');
     ctx.restore();
   }
 
-  // Legs / boots
-  const leftLegY = dir === 'up' || dir === 'down' ? stride * 0.5 : stride * 0.7;
+  // Legs / boots (distinct shorter legs for child, tapered for Yoru/Bulma, wider stance for adult Liam)
+  const legW = isLiamChild || isYoru || isBulma ? 4 : 5;
+  const legH = isLiamChild ? 5 : 7;
+  const leftLegY = (dir === 'up' || dir === 'down' ? stride * 0.5 : stride * 0.72) * (runFactor > 1 ? 1.15 : 1);
   const rightLegY = -leftLegY;
-  px(ctx, -6, -3 + leftLegY, 5, 7, '#0a0f1a');
-  px(ctx, -5, -3 + leftLegY, 3, 5, pal.pants);
-  px(ctx, -5, 1 + leftLegY, 4, 3, pal.boots);
+  const legSpread = isLiamAdult ? 6 : 5;
+  px(ctx, -legSpread, -3 + leftLegY, legW + 1, legH, '#0a0f1a');
+  px(ctx, -legSpread + 1, -3 + leftLegY, legW - 1, legH - 2, pal.pants);
+  px(ctx, -legSpread + 1, legH - 6 + leftLegY, legW, 3, pal.boots);
 
-  px(ctx, 1, -3 + rightLegY, 5, 7, '#0a0f1a');
-  px(ctx, 2, -3 + rightLegY, 3, 5, pal.pants);
-  px(ctx, 1, 1 + rightLegY, 4, 3, pal.boots);
+  px(ctx, legSpread - legW, -3 + rightLegY, legW + 1, legH, '#0a0f1a');
+  px(ctx, legSpread - legW + 1, -3 + rightLegY, legW - 1, legH - 2, pal.pants);
+  px(ctx, legSpread - legW, legH - 6 + rightLegY, legW, 3, pal.boots);
+
+  // Yoru's graceful kimono skirt panel
+  if (isYoru) {
+    px(ctx, -8, -6, 16, 7, '#0a0f1a');
+    px(ctx, -7, -5, 14, 5, '#3b5d50');
+    px(ctx, -1, -5, 2, 5, '#fef3c7');
+  }
 
   // Torso outline + fill
-  px(ctx, -8, -16, 16, 14, '#0a0f1a');
-  px(ctx, -7, -15, 14, 12, pal.top);
-  px(ctx, -7, -15, 4, 12, pal.topShade);
+  const halfTw = Math.round(torsoW / 2);
+  px(ctx, -halfTw - 1, torsoTop - 1, torsoW + 2, torsoH + 2, '#0a0f1a');
+  px(ctx, -halfTw, torsoTop, torsoW, torsoH, pal.top);
+  px(ctx, -halfTw, torsoTop, 4, torsoH, pal.topShade);
 
-  // Accent collar / inner shirt
-  if (pal.accent && !pal.hasArmor) {
-    px(ctx, -3, -15, 6, 4, pal.accent);
-  }
-
-  // Saiyan Armor pauldrons & chestplate
-  if (pal.hasArmor) {
-    px(ctx, -10, -17, 6, 6, '#0a0f1a');
-    px(ctx, -9, -16, 4, 4, pal.accent || '#cbd5e1');
-    px(ctx, 4, -17, 6, 6, '#0a0f1a');
-    px(ctx, 5, -16, 4, 4, pal.accent || '#cbd5e1');
-    px(ctx, -6, -14, 12, 8, pal.top);
-    px(ctx, -5, -13, 10, 2, pal.accent || '#e2e8f0');
-  }
-
-  // Rebirth kanji 「再生」 emblem on Liam's back!
-  if (pal.hasKanji && dir === 'up') {
-    px(ctx, -4, -13, 8, 8, '#fef3c7');
-    px(ctx, -3, -12, 6, 6, '#dc2626');
-    px(ctx, -2, -11, 4, 1, '#fef3c7');
-    px(ctx, 0, -11, 1, 4, '#fef3c7');
-    px(ctx, -2, -9, 4, 1, '#fef3c7');
-  }
-
-  // Belt / sash
-  px(ctx, -8, -6, 16, 3, pal.belt);
-  if (dir === 'down' && !pal.hasArmor) {
-    px(ctx, -2, -4, 4, 4, pal.belt);
-  }
-  // Monk prayer beads (Baku)
-  if (pal.hasBeads && dir !== 'up') {
-    for (let i = -4; i <= 4; i += 2) {
-      px(ctx, i, -15 + Math.abs(i) * 0.4, 2, 2, '#fde047');
+  // Distinct character outfit details
+  if (isYoru) {
+    // Cream kimono wrap collar + obi bow
+    px(ctx, -4, torsoTop, 8, 4, '#fef3c7');
+    px(ctx, -1, torsoTop + 2, 2, 5, '#3b5d50');
+    px(ctx, -halfTw, -6, torsoW, 3, '#fef3c7');
+    px(ctx, -2, -6, 4, 3, '#fde68a');
+    if (dir === 'up') px(ctx, -3, -7, 6, 4, '#fde68a'); // obi bow on back
+  } else if (id === 'bulma') {
+    // Iconic white Capsule Corp jacket + blue lapel + gold badge
+    px(ctx, -halfTw, torsoTop, torsoW, torsoH - 3, '#f8fafc');
+    px(ctx, -halfTw, torsoTop, 3, torsoH - 3, '#cbd5e1');
+    px(ctx, -3, torsoTop, 6, 4, '#ef4444');
+    px(ctx, 2, torsoTop + 3, 3, 3, '#facc15');
+    px(ctx, -halfTw, -6, torsoW, 3, '#ef4444');
+  } else if (id === 'bulma_teen') {
+    // Iconic coral adventure tunic + yellow belt + shorts
+    px(ctx, -halfTw, torsoTop, torsoW, torsoH - 2, '#fb7185');
+    px(ctx, -3, torsoTop, 6, 3, '#fef08a');
+    px(ctx, -halfTw, -6, torsoW, 3, '#fef08a');
+    px(ctx, -1, -6, 2, 4, '#be123c');
+  } else if (isLiamChild) {
+    // Boy Liam: sleeveless country tunic with bright yellow trim & red sash (distinct from teen/adult gi!)
+    px(ctx, -3, torsoTop, 6, 3, '#facc15');
+    px(ctx, -halfTw, torsoTop, 2, torsoH, '#facc15');
+    px(ctx, halfTw - 2, torsoTop, 2, torsoH, '#facc15');
+    px(ctx, -halfTw, -6, torsoW, 3, pal.belt);
+    if (dir === 'down') px(ctx, -2, -4, 4, 4, pal.belt);
+  } else if (pal.hasArmor) {
+    // Saiyan Armor pauldrons & chestplate
+    const trimCol = isAbel ? '#991b1b' : pal.accent || '#cbd5e1';
+    px(ctx, -halfTw - 3, torsoTop - 1, 6, 6, '#0a0f1a');
+    px(ctx, -halfTw - 2, torsoTop, 4, 4, isAbel ? '#e2e8f0' : pal.accent || '#cbd5e1');
+    px(ctx, halfTw - 3, torsoTop - 1, 6, 6, '#0a0f1a');
+    px(ctx, halfTw - 2, torsoTop, 4, 4, isAbel ? '#e2e8f0' : pal.accent || '#cbd5e1');
+    px(ctx, -halfTw + 2, torsoTop + 1, torsoW - 4, 8, pal.top);
+    px(ctx, -halfTw + 3, torsoTop + 2, torsoW - 6, 2, trimCol);
+    if (isAbel) px(ctx, -4, torsoTop - 2, 8, 2, '#991b1b'); // high crimson collar
+  } else {
+    if (pal.accent) px(ctx, -3, torsoTop, 6, 4, pal.accent);
+    // Rebirth kanji 「再生」 emblem on teen/adult Liam's back
+    if (pal.hasKanji && dir === 'up') {
+      px(ctx, -4, torsoTop + 3, 8, 8, '#fef3c7');
+      px(ctx, -3, torsoTop + 4, 6, 6, '#dc2626');
+      px(ctx, -2, torsoTop + 5, 4, 1, '#fef3c7');
+      px(ctx, 0, torsoTop + 5, 1, 4, '#fef3c7');
+      px(ctx, -2, torsoTop + 7, 4, 1, '#fef3c7');
     }
+    px(ctx, -halfTw - 1, -6, torsoW + 2, 3, pal.belt);
+    if (dir === 'down') px(ctx, -2, -4, 4, 4, pal.belt);
+  }
+
+  // Monk prayer beads
+  if (pal.hasBeads && dir !== 'up') {
+    for (let i = -4; i <= 4; i += 2) px(ctx, i, torsoTop + Math.abs(i) * 0.4, 2, 2, '#fde047');
   }
 
   // Cape on back when facing up
   if (pal.hasCape && dir === 'up') {
-    const capeCol = id === 'piccolo' ? '#f8fafc' : '#7f1d1d';
-    px(ctx, -10, -15, 20, 17, '#0a0f1a');
-    px(ctx, -9, -14, 18, 15, capeCol);
+    const capeCol = isPiccolo ? '#f8fafc' : '#7f1d1d';
+    px(ctx, -11, torsoTop, 22, 18, '#0a0f1a');
+    px(ctx, -10, torsoTop + 1, 20, 16, capeCol);
   }
 
-  // Arms + melee strike extension
+  // Arms + special baby cradling pose!
   const punchOffset = opts?.attacking ? 6 : 0;
-  if (dir === 'right') {
-    px(ctx, 5, -14, 5 + punchOffset, 5, '#0a0f1a');
-    px(ctx, 5, -13, 4 + punchOffset, 3, pal.skin);
+  if (isHoldingBaby) {
+    // Both arms folded tenderly cradling swaddled baby Liam
+    px(ctx, -halfTw - 2, torsoTop + 2, 4, 7, '#0a0f1a');
+    px(ctx, -halfTw - 1, torsoTop + 3, 2, 5, pal.top);
+    px(ctx, halfTw - 2, torsoTop + 2, 4, 7, '#0a0f1a');
+    px(ctx, halfTw - 1, torsoTop + 3, 2, 5, pal.top);
+    drawSwaddledBabyBundle(ctx, dir === 'left' ? -2 : dir === 'right' ? 2 : 0, torsoTop + 8, t, {
+      sleeping: opts?.sleeping,
+      crying: opts?.crying,
+      laughing: opts?.laughing,
+    });
+  } else if (dir === 'right') {
+    px(ctx, halfTw - 2, torsoTop + 2, 5 + punchOffset, 5, '#0a0f1a');
+    px(ctx, halfTw - 2, torsoTop + 3, 4 + punchOffset, 3, pal.skin);
+    if (isLiamAdult || isLiamTeen) px(ctx, halfTw + punchOffset, torsoTop + 3, 2, 3, '#dc2626'); // wristband
   } else if (dir === 'left') {
-    px(ctx, -10 - punchOffset, -14, 5 + punchOffset, 5, '#0a0f1a');
-    px(ctx, -9 - punchOffset, -13, 4 + punchOffset, 3, pal.skin);
+    px(ctx, -halfTw - 3 - punchOffset, torsoTop + 2, 5 + punchOffset, 5, '#0a0f1a');
+    px(ctx, -halfTw - 2 - punchOffset, torsoTop + 3, 4 + punchOffset, 3, pal.skin);
+    if (isLiamAdult || isLiamTeen) px(ctx, -halfTw - 2 - punchOffset, torsoTop + 3, 2, 3, '#dc2626');
   } else {
-    px(ctx, -10, -14, 4, 8, '#0a0f1a');
-    px(ctx, -9, -13, 2, 6, pal.skin);
+    px(ctx, -halfTw - 3, torsoTop + 2, 4, 8, '#0a0f1a');
+    px(ctx, -halfTw - 2, torsoTop + 3, 2, 6, isLiamChild ? pal.skin : pal.skin);
+    if (isLiamAdult || isLiamTeen) px(ctx, -halfTw - 2, torsoTop + 6, 2, 2, '#dc2626');
     if (opts?.waving) {
       const waveY = Math.sin(t * 14) * 2.5;
-      px(ctx, 6, -24 + waveY, 4, 11, '#0a0f1a');
-      px(ctx, 7, -23 + waveY, 2, 9, pal.skin);
+      px(ctx, halfTw - 1, torsoTop - 8 + waveY, 4, 11, '#0a0f1a');
+      px(ctx, halfTw, torsoTop - 7 + waveY, 2, 9, pal.skin);
     } else if (opts?.ready) {
-      px(ctx, 6, -18, 4, 8, '#0a0f1a');
-      px(ctx, 7, -17, 2, 6, pal.skin);
+      px(ctx, halfTw - 1, torsoTop - 2, 4, 8, '#0a0f1a');
+      px(ctx, halfTw, torsoTop - 1, 2, 6, pal.skin);
     } else {
-      px(ctx, 6, -14 - (opts?.attacking ? 2 : 0), 4, 8, '#0a0f1a');
-      px(ctx, 7, -13 - (opts?.attacking ? 2 : 0), 2, 6, pal.skin);
+      px(ctx, halfTw - 1, torsoTop + 2 - (opts?.attacking ? 2 : 0), 4, 8, '#0a0f1a');
+      px(ctx, halfTw, torsoTop + 3 - (opts?.attacking ? 2 : 0), 2, 6, pal.skin);
+      if (isLiamAdult || isLiamTeen) px(ctx, halfTw, torsoTop + 6, 2, 2, '#dc2626');
     }
   }
 
-  // Head with crisp dark outline and rounded chin highlight
-  px(ctx, -7, -27, 14, 11, '#0a0f1a');
-  px(ctx, -6, -26, 12, 10, pal.skin);
-  px(ctx, -5, -16, 10, 1, '#0a0f1a');
-  px(ctx, -5, -20, 10, 4, pal.skinShade);
+  // Head
+  const halfHw = Math.round(headW / 2);
+  px(ctx, -halfHw - 1, headY - 1, headW + 2, headH + 2, '#0a0f1a');
+  px(ctx, -halfHw, headY, headW, headH, pal.skin);
+  px(ctx, -halfHw + 1, headY + headH - 3, headW - 2, 3, pal.skinShade);
 
-  // Hair & distinctive silhouettes
+  // Subtle cheek scar ONLY on adult Liam (shows passage of time vs child/teen!)
+  if (isLiamAdult && dir !== 'up') {
+    px(ctx, 2, headY + 7, 3, 1, '#b56e52');
+  }
+
+  // Piccolo pointed ears & iconic antennae
+  if (isPiccolo) {
+    px(ctx, -halfHw - 2, headY + 3, 3, 4, pal.skinShade);
+    px(ctx, halfHw - 1, headY + 3, 3, 4, pal.skinShade);
+    px(ctx, -4, headY - 4, 2, 5, '#4ade80');
+    px(ctx, 2, headY - 4, 2, 5, '#4ade80');
+  }
+
+  // Hair & iconic silhouettes
   if (!pal.bald) {
-    px(ctx, -8, -30, 16, 6, '#0a0f1a');
-    px(ctx, -7, -29, 14, 5, pal.hair);
-    px(ctx, -4, -29, 6, 2, pal.hairHi);
+    px(ctx, -halfHw - 1, headY - 3, headW + 2, 6, '#0a0f1a');
+    px(ctx, -halfHw, headY - 2, headW, 5, pal.hair);
+    px(ctx, -4, headY - 2, 6, 2, pal.hairHi);
 
-    if (
-      id === 'liam' ||
-      id === 'liam_teen' ||
-      id === 'liam_child' ||
-      id === 'liam_ikari' ||
-      id === 'goku' ||
-      id === 'goku_child' ||
-      id === 'abel'
-    ) {
-      // Dynamic angled Saiyan spike silhouette
-      const spikeH = pal.tallHair ? 7 : 5;
+    if (id === 'goku' || id === 'goku_child') {
+      // Classic asymmetric Goku 7-spike silhouette
       ctx.fillStyle = pal.hair;
-      // Left sweeping spikes
       ctx.beginPath();
-      ctx.moveTo(-6, -28); ctx.lineTo(-14, -29); ctx.lineTo(-8, -24); ctx.fill();
+      ctx.moveTo(-6, headY); ctx.lineTo(-15, headY - 1); ctx.lineTo(-8, headY + 5); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(-6, -29); ctx.lineTo(-12, -35); ctx.lineTo(-3, -30); ctx.fill();
-      // Right sweeping spikes
+      ctx.moveTo(-6, headY - 1); ctx.lineTo(-13, headY - 9); ctx.lineTo(-3, headY - 2); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(6, -28); ctx.lineTo(14, -29); ctx.lineTo(8, -24); ctx.fill();
+      ctx.moveTo(6, headY); ctx.lineTo(14, headY - 2); ctx.lineTo(8, headY + 4); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(6, -29); ctx.lineTo(12, -35); ctx.lineTo(3, -30); ctx.fill();
-      // Crown spikes
+      ctx.moveTo(6, headY - 1); ctx.lineTo(13, headY - 7); ctx.lineTo(3, headY - 2); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(-5, -29); ctx.lineTo(-2, -35 - spikeH); ctx.lineTo(2, -29); ctx.fill();
+      ctx.moveTo(-4, headY - 2); ctx.lineTo(-1, headY - 11); ctx.lineTo(3, headY - 2); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(0, -29); ctx.lineTo(4, -36 - spikeH); ctx.lineTo(6, -29); ctx.fill();
-      // Signature highlight glint
+      ctx.moveTo(1, headY - 2); ctx.lineTo(6, headY - 10); ctx.lineTo(6, headY - 2); ctx.fill();
+    } else if (isLiamChild) {
+      // Softer, slightly bushier child Liam spikes (no sharp twin adult bangs yet)
+      ctx.fillStyle = pal.hair;
+      ctx.beginPath();
+      ctx.moveTo(-7, headY); ctx.lineTo(-13, headY - 2); ctx.lineTo(-7, headY + 4); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(7, headY); ctx.lineTo(13, headY - 2); ctx.lineTo(7, headY + 4); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-6, headY - 2); ctx.lineTo(-3, headY - 9); ctx.lineTo(1, headY - 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-1, headY - 2); ctx.lineTo(4, headY - 10); ctx.lineTo(6, headY - 2); ctx.fill();
+      px(ctx, -3, headY - 3, 5, 2, pal.hairHi);
+    } else if (isLiamTeen || isLiamAdult || isAbel) {
+      const spikeH = pal.tallHair ? 8 : isLiamAdult ? 6 : 4;
+      ctx.fillStyle = pal.hair;
+      ctx.beginPath();
+      ctx.moveTo(-6, headY); ctx.lineTo(-14, headY - 1); ctx.lineTo(-8, headY + 4); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-6, headY - 1); ctx.lineTo(-12, headY - 8); ctx.lineTo(-3, headY - 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(6, headY); ctx.lineTo(14, headY - 1); ctx.lineTo(8, headY + 4); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(6, headY - 1); ctx.lineTo(12, headY - 8); ctx.lineTo(3, headY - 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-5, headY - 2); ctx.lineTo(-2, headY - 8 - spikeH); ctx.lineTo(2, headY - 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, headY - 2); ctx.lineTo(4, headY - 9 - spikeH); ctx.lineTo(6, headY - 2); ctx.fill();
       ctx.fillStyle = pal.hairHi;
       ctx.beginPath();
-      ctx.moveTo(-2, -30); ctx.lineTo(-1, -34 - spikeH * 0.6); ctx.lineTo(1, -30); ctx.fill();
-      if (id === 'liam' || id === 'liam_ikari' || id === 'abel') {
-        px(ctx, -2, -26, 2, 5, pal.hair); // signature twin front strand
-        px(ctx, 2, -26, 1, 3, pal.hair);
-      }
-    } else if (pal.tallHair) {
+      ctx.moveTo(-2, headY - 3); ctx.lineTo(-1, headY - 7 - spikeH * 0.6); ctx.lineTo(1, headY - 3); ctx.fill();
+      // Signature twin front bangs for teen/adult Liam & Abel
+      px(ctx, -2, headY + 1, 2, isLiamAdult ? 5 : 4, pal.hair);
+      px(ctx, 2, headY + 1, 1, 3, pal.hair);
+    } else if (isVegeta) {
+      // Iconic widow's peak + tall flame hair
       ctx.fillStyle = pal.hair;
       ctx.beginPath();
-      ctx.moveTo(-7, -28); ctx.lineTo(-5, -39); ctx.lineTo(0, -34); ctx.lineTo(5, -39); ctx.lineTo(7, -28); ctx.fill();
-      px(ctx, -3, -36, 4, 3, pal.hairHi);
-    } else if (id === 'bulma' || id === 'bulma_teen') {
-      px(ctx, -9, -28, 4, 10, pal.hair);
-      px(ctx, 5, -28, 4, 10, pal.hair);
-      px(ctx, -7, -29, 14, 2, id === 'bulma_teen' ? '#fb7185' : '#ef4444');
-      px(ctx, -5, -27, 10, 2, pal.hairHi);
-      if (id === 'bulma_teen') {
-        px(ctx, -2, -32, 4, 3, '#fef08a'); // ribbon bow
+      ctx.moveTo(-7, headY); ctx.lineTo(-6, headY - 13); ctx.lineTo(0, headY - 8); ctx.lineTo(6, headY - 13); ctx.lineTo(7, headY); ctx.fill();
+      px(ctx, -1, headY + 1, 2, 3, pal.hair); // sharp widow's peak
+      px(ctx, -3, headY - 10, 4, 3, pal.hairHi);
+    } else if (isBulma) {
+      // Iconic turquoise layered bob + red headband + bow + gold earrings
+      px(ctx, -halfHw - 2, headY - 1, 4, 11, pal.hair);
+      px(ctx, halfHw - 2, headY - 1, 4, 11, pal.hair);
+      px(ctx, -halfHw, headY - 2, headW, 2, id === 'bulma_teen' ? '#fb7185' : '#ef4444');
+      px(ctx, -halfHw + 1, headY, headW - 2, 2, pal.hairHi);
+      px(ctx, -2, headY - 5, 4, 3, id === 'bulma_teen' ? '#fef08a' : '#ef4444'); // iconic bow!
+      if (dir !== 'up') {
+        px(ctx, -halfHw - 1, headY + 7, 2, 2, '#facc15');
+        px(ctx, halfHw - 1, headY + 7, 2, 2, '#facc15');
       }
+    } else if (isYoru) {
+      // Graceful warm adult woman hair: soft side bangs + high bun + cream ribbon tails
+      px(ctx, -halfHw - 1, headY, 3, 7, pal.hair);
+      px(ctx, halfHw - 2, headY, 3, 7, pal.hair);
+      px(ctx, -4, headY - 7, 8, 5, pal.hair);
+      px(ctx, -3, headY - 6, 5, 2, pal.hairHi);
+      px(ctx, -4, headY - 3, 8, 2, '#fef3c7'); // bun cloth ribbon
+      px(ctx, 4, headY - 2, 2, 6, '#fef3c7');
+      px(ctx, -5, headY - 2, 1, 4, '#fde68a');
     } else if (pal.hasHeadband) {
-      px(ctx, -7, -26, 14, 2, '#f8fafc');
+      px(ctx, -halfHw, headY + 1, headW, 2, '#f8fafc');
       const tailWave = Math.sin(t * 9) * 2;
-      px(ctx, dir === 'left' ? 7 : -12, -26 + tailWave, 5, 2, '#38bdf8');
-    } else if (id === 'yoru') {
-      px(ctx, -4, -34, 8, 5, pal.hair);
-      px(ctx, -4, -30, 8, 2, '#fef3c7'); // bun cloth ribbon
-      px(ctx, 4, -30, 2, 5, '#fef3c7');
+      px(ctx, dir === 'left' ? halfHw : -halfHw - 5, headY + 1 + tailWave, 5, 2, '#38bdf8');
     }
-  } else if (id === 'piccolo') {
-    px(ctx, -8, -31, 16, 6, '#f8fafc'); // turban
-    px(ctx, -1, -31, 2, 4, '#cbd5e1');
+  } else if (isPiccolo) {
+    // Classic white weighted turban
+    px(ctx, -halfHw - 1, headY - 4, headW + 2, 6, '#f8fafc');
+    px(ctx, -halfHw, headY - 2, headW, 2, '#e2e8f0');
+    px(ctx, -1, headY - 4, 2, 4, '#cbd5e1');
   } else if (id === 'kuririn') {
-    px(ctx, -3, -25, 1, 1, '#7c2d12');
-    px(ctx, 0, -25, 1, 1, '#7c2d12');
-    px(ctx, 2, -25, 1, 1, '#7c2d12');
+    px(ctx, -3, headY + 2, 1, 1, '#7c2d12');
+    px(ctx, 0, headY + 2, 1, 1, '#7c2d12');
+    px(ctx, 2, headY + 2, 1, 1, '#7c2d12');
   }
 
-  // Expressive Eyes with white sclera + gentle natural blinking
-  const isBlinking = !opts?.attacking && !opts?.hurtFlash && Math.sin(t * 0.9 + x * 0.13) > 0.985;
+  // Expressive Eyes + blinking + emotional states
+  const isBlinking =
+    !opts?.attacking &&
+    !opts?.hurtFlash &&
+    !opts?.sleeping &&
+    !opts?.crying &&
+    Math.sin(t * 0.9 + x * 0.13) > 0.985;
   if (dir !== 'up') {
-    const eyeCol = pal.ikariAura ? '#22c55e' : '#0f172a';
-    if (isBlinking) {
+    const eyeCol = pal.ikariAura ? '#22c55e' : isBulma ? '#0284c7' : isYoru ? '#4a3228' : '#0f172a';
+    const ey = headY + 5;
+    if (isBlinking || opts?.sleeping || opts?.laughing) {
       if (dir === 'down') {
-        px(ctx, -4, -21, 3, 1, pal.hair);
-        px(ctx, 1, -21, 3, 1, pal.hair);
+        px(ctx, -4, ey + 1, 3, 1, pal.hair);
+        px(ctx, 1, ey + 1, 3, 1, pal.hair);
       } else {
-        const ex = dir === 'left' ? -5 : 2;
-        px(ctx, ex, -21, 3, 1, pal.hair);
+        px(ctx, dir === 'left' ? -5 : 2, ey + 1, 3, 1, pal.hair);
       }
+      if (opts?.laughing) px(ctx, -2, ey + 3, 4, 2, '#be123c');
     } else if (dir === 'down') {
-      px(ctx, -4, -22, 3, 3, '#ffffff');
-      px(ctx, 1, -22, 3, 3, '#ffffff');
-      px(ctx, -3, -22, 2, 3, eyeCol);
-      px(ctx, 2, -22, 2, 3, eyeCol);
-      // subtle brow line
-      px(ctx, -5, -23, 4, 1, pal.hair);
-      px(ctx, 1, -23, 4, 1, pal.hair);
+      px(ctx, -4, ey, 3, 3, '#ffffff');
+      px(ctx, 1, ey, 3, 3, '#ffffff');
+      px(ctx, -3, ey, 2, 3, eyeCol);
+      px(ctx, 2, ey, 2, 3, eyeCol);
+      px(ctx, -3, ey, 1, 1, '#ffffff');
+      px(ctx, 2, ey, 1, 1, '#ffffff');
+      px(ctx, -5, ey - 1, 4, 1, pal.hair);
+      px(ctx, 1, ey - 1, 4, 1, pal.hair);
+      if (opts?.tired) {
+        // Subtle tired under-eye lines
+        px(ctx, -4, ey + 3, 3, 1, '#9f7261');
+        px(ctx, 1, ey + 3, 3, 1, '#9f7261');
+      }
+      if (opts?.smiling) {
+        px(ctx, -2, ey + 4, 4, 1, '#b45348');
+      }
     } else {
       const ex = dir === 'left' ? -5 : 2;
-      px(ctx, ex, -22, 3, 3, '#ffffff');
-      px(ctx, ex + (dir === 'left' ? 0 : 1), -22, 2, 3, eyeCol);
-      px(ctx, ex, -23, 3, 1, pal.hair);
+      px(ctx, ex, ey, 3, 3, '#ffffff');
+      px(ctx, ex + (dir === 'left' ? 0 : 1), ey, 2, 3, eyeCol);
+      px(ctx, ex, ey - 1, 3, 1, pal.hair);
     }
     if (pal.hasScouter) {
-      px(ctx, 1, -23, 5, 4, 'rgba(34, 197, 94, 0.78)');
-      px(ctx, 2, -22, 2, 1, '#dcfce7');
+      px(ctx, 1, ey - 1, 5, 4, 'rgba(34, 197, 94, 0.78)');
+      px(ctx, 2, ey, 2, 1, '#dcfce7');
     }
-    if (pal.mustache) {
-      px(ctx, -4, -18, 8, 2, '#111827');
-    }
+    if (pal.mustache) px(ctx, -4, ey + 4, 8, 2, '#111827');
   }
 
   // Block energy guard shield
@@ -734,6 +1157,232 @@ export function drawCharacterSprite(
 
   ctx.restore();
 }
+
+export interface CutscenePropRuntime {
+  id: string;
+  kind: import('./types').CutscenePropKind;
+  x: number;
+  y: number;
+  open?: boolean;
+  glow?: boolean;
+}
+
+export function drawCutsceneProp(
+  ctx: CanvasRenderingContext2D,
+  prop: CutscenePropRuntime,
+  time: number
+) {
+  const x = Math.round(prop.x);
+  const y = Math.round(prop.y);
+  ctx.save();
+  ctx.translate(x, y);
+
+  switch (prop.kind) {
+    case 'saiyan_pod':
+    case 'saiyan_pod_wreck': {
+      const wreck = prop.kind === 'saiyan_pod_wreck';
+      // Scorch crater base
+      ctx.fillStyle = 'rgba(15, 10, 6, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 26, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3b2416';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 21, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Warm crater rim glow
+      if (prop.glow || wreck) {
+        const gPulse = 0.28 + Math.sin(time * 5) * 0.12;
+        ctx.fillStyle = `rgba(249, 115, 22, ${gPulse})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 24, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Metallic white/silver spherical pod shell
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -10, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = wreck ? '#cbd5e1' : '#f1f5f9';
+      ctx.beginPath();
+      ctx.arc(0, -11, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = wreck ? '#64748b' : '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(-4, -14, 7, 0, Math.PI * 2);
+      ctx.fill();
+      // Scorch marks on wreck
+      if (wreck) {
+        px(ctx, -11, -18, 6, 3, '#334155');
+        px(ctx, 5, -6, 7, 4, '#475569');
+        px(ctx, -9, -3, 5, 2, '#1e293b');
+      }
+      // Circular viewport hatch
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -10, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (prop.open) {
+        // Dark interior + soft warm glow + tiny sleeping baby silhouette!
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath();
+        ctx.arc(0, -10, 8, 0, Math.PI * 2);
+        ctx.fill();
+        if (prop.glow) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+          ctx.beginPath();
+          ctx.arc(0, -10, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Swaddled baby tucked gently inside pod!
+          drawSwaddledBabyBundle(ctx, 0, -8, time, { sleeping: true });
+        }
+        // Hinged red-rimmed hatch swung open to the side
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.ellipse(14, -14, 6, 8, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(14, -14, 4, 6, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.arc(0, -10, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 226, 226, 0.55)';
+        ctx.fillRect(-4, -15, 5, 2);
+      }
+      // Rising wisps of smoke on wreck
+      if (wreck) {
+        for (let i = 0; i < 3; i++) {
+          const p = (time * 0.55 + i * 0.33) % 1;
+          ctx.fillStyle = `rgba(148, 163, 184, ${(1 - p) * 0.42})`;
+          ctx.beginPath();
+          ctx.arc(Math.sin(time * 2 + i * 2) * 5 - 3, -24 - p * 26, 4 + p * 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'crater_glow': {
+      const pulse = 0.25 + Math.sin(time * 4) * 0.1;
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 56);
+      grad.addColorStop(0, `rgba(251, 146, 60, ${pulse + 0.18})`);
+      grad.addColorStop(0.5, `rgba(245, 158, 11, ${pulse * 0.55})`);
+      grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'crib': {
+      // Cozy wooden baby crib
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, 7, 17, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -15, -13, 30, 19, '#451a03');
+      px(ctx, -14, -12, 28, 17, '#92400e');
+      // Soft cream mattress + blanket
+      px(ctx, -12, -10, 24, 12, '#fef3c7');
+      px(ctx, -12, -4, 24, 6, '#93c5fd');
+      // Wooden crib slats
+      for (let i = -10; i <= 10; i += 5) {
+        px(ctx, i, -12, 2, 16, '#78350f');
+      }
+      px(ctx, -14, -13, 28, 3, '#b45309');
+      px(ctx, -14, 3, 28, 3, '#b45309');
+      if (prop.glow) {
+        drawSwaddledBabyBundle(ctx, -1, -6, time, { sleeping: true });
+      }
+      break;
+    }
+    case 'blanket': {
+      px(ctx, -12, -6, 24, 12, '#0a0f1a');
+      px(ctx, -11, -5, 22, 10, '#f5d0a9');
+      px(ctx, -11, -1, 22, 3, '#e11d48');
+      px(ctx, -11, 2, 22, 2, '#fef3c7');
+      break;
+    }
+    case 'bowl': {
+      px(ctx, -6, -4, 12, 7, '#1e293b');
+      px(ctx, -5, -3, 10, 5, '#dc2626');
+      px(ctx, -4, -5, 8, 3, '#f8fafc'); // warm rice mound
+      break;
+    }
+    case 'toy_ball': {
+      const hop = prop.glow ? Math.abs(Math.sin(time * 5)) * 3 : 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 5, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -2 - hop, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, -2 - hop, 4, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -2, -4 - hop, 2, 2, '#fde047');
+      break;
+    }
+    case 'smoke_plume': {
+      for (let i = 0; i < 4; i++) {
+        const p = (time * 0.45 + i * 0.25) % 1;
+        ctx.fillStyle = `rgba(148, 163, 184, ${(1 - p) * 0.4})`;
+        ctx.beginPath();
+        ctx.arc(Math.sin(time * 1.8 + i * 1.7) * 8, -p * 42, 6 + p * 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'lantern': {
+      const glow = 0.26 + Math.sin(time * 6) * 0.06;
+      const g = ctx.createRadialGradient(0, -6, 2, 0, -6, 48);
+      g.addColorStop(0, `rgba(254, 240, 138, ${glow + 0.16})`);
+      g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -6, 48, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -4, -10, 8, 10, '#451a03');
+      px(ctx, -3, -9, 6, 8, '#fde047');
+      px(ctx, -2, -8, 4, 5, '#fffbeb');
+      break;
+    }
+    case 'wood_bundle': {
+      px(ctx, -8, -4, 16, 7, '#3b2416');
+      px(ctx, -7, -3, 14, 3, '#78350f');
+      px(ctx, -6, -6, 12, 3, '#92400e');
+      px(ctx, -1, -6, 2, 9, '#fef3c7');
+      break;
+    }
+    case 'tea_set': {
+      px(ctx, -9, -3, 18, 6, '#3b2416');
+      px(ctx, -8, -2, 16, 4, '#a16207');
+      px(ctx, -4, -7, 6, 5, '#334155'); // teapot
+      px(ctx, 3, -5, 4, 3, '#f8fafc'); // teacup
+      const steam = (time * 8) % 8;
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(4, -7 - steam, 1, 2);
+      break;
+    }
+    case 'training_stick': {
+      px(ctx, -10, -2, 20, 4, '#451a03');
+      px(ctx, -9, -1, 18, 2, '#d97706');
+      px(ctx, -5, -2, 3, 4, '#fef3c7');
+      break;
+    }
+  }
+
+  ctx.restore();
+}
+
 
 export function drawEmoteBubble(
   ctx: CanvasRenderingContext2D,
