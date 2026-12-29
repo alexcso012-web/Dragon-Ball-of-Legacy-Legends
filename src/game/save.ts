@@ -46,6 +46,7 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
       bulmaBond: 0,
       gohanBond: 0,
       abelBond: 0,
+      yoruBond: 0,
     },
     inventory: {
       herb_tea: 3,

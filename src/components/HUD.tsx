@@ -8,9 +8,10 @@ interface HUDProps {
   onToggleMute: () => void;
   onQuickSave: () => void;
   onInteract: () => void;
+  onBeamClashPress: () => void;
 }
 
-export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUDProps) {
+export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBeamClashPress }: HUDProps) {
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
   const ghostPct = Math.max(0, Math.min(100, (hud.ghostHp / Math.max(1, hud.maxHp)) * 100));
   const kiPct = Math.max(0, Math.min(100, (hud.ki / Math.max(1, hud.maxKi)) * 100));
@@ -219,8 +220,50 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
         </div>
       )}
 
+      {/* Interactive Beam Clash Overlay */}
+      {hud.beamClash && (
+        <div
+          className="pointer-events-auto fixed left-1/2 bottom-16 sm:bottom-20 -translate-x-1/2 z-30 w-[92vw] max-w-[440px] rpg-panel-amber rounded-md px-4 py-3 text-center"
+          role="region"
+          aria-label="Confronto de Técnicas"
+        >
+          <div className="flex items-baseline justify-between gap-2 text-[11px] font-bold">
+            <span className="text-sky-300 truncate">{hud.beamClash.playerSkillName}</span>
+            <span className="font-display text-base font-extrabold tracking-wide text-amber-300 whitespace-nowrap">
+              CONFRONTO DE TÉCNICAS
+            </span>
+            <span className="text-orange-400 truncate">{hud.beamClash.bossSkillName}</span>
+          </div>
+          <div className="relative mt-2 h-4 w-full overflow-hidden rounded border-2 border-amber-200 bg-orange-950">
+            <div
+              className="absolute inset-y-0 left-0 bg-sky-500 transition-transform duration-75 origin-left"
+              style={{ transform: `scaleX(${Math.max(0.02, Math.min(1, hud.beamClash.progress))})`, width: '100%' }}
+            />
+            <div
+              className="absolute inset-y-0 w-2 -ml-1 bg-yellow-200 shadow-[0_0_8px_#fef08a]"
+              style={{ left: `${Math.max(2, Math.min(98, hud.beamClash.progress * 100))}%` }}
+            />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <span className="font-mono-num text-[11px] font-bold text-slate-200">
+              {hud.beamClash.timeRemaining.toFixed(1)}s · {hud.beamClash.pressCount}x
+            </span>
+            <button
+              type="button"
+              onClick={onBeamClashPress}
+              className="rpg-btn rounded-md border-2 border-yellow-200 bg-amber-500 px-5 py-1.5 font-display text-base font-extrabold tracking-wide text-slate-950 hover:bg-amber-400 active:scale-95 cursor-pointer"
+            >
+              PRESSIONAR KI!
+            </button>
+            <span className="text-[10px] font-semibold text-slate-300 hidden sm:inline">
+              Espaço / J / K
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Toast message */}
-      {hud.toast && !hud.dialogue && (
+      {hud.toast && !hud.dialogue && !hud.beamClash && (
         <div className="pointer-events-none fixed left-1/2 bottom-20 sm:bottom-16 -translate-x-1/2 rpg-panel rounded-md px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 whitespace-nowrap max-w-[92vw] truncate">
           {hud.toast}
         </div>

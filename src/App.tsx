@@ -95,6 +95,7 @@ export default function App() {
               refreshRecent();
             }}
             onInteract={() => engine?.triggerTouchAction('interact')}
+            onBeamClashPress={() => engine?.pressBeamClashInput()}
           />
 
           {/* Mobile Touch Controls (hidden during dialogue/cutscene/shop/travel) */}

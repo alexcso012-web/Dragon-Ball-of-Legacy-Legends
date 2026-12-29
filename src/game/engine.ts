@@ -20,6 +20,14 @@ import {
   TILE_SIZE,
 } from './rules';
 import {
+  beamsShouldClash,
+  type BeamClashState,
+  createBeamClash,
+  getBeamClashPoint,
+  pressBeamClash,
+  tickBeamClash,
+} from './clash';
+import {
   createInitialSave,
   DEFAULT_SETTINGS,
   loadSettings,
@@ -107,6 +115,8 @@ interface ActiveBeam {
   damage: number;
   friendly: boolean;
   tickTimer: number;
+  ownerId?: string;
+  skillName?: string;
 }
 
 interface Afterimage {
@@ -165,6 +175,8 @@ interface NpcRuntime {
   ambientActiveText?: string;
   ambientActiveTimer?: number;
   baseDir?: Direction;
+  greetCooldown?: number;
+  peerCooldown?: number;
 }
 
 interface CutsceneMove {
@@ -330,6 +342,7 @@ export class GameEngine {
   private particles: Particle[] = [];
   private particleIdx = 0;
   private ambient: AmbientFlake[] = [];
+  private beamClash: BeamClashState | null = null;
   private attackTokensMax = 3;
   private respawnCheckTimer = 0;
   private pendingCutsceneId: string | null = null;
@@ -501,6 +514,13 @@ export class GameEngine {
       return;
     }
 
+    if (this.beamClash && this.beamClash.outcome === 'ongoing') {
+      if (!e.repeat && (k === ' ' || k === 'j' || k === 'k' || k === 'enter' || k === 'e' || k === 'i')) {
+        this.pressBeamClashInput();
+      }
+      return;
+    }
+
     this.keysHeld.add(k);
     if (!e.repeat) {
       this.touchJustPressed.add(k);
@@ -524,6 +544,12 @@ export class GameEngine {
       if (action === 'attack' || action === 'interact') this.advanceDialogue();
       return;
     }
+    if (this.beamClash && this.beamClash.outcome === 'ongoing') {
+      if (action === 'attack' || action === 'ki' || action === 'special' || action === 'interact') {
+        this.pressBeamClashInput();
+      }
+      return;
+    }
     switch (action) {
       case 'attack': this.touchJustPressed.add('j'); break;
       case 'ki': this.touchJustPressed.add('k'); break;
@@ -538,11 +564,25 @@ export class GameEngine {
     }
   }
 
+  public pressBeamClashInput() {
+    if (!this.beamClash || this.beamClash.outcome !== 'ongoing') return;
+    this.beamClash = pressBeamClash(this.beamClash);
+    const pt = getBeamClashPoint(this.beamClash);
+    this.emitParticles(pt.x, pt.y, 7, '#fef08a', 150, 3.8);
+    this.addTrauma(0.18);
+    gameAudio.sfx('ki_blast');
+    if (this.beamClash.outcome !== 'ongoing') {
+      this.resolveBeamClash(this.beamClash);
+    }
+    this.emitHud();
+  }
+
   public startNewGame() {
     gameAudio.unlock();
     this.keysHeld.clear();
     this.save = createInitialSave(this.settings);
     this.activeCutscene = null;
+    this.beamClash = null;
     this.dialogueQueue = [];
     this.pendingCutsceneId = null;
     this.pendingCutsceneTimer = 0;
@@ -572,6 +612,7 @@ export class GameEngine {
     this.save.brokenDestructibles = this.save.brokenDestructibles ?? [];
     this.save.rewardedQuests = this.save.rewardedQuests ?? [];
     this.save.trackedQuestId = this.save.trackedQuestId ?? null;
+    this.save.stats.yoruBond = this.save.stats.yoruBond ?? 0;
     // Backward compatibility: veteran saves already past tournament arrival skip new childhood gate cleanly
     if (this.save.flags.arrived_tournament) {
       this.save.flags.yoru_spar_done = true;
@@ -582,6 +623,7 @@ export class GameEngine {
     }
     this.settings = { ...this.settings, ...this.save.settings };
     this.activeCutscene = null;
+    this.beamClash = null;
     this.csMoves = [];
     this.csEffects = [];
     this.camOverride = null;
@@ -617,6 +659,7 @@ export class GameEngine {
     this.pGhostHp = eff.maxHp;
     this.projectiles = [];
     this.beams = [];
+    this.beamClash = null;
     this.shockwaves = [];
     this.dialogueQueue = [];
     this.activeCutscene = null;
@@ -663,6 +706,7 @@ export class GameEngine {
     this.enemies = [];
     this.projectiles = [];
     this.beams = [];
+    this.beamClash = null;
     this.shockwaves = [];
     gameAudio.pauseMusic(false);
     gameAudio.playMusic('title');
@@ -844,7 +888,18 @@ export class GameEngine {
       if (item) this.showToast(`Recebeu ${item.name}!`);
     }
     if (choice.affection) {
-      this.save.stats.bulmaBond += choice.affection;
+      const bondKey = choice.bondKey ?? 'bulmaBond';
+      const cur = Number(this.save.stats[bondKey] ?? 0);
+      this.save.stats[bondKey] = Math.max(0, Math.min(10, cur + choice.affection));
+      const labelMap: Record<typeof bondKey, string> = {
+        yoruBond: 'Yoru',
+        bulmaBond: 'Bulma',
+        gohanBond: 'Gohan',
+        abelBond: 'Abel',
+      };
+      if (choice.affection > 0) {
+        this.showToast(`Vínculo com ${labelMap[bondKey]} aumentou!`);
+      }
     }
 
     this.dialogueQueue = [];
@@ -1736,6 +1791,20 @@ export class GameEngine {
       return;
     }
 
+    if (this.beamClash) {
+      this.updateBeamClash(dt);
+      this.updateParticles(dt);
+      this.updateFloats(dt);
+      this.updateCamera(dt);
+      this.touchJustPressed.clear();
+      this.hudEmitTimer += dt;
+      if (this.hudEmitTimer >= 0.05) {
+        this.hudEmitTimer = 0;
+        this.emitHud();
+      }
+      return;
+    }
+
     if (this.dialogueQueue.length === 0) {
       this.updatePlayer(dt);
       this.updateEnemies(dt);
@@ -2253,6 +2322,7 @@ export class GameEngine {
         damage: Math.round(kiPow * 2.25 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
         friendly: true,
         tickTimer: 0,
+        skillName: this.pTransformed ? 'Tempestade Ikari' : 'Tempest Blast',
       });
       this.triggerFlash('#bae6fd', 0.42);
       this.addTrauma(0.62);
@@ -2688,6 +2758,15 @@ export class GameEngine {
         damage: Math.round(baseDmg * 0.92),
         friendly: false,
         tickTimer: 0,
+        ownerId: e.id,
+        skillName:
+          e.kind === 'great_ape_vegeta_boss'
+            ? 'Raio Oozaru'
+            : e.kind === 'abel_tournament' || e.kind === 'abel_return_boss'
+              ? 'Rajada Carmesim'
+              : e.kind === 'raditz_boss'
+                ? 'Sábado Duplo'
+                : 'Onda de Ki',
       });
       this.addTrauma(0.42);
       gameAudio.sfx('tempest_blast');
@@ -2856,6 +2935,50 @@ export class GameEngine {
   }
 
   private updateBeams(dt: number) {
+    // Check for interactive Beam Clash between a friendly beam and an opposing enemy boss beam
+    if (!this.beamClash && this.beams.length >= 2) {
+      for (const a of this.beams) {
+        if (!a.friendly) continue;
+        for (const b of this.beams) {
+          if (b.friendly || !b.ownerId) continue;
+          const boss = this.enemies.find((en) => en.id === b.ownerId && en.state !== 'ko');
+          if (!boss || !boss.arch.isBoss) continue;
+          if (beamsShouldClash(a, b)) {
+            const eff = this.getEffectiveStats();
+            this.beamClash = createBeamClash({
+              bossId: boss.id,
+              bossName: boss.arch.name,
+              playerSkillName: a.skillName ?? 'Tempest Blast',
+              bossSkillName: b.skillName ?? 'Rajada de Energia',
+              playerX: this.px,
+              playerY: this.py - 10,
+              bossX: boss.x,
+              bossY: boss.y - 12,
+              playerColor: a.color,
+              bossColor: b.color,
+              playerPower: eff.kiPow * 2.1 + (this.pTransformed ? 26 : 0),
+              bossPower: boss.arch.damage * 1.45 + boss.phase * 12,
+              durationSec: 5.5,
+            });
+            this.beams = [];
+            this.camZoomOverride = 2.35;
+            this.camOverride = {
+              x: (this.px + boss.x) / 2,
+              y: (this.py + boss.y) / 2,
+            };
+            this.pAnim = 'blast';
+            this.pAnimTimer = 6.0;
+            this.triggerFlash('#ffffff', 0.5);
+            this.addTrauma(0.65);
+            gameAudio.sfx('powerup');
+            this.showToast('CONFRONTO DE TÉCNICAS! Pressione Espaço / J / Toque!');
+            this.emitHud();
+            return;
+          }
+        }
+      }
+    }
+
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
       b.life -= dt;
@@ -2893,6 +3016,64 @@ export class GameEngine {
         }
         this.emitParticles(b.x + bx * (Math.random() * b.length), b.y + by * (Math.random() * b.length), 3, '#bae6fd', 90, 3.5);
       }
+    }
+  }
+
+  private updateBeamClash(dt: number) {
+    if (!this.beamClash) return;
+    this.beamClash = tickBeamClash(this.beamClash, dt);
+    const pt = getBeamClashPoint(this.beamClash);
+    if (Math.random() < 0.75) {
+      this.emitParticles(pt.x, pt.y, 2, this.beamClash.playerColor, 120, 3.2);
+      this.emitParticles(pt.x, pt.y, 2, this.beamClash.bossColor, 120, 3.2);
+    }
+    this.camOverride = { x: pt.x, y: pt.y };
+    this.addTrauma(0.14 * dt * 6);
+    if (this.beamClash.outcome !== 'ongoing') {
+      this.resolveBeamClash(this.beamClash);
+    }
+  }
+
+  private resolveBeamClash(clash: BeamClashState) {
+    const boss = this.enemies.find((e) => e.id === clash.bossId && e.state !== 'ko');
+    const pt = getBeamClashPoint(clash);
+    this.beamClash = null;
+    this.camOverride = null;
+    this.camZoomOverride = null;
+    this.pAnim = null;
+    this.pAnimTimer = 0;
+
+    this.triggerFlash('#ffffff', 0.75);
+    this.addTrauma(0.9);
+    gameAudio.sfx('explosion');
+    this.emitParticles(pt.x, pt.y, 32, '#fef08a', 210, 5.2);
+
+    const dx = boss ? boss.x - this.px : 1;
+    const dy = boss ? boss.y - this.py : 0;
+    const len = Math.hypot(dx, dy) || 1;
+
+    if (clash.outcome === 'win') {
+      this.showToast('CONFRONTO VENCIDO! Impacto devastador!');
+      if (boss) {
+        const eff = this.getEffectiveStats();
+        const heavy = Math.round((eff.kiPow * 4.4 + 45) * getDifficultyMultiplier(this.settings.difficulty, 'player'));
+        this.damageEnemy(boss, heavy, dx / len, dy / len, 260, true, true);
+        boss.state = 'recover';
+        boss.stateTimer = 1.1;
+      }
+    } else if (clash.outcome === 'lose') {
+      this.showToast('EMPURRADO PELO IMPACTO!');
+      if (boss) {
+        const dmg = Math.round(boss.arch.damage * 1.45 * getDifficultyMultiplier(this.settings.difficulty, 'enemy'));
+        this.damagePlayer(dmg, -dx / len, -dy / len);
+      }
+    } else {
+      this.showToast('EMPATE DE ENERGIA! Ambos recuaram!');
+      if (boss) {
+        boss.vx += (dx / len) * 140;
+        boss.vy += (dy / len) * 140;
+      }
+      this.pInvuln = Math.max(this.pInvuln, 0.5);
     }
   }
 
@@ -2984,6 +3165,10 @@ export class GameEngine {
 
   private updateNpcs(dt: number) {
     for (const npc of this.npcs) {
+      if (npc.emoteTimer && npc.emoteTimer > 0) {
+        npc.emoteTimer -= dt;
+        if (npc.emoteTimer <= 0) npc.emote = undefined;
+      }
       if (npc.ambientActiveTimer && npc.ambientActiveTimer > 0) {
         npc.ambientActiveTimer -= dt;
         if (npc.ambientActiveTimer <= 0) npc.ambientActiveText = undefined;
@@ -3003,6 +3188,42 @@ export class GameEngine {
             npc.ambientActiveText = npc.ambientLines[Math.floor(Math.random() * npc.ambientLines.length)];
             npc.ambientActiveTimer = 2.9;
             npc.ambientTimer = 6.5 + Math.random() * 5.0;
+          }
+        }
+      }
+
+      if (npc.greetCooldown && npc.greetCooldown > 0) npc.greetCooldown -= dt;
+      if (npc.peerCooldown && npc.peerCooldown > 0) npc.peerCooldown -= dt;
+
+      // Living world: NPC greets Liam with a subtle emote & wave when he walks near
+      if (!this.activeCutscene && this.dialogueQueue.length === 0 && !npc.temp && !npc.isTravelShrine) {
+        const distP = Math.hypot(this.px - npc.x, this.py - npc.y);
+        if (distP < 82 && (!npc.greetCooldown || npc.greetCooldown <= 0) && !npc.emote) {
+          const greets = ['!', 'music', 'spark'];
+          npc.emote = npc.character === 'yoru' ? 'heart' : greets[Math.floor(Math.random() * greets.length)];
+          npc.emoteTimer = 1.1;
+          npc.greetCooldown = 14 + Math.random() * 8;
+        }
+        // Spontaneous NPC-to-NPC ambient glance & emote reaction
+        if (!npc.emote && (!npc.peerCooldown || npc.peerCooldown <= 0)) {
+          const peer = this.npcs.find(
+            (other) =>
+              other !== npc &&
+              other.visible &&
+              !other.temp &&
+              !other.isTravelShrine &&
+              Math.hypot(other.x - npc.x, other.y - npc.y) < 120
+          );
+          if (peer && Math.random() < dt * 0.25) {
+            npc.dir = this.getDirToward(peer.x - npc.x, peer.y - npc.y);
+            npc.emote = 'dots';
+            npc.emoteTimer = 1.4;
+            npc.peerCooldown = 16 + Math.random() * 10;
+            if (!peer.emote) {
+              peer.emote = Math.random() < 0.5 ? 'music' : '?';
+              peer.emoteTimer = 1.3;
+              peer.peerCooldown = 16 + Math.random() * 10;
+            }
           }
         }
       }
@@ -3315,6 +3536,11 @@ export class GameEngine {
             kneeling: npc.anim === 'kneel',
             leaping: npc.anim === 'leap',
             smiling: npc.anim === 'smile',
+            sitting: npc.anim === 'sit',
+            falling: npc.anim === 'fall',
+            ready: npc.anim === 'ready',
+            bowing: npc.anim === 'bow',
+            waving: npc.anim === 'wave',
             time: this.time,
           });
           if (npc.emote) {
@@ -3408,6 +3634,11 @@ export class GameEngine {
           kneeling: this.pKneeling || this.pAnim === 'kneel',
           leaping: this.pAnim === 'leap',
           smiling: this.pAnim === 'smile',
+          sitting: this.pAnim === 'sit',
+          falling: this.pAnim === 'fall',
+          ready: this.pAnim === 'ready',
+          bowing: this.pAnim === 'bow',
+          waving: this.pAnim === 'wave',
           time: this.time,
         });
         ctx.restore();
@@ -3449,6 +3680,52 @@ export class GameEngine {
       ctx.beginPath();
       ctx.arc(0, 0, h * 0.65, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+    // Active Beam Clash visual showdown (locked energy streams + electric collision orb)
+    if (this.beamClash) {
+      const c = this.beamClash;
+      const pt = getBeamClashPoint(c);
+      const pulse = 1 + Math.sin(this.time * 32) * 0.18 + c.lastPulseTimer * 1.4;
+      const drawStream = (sx: number, sy: number, tx: number, ty: number, col: string) => {
+        const ang = Math.atan2(ty - sy, tx - sx);
+        const len = Math.hypot(tx - sx, ty - sy);
+        const w = 22 * (0.9 + Math.sin(this.time * 28) * 0.15);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.9;
+        ctx.fillRect(0, -w / 2, len, w);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, -w * 0.28, len, w * 0.56);
+        ctx.restore();
+      };
+      drawStream(c.playerX, c.playerY, pt.x, pt.y, c.playerColor);
+      drawStream(c.bossX, c.bossY, pt.x, pt.y, c.bossColor);
+
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 18 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 10 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const ang = this.time * 18 + (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(
+          pt.x + Math.cos(ang + 0.2) * (24 * pulse),
+          pt.y + Math.sin(ang - 0.2) * (24 * pulse)
+        );
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -3827,6 +4104,18 @@ export class GameEngine {
             useKeyPortrait: curLine.useKeyPortrait,
             choices: this.dialogueChoicesVisible ? curLine.choices : undefined,
             isCutscene: Boolean(this.activeCutscene),
+          }
+        : null,
+      beamClash: this.beamClash
+        ? {
+            bossName: this.beamClash.bossName,
+            playerSkillName: this.beamClash.playerSkillName,
+            bossSkillName: this.beamClash.bossSkillName,
+            progress: this.beamClash.progress,
+            timeRemaining: this.beamClash.timeRemaining,
+            maxTime: this.beamClash.maxTime,
+            pressCount: this.beamClash.pressCount,
+            outcome: this.beamClash.outcome,
           }
         : null,
       letterbox: Boolean(this.activeCutscene),

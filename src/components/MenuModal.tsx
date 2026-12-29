@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { COLLECTIBLES, ITEMS, SKILLS } from '../game/data/characters';
 import { FAST_TRAVEL_NODES, WORLD_MAPS } from '../game/data/maps';
 import { QUESTS } from '../game/data/quests';
 import { deleteSlot, listSaveSlots } from '../game/save';
+import { parseAndValidateImportedSave, triggerSaveDownload } from '../game/saveIO';
 import type { GameSettings, SaveData } from '../game/types';
 
 type Tab = 'status' | 'skills' | 'items' | 'quests' | 'save' | 'settings';
@@ -58,6 +59,9 @@ export function MenuModal({
 }: MenuModalProps) {
   const [tab, setTab] = useState<Tab>(mode === 'load_only' ? 'save' : 'status');
   const [slotTick, setSlotTick] = useState(0);
+  const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<SaveData | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const slots = listSaveSlots();
   void slotTick;
@@ -200,6 +204,23 @@ export function MenuModal({
                     </div>
                   );
                 })}
+
+                <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Vínculos</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {(
+                    [
+                      ['Yoru (Mãe)', save.stats.yoruBond ?? 0, 'text-emerald-300'],
+                      ['Bulma', save.stats.bulmaBond ?? 0, 'text-sky-300'],
+                      ['Gohan', save.stats.gohanBond ?? 0, 'text-amber-300'],
+                      ['Abel', save.stats.abelBond ?? 0, 'text-rose-300'],
+                    ] as const
+                  ).map(([label, val, color]) => (
+                    <div key={label} className="rounded border border-slate-700 bg-slate-900/65 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                      <span className={`font-semibold ${color}`}>{label}</span>
+                      <span className="font-mono-num text-slate-100">{Math.min(10, Math.max(0, val))}/10</span>
+                    </div>
+                  ))}
+                </div>
 
                 <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Relíquias ({save.collectibles.length}/{COLLECTIBLES.length})</h3>
                 <div className="space-y-1 text-xs">
@@ -436,6 +457,116 @@ export function MenuModal({
                   </div>
                 </div>
               ))}
+
+              {/* JSON Save Backup: Export & Validated Import */}
+              <div className="mt-4 rounded border border-slate-600/90 bg-slate-950/75 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-display text-base font-bold text-sky-300">Backup em Arquivo (JSON)</div>
+                    <div className="text-[11px] text-slate-400">
+                      Exporte seu progresso para guardar ou transferir entre navegadores e o HTML independente.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {mode === 'pause' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            triggerSaveDownload(save);
+                            setImportFeedback({ kind: 'ok', text: 'Arquivo de save exportado com sucesso!' });
+                          } catch {
+                            setImportFeedback({ kind: 'err', text: 'Não foi possível exportar o arquivo neste navegador.' });
+                          }
+                        }}
+                        className="rpg-btn rounded border border-sky-400 bg-sky-700/80 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-600 cursor-pointer"
+                      >
+                        Exportar JSON
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImportFeedback(null);
+                        fileInputRef.current?.click();
+                      }}
+                      className="rpg-btn rounded border border-amber-400/80 bg-slate-800 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-slate-700 cursor-pointer"
+                    >
+                      Importar JSON
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const text = await file.text();
+                          const res = parseAndValidateImportedSave(text);
+                          if (!res.ok) {
+                            setPendingImport(null);
+                            setImportFeedback({ kind: 'err', text: res.error });
+                            return;
+                          }
+                          setPendingImport(res.save);
+                          setImportFeedback(null);
+                        } catch {
+                          setPendingImport(null);
+                          setImportFeedback({ kind: 'err', text: 'Erro ao ler o arquivo selecionado.' });
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {pendingImport && (
+                  <div className="rounded border border-amber-400 bg-amber-950/35 p-2.5 text-xs text-amber-100 space-y-2">
+                    <div>
+                      <strong>Atenção:</strong> importar este arquivo substituirá seu estado atual em memória.
+                      Save detectado:{' '}
+                      <span className="font-mono-num text-amber-300">
+                        Nv.{pendingImport.stats.level} · {WORLD_MAPS[pendingImport.mapId]?.name ?? pendingImport.mapId} · PL {pendingImport.stats.powerLevelNarrative.toLocaleString('pt-BR')}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const chosen = pendingImport;
+                          setPendingImport(null);
+                          setImportFeedback({ kind: 'ok', text: 'Save importado e carregado!' });
+                          onLoadSlot(chosen);
+                        }}
+                        className="rpg-btn rounded bg-amber-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                      >
+                        Confirmar Importação
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingImport(null)}
+                        className="rpg-btn rounded border border-slate-500 bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {importFeedback && (
+                  <div
+                    className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
+                      importFeedback.kind === 'ok'
+                        ? 'border border-emerald-500/70 bg-emerald-950/40 text-emerald-300'
+                        : 'border border-red-500/70 bg-red-950/40 text-red-300'
+                    }`}
+                  >
+                    {importFeedback.text}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

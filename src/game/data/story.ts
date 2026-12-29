@@ -54,6 +54,55 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
     ],
   },
 
+  cs_child_morning_chore: {
+    id: 'cs_child_morning_chore',
+    title: 'A Postura da Mãe',
+    onCompleteFlag: 'child_chore_seen',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'camera', x: 10.5, y: 8.6, duration: 0.4, zoom: 2.2 },
+      { type: 'move', actor: 'player', x: 11.1, y: 9.2, duration: 0.4, dir: 'left', async: true },
+      { type: 'move', actor: 'yoru_home_npc', x: 9.6, y: 9.0, duration: 0.4, dir: 'right' },
+      { type: 'anim', actor: 'yoru_home_npc', anim: 'ready', duration: 0.8, async: true },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'determined', useKeyPortrait: true, text: 'Pés firmes, ombros relaxados! Muita gente acha que eu só sei cozinhar... mas também já defendi estradas antes de adotar você.' },
+      { type: 'anim', actor: 'player', anim: 'ready', duration: 0.65, async: true },
+      { type: 'emote', actor: 'player', emote: 'spark', duration: 0.9 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'happy', text: 'Sério, mãe?! Então é de você que eu puxei a mania de nunca recuar!' },
+      { type: 'anim', actor: 'yoru_home_npc', anim: 'wave', duration: 0.55, async: true },
+      { type: 'emote', actor: 'yoru_home_npc', emote: 'music', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Haha! Puxou a teimosia também! Agora faça uma reverência direito — respeito vem antes da força.' },
+      { type: 'anim', actor: 'player', anim: 'bow', duration: 0.65, async: true },
+      { type: 'anim', actor: 'yoru_home_npc', anim: 'bow', duration: 0.65 },
+      { type: 'camera', x: 10.5, y: 8.6, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_child_bedtime: {
+    id: 'cs_child_bedtime',
+    title: 'Sob as Estrelas do Vale',
+    onCompleteFlag: 'child_bedtime_seen',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'camera', x: 10.2, y: 8.5, duration: 0.55, zoom: 2.3 },
+      { type: 'move', actor: 'yoru_home_npc', x: 9.8, y: 8.5, duration: 0.45, dir: 'down', async: true },
+      { type: 'move', actor: 'player', x: 10.8, y: 8.7, duration: 0.45, dir: 'down' },
+      { type: 'anim', actor: 'yoru_home_npc', anim: 'sit', duration: 1.6, async: true },
+      { type: 'anim', actor: 'player', anim: 'sit', duration: 1.6, async: true },
+      { type: 'wait', duration: 0.35 },
+      { type: 'emote', actor: 'player', emote: 'dots', duration: 1.1 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'neutral', text: 'Mãe... quando você me achou na cratera, ficou com medo?' },
+      { type: 'emote', actor: 'yoru_home_npc', emote: 'dots', duration: 1.1 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'sad', useKeyPortrait: true, text: 'No primeiro segundo, sim. O céu ainda estava cortado por fumaça... mas quando você abriu os olhos e segurou meu dedo, todo o medo sumiu.' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Eu não sei de qual estrela você veio, Liam. Mas sei exatamente onde é o seu lar. Sempre que o mundo ficar pesado, volte aqui.' },
+      { type: 'emote', actor: 'player', emote: 'heart', duration: 1.1 },
+      { type: 'anim', actor: 'player', anim: 'smile', duration: 0.6, async: true },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'happy', text: 'Pode deixar, mãe. Não importa quão forte eu fique... você sempre vai ser a minha casa.' },
+      { type: 'anim', actor: 'yoru_home_npc', anim: 'stand', duration: 0.35, async: true },
+      { type: 'anim', actor: 'player', anim: 'stand', duration: 0.35 },
+      { type: 'camera', x: 10.2, y: 8.5, duration: 0.35, reset: true },
+    ],
+  },
+
   cs_child_yoru_spar_end: {
     id: 'cs_child_yoru_spar_end',
     title: 'Lição de Mãe',
@@ -337,6 +386,7 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'shocked', text: 'Irmão...? Quer dizer que nós somos—' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Somos Saiyajins. Um império guerreiro esmagado sob o domínio de um tirano. Junte-se a mim! Juntos podemos reerguer nosso povo das cinzas!' },
       { type: 'move', actor: 'player', x: 11, y: 8.6, duration: 0.35, dir: 'up' },
+      { type: 'anim', actor: 'player', anim: 'ready', duration: 0.45, async: true },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'determined', text: 'Sinto muito, Abel. Se reconstruir um império significa destruir o mundo que me criou... minha resposta é não.' },
       { type: 'anim', actor: 'player', anim: 'charge', duration: 0.7 },
       { type: 'unlockSkill', skillId: 'dragon_pulse' },
@@ -359,7 +409,7 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'effect', kind: 'beam', x: 11, y: 9.5, tx: 11, ty: 5.5, color: '#fbbf24', duration: 0.6 },
       { type: 'effect', kind: 'flash', duration: 0.35 },
       { type: 'sfx', id: 'dragon_pulse' },
-      { type: 'anim', actor: 'abel_cs', anim: 'hit', duration: 0.45, async: true },
+      { type: 'anim', actor: 'abel_cs', anim: 'fall', duration: 0.65, async: true },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'determined', text: 'DRAGON PULSE!!' },
       { type: 'effect', kind: 'shake', duration: 0.55 },
       { type: 'anim', actor: 'abel_cs', anim: 'kneel', duration: 1.4, async: true },
@@ -583,9 +633,9 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           useKeyPortrait: true,
           text: 'Que tal agora um treino de verdade comigo? Ou quer dar uma pausa na cozinha primeiro?',
           choices: [
-            { label: 'Vamos treinar, mãe!', setFlag: 'prologue_done', giveItem: 'tournament_pass' },
-            { label: 'Quero ajudar na cozinha primeiro', setFlag: 'prologue_done', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento' },
-            { label: 'Aceitar também missão das ervas', setFlag: 'quest_herbs_started', giveItem: 'tournament_pass' },
+            { label: 'Vamos treinar, mãe!', setFlag: 'prologue_done', giveItem: 'tournament_pass', affection: 1, bondKey: 'yoruBond' },
+            { label: 'Quero ajudar na cozinha primeiro', setFlag: 'prologue_done', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento', affection: 2, bondKey: 'yoruBond' },
+            { label: 'Aceitar também missão das ervas', setFlag: 'quest_herbs_started', giveItem: 'tournament_pass', affection: 1, bondKey: 'yoruBond' },
           ],
         },
       ];
@@ -599,8 +649,8 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           useKeyPortrait: true,
           text: 'Pronto para o treino de mãe e filho no pátio, Liam? Não vou pegar leve!',
           choices: [
-            { label: 'Começar treino com Yoru!', action: 'start_spar', setFlag: 'yoru_spar_start' },
-            ...(!flags.child_meal_seen ? [{ label: 'Antes, comer a Marmita da Mamãe', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento' }] : []),
+            { label: 'Começar treino com Yoru!', action: 'start_spar', setFlag: 'yoru_spar_start', affection: 1, bondKey: 'yoruBond' },
+            ...(!flags.child_meal_seen ? [{ label: 'Antes, comer a Marmita da Mamãe', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento', affection: 2, bondKey: 'yoruBond' as const }] : []),
             { label: 'Me dê um instante' },
           ],
         },
@@ -615,7 +665,7 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           useKeyPortrait: true,
           text: 'Ah, Ervas de Bambu Prateado fresquinhas! Obrigada, Liam. Leve este Chá de Ervas para a estrada.',
           choices: [
-            { label: 'Obrigado, mãe!', setFlag: 'quest_herbs_done', giveItem: 'herb_tea' },
+            { label: 'Obrigado, mãe!', setFlag: 'quest_herbs_done', giveItem: 'herb_tea', affection: 2, bondKey: 'yoruBond' },
           ],
         },
       ];
@@ -629,7 +679,7 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           useKeyPortrait: true,
           text: 'Fiz uma panela gigante de arroz hoje. Quer comer agora ou descansar?',
           choices: [
-            { label: 'Ajudar no almoço!', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento' },
+            { label: 'Ajudar no almoço!', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento', affection: 2, bondKey: 'yoruBond' },
             { label: 'Descansar e restaurar Vida/Ki', action: 'heal' },
             ...(flags.prologue_done && !flags.quest_herbs_started && !flags.quest_herbs_done
               ? [{ label: 'Aceitar missão das ervas', setFlag: 'quest_herbs_started' }]
@@ -651,6 +701,12 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
             : 'Que bom ter você por perto, meu filho. Explore o vale e aprenda com cada encontro.',
         choices: [
           { label: 'Descansar e restaurar Vida/Ki', action: 'heal' },
+          ...(!flags.child_chore_seen
+            ? [{ label: 'Treinar postura com a mãe', startCutscene: 'cs_child_morning_chore', affection: 1, bondKey: 'yoruBond' as const }]
+            : []),
+          ...(flags.prologue_done && !flags.child_bedtime_seen
+            ? [{ label: 'Conversar sob as estrelas', startCutscene: 'cs_child_bedtime', affection: 2, bondKey: 'yoruBond' as const }]
+            : []),
           ...(!flags.quest_herbs_started && !flags.quest_herbs_done
             ? [{ label: 'Aceitar missão das ervas', setFlag: 'quest_herbs_started' }]
             : []),
@@ -826,7 +882,7 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           useKeyPortrait: true,
           text: 'Você conseguiu mesmo as duas bobinas! Sabe, Liam, desde aquele dia na Trilha da Montanha você nunca deixou ninguém na mão.',
           choices: [
-            { label: 'Fico feliz em ajudar, Bulma', setFlag: 'quest_radar_done', affection: 2, giveItem: 'capsule_gauntlets' },
+            { label: 'Fico feliz em ajudar, Bulma', setFlag: 'quest_radar_done', affection: 2, bondKey: 'bulmaBond', giveItem: 'capsule_gauntlets' },
           ],
         },
       ];
@@ -842,11 +898,11 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           : 'Se encontrar 2 Bobinas de Rastreador em caixas na Trilha da Montanha ou nas Planícies Rochosas, traga para mim — vou fabricar algo especial para seus pulsos!',
         choices: flags.quest_radar_started
           ? [
-              { label: 'Descansar no Laboratório Cápsula', action: 'heal', affection: 1 },
+              { label: 'Descansar no Laboratório Cápsula', action: 'heal', affection: 1, bondKey: 'bulmaBond' },
               { label: 'Até logo' },
             ]
           : [
-              { label: 'Vou procurar as bobinas', setFlag: 'quest_radar_started', affection: 1 },
+              { label: 'Vou procurar as bobinas', setFlag: 'quest_radar_started', affection: 1, bondKey: 'bulmaBond' },
               { label: 'Descansar no Laboratório Cápsula', action: 'heal' },
             ],
       },
@@ -871,7 +927,7 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
       expression: 'determined',
       text: 'Pronto para treinar, Liam?',
       choices: [
-        { label: 'Iniciar treino prático', action: 'start_spar', setFlag: 'gohan_spar_start' },
+        { label: 'Iniciar treino prático', action: 'start_spar', setFlag: 'gohan_spar_start', affection: 2, bondKey: 'gohanBond' },
         { label: 'Me dê um minuto' },
       ],
     },

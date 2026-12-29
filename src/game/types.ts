@@ -300,6 +300,7 @@ export interface DialogueChoice {
   giveItem?: string;
   startCutscene?: string;
   affection?: number;
+  bondKey?: 'bulmaBond' | 'gohanBond' | 'abelBond' | 'yoruBond';
   action?: 'shop' | 'heal' | 'register_tournament' | 'start_spar' | 'travel';
 }
 
@@ -321,7 +322,7 @@ export type CutsceneAction =
   | { type: 'emote'; actor: string; emote: CutsceneEmote; duration: number }
   | { type: 'spawn'; actor: string; character: CharacterId; x: number; y: number; dir?: Direction; name?: string }
   | { type: 'remove'; actor: string }
-  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap'; duration: number; async?: boolean }
+  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap' | 'sit' | 'stand' | 'fall' | 'ready' | 'bow' | 'wave'; duration: number; async?: boolean }
   | { type: 'camera'; x: number; y: number; duration: number; zoom?: number; reset?: boolean }
   | { type: 'effect'; kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land' | 'impact'; x?: number; y?: number; tx?: number; ty?: number; color?: string; duration: number; async?: boolean }
   | { type: 'banner'; title: string; subtitle?: string; duration: number }
@@ -364,6 +365,7 @@ export interface PlayerStats {
   bulmaBond: number;
   gohanBond: number;
   abelBond: number;
+  yoruBond?: number;
 }
 
 export interface EquipmentState {
@@ -468,6 +470,16 @@ export interface HudSnapshot {
     useKeyPortrait?: boolean;
     choices?: DialogueChoice[];
     isCutscene: boolean;
+  } | null;
+  beamClash: {
+    bossName: string;
+    playerSkillName: string;
+    bossSkillName: string;
+    progress: number;
+    timeRemaining: number;
+    maxTime: number;
+    pressCount: number;
+    outcome: 'ongoing' | 'win' | 'lose' | 'draw';
   } | null;
   letterbox: boolean;
   shopOpen: boolean;

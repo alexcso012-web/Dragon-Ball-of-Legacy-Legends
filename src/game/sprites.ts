@@ -420,6 +420,11 @@ export function drawCharacterSprite(
     kneeling?: boolean;
     leaping?: boolean;
     smiling?: boolean;
+    sitting?: boolean;
+    falling?: boolean;
+    ready?: boolean;
+    bowing?: boolean;
+    waving?: boolean;
     time?: number;
   }
 ) {
@@ -435,8 +440,14 @@ export function drawCharacterSprite(
   const breathe = Math.sin(t * 2.8 + x * 0.05) * 0.7;
   const leapLift = opts?.leaping ? Math.abs(Math.sin(t * 14)) * 18 + 6 : 0;
   const smileHop = opts?.smiling ? Math.abs(Math.sin(t * 7)) * 2.5 : 0;
-  const bob = (opts?.kneeling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2) - breathe * 0.4 + leapLift + smileHop;
-  const stride = Math.sin(walkPhase * Math.PI * 2) * 3.5;
+  const readyDip = opts?.ready ? -2.2 + Math.sin(t * 8) * 0.8 : 0;
+  const bob =
+    (opts?.kneeling || opts?.sitting || opts?.falling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2) -
+    breathe * 0.4 +
+    leapLift +
+    smileHop +
+    readyDip;
+  const stride = opts?.sitting || opts?.falling || opts?.bowing ? 0 : Math.sin(walkPhase * Math.PI * 2) * 3.5;
 
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -465,8 +476,17 @@ export function drawCharacterSprite(
   }
 
   ctx.scale(sc, sc);
-  if (opts?.kneeling) {
+  if (opts?.kneeling || opts?.sitting) {
     ctx.translate(0, 5);
+  }
+  if (opts?.falling) {
+    ctx.translate(0, 8);
+    ctx.rotate(dir === 'left' ? -1.15 : 1.15);
+  } else if (opts?.bowing) {
+    ctx.translate(dir === 'left' ? -1 : dir === 'right' ? 1 : 0, 2.5);
+    ctx.rotate(dir === 'left' ? -0.18 : 0.18);
+  } else if (opts?.ready) {
+    ctx.scale(1.06, 0.94);
   }
   const lean = opts?.attacking ? (dir === 'left' ? -3 : dir === 'right' ? 3 : 0) : 0;
   ctx.translate(lean, -bob);
@@ -571,8 +591,17 @@ export function drawCharacterSprite(
   } else {
     px(ctx, -10, -14, 4, 8, '#0a0f1a');
     px(ctx, -9, -13, 2, 6, pal.skin);
-    px(ctx, 6, -14 - (opts?.attacking ? 2 : 0), 4, 8, '#0a0f1a');
-    px(ctx, 7, -13 - (opts?.attacking ? 2 : 0), 2, 6, pal.skin);
+    if (opts?.waving) {
+      const waveY = Math.sin(t * 14) * 2.5;
+      px(ctx, 6, -24 + waveY, 4, 11, '#0a0f1a');
+      px(ctx, 7, -23 + waveY, 2, 9, pal.skin);
+    } else if (opts?.ready) {
+      px(ctx, 6, -18, 4, 8, '#0a0f1a');
+      px(ctx, 7, -17, 2, 6, pal.skin);
+    } else {
+      px(ctx, 6, -14 - (opts?.attacking ? 2 : 0), 4, 8, '#0a0f1a');
+      px(ctx, 7, -13 - (opts?.attacking ? 2 : 0), 2, 6, pal.skin);
+    }
   }
 
   // Head with crisp dark outline and rounded chin highlight
