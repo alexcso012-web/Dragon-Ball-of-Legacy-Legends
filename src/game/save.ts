@@ -72,6 +72,10 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
     openedChests: [],
     collectibles: [],
     discoveredMaps: ['yoru_home'],
+    spawnRegistry: {},
+    brokenDestructibles: [],
+    rewardedQuests: [],
+    trackedQuestId: null,
     settings: { ...settings },
   };
   return { ...base, checksum: computeSaveChecksum(base) };
@@ -120,10 +124,10 @@ export interface SaveSlotSummary {
 
 export function listSaveSlots(): SaveSlotSummary[] {
   const slots = [
-    { slotId: 'autosave', label: 'Autosave' },
-    { slotId: 'slot1', label: 'Slot 1' },
-    { slotId: 'slot2', label: 'Slot 2' },
-    { slotId: 'slot3', label: 'Slot 3' },
+    { slotId: 'autosave', label: 'Salvamento Automático' },
+    { slotId: 'slot1', label: 'Espaço 1' },
+    { slotId: 'slot2', label: 'Espaço 2' },
+    { slotId: 'slot3', label: 'Espaço 3' },
   ];
   return slots.map((s) => ({ ...s, save: loadFromSlot(s.slotId) }));
 }

@@ -80,7 +80,7 @@ export function TouchControls({
         if (pointerIdRef.current === e.pointerId) resetStick();
       }}
       onPointerCancel={resetStick}
-      aria-label="Movement joystick"
+      aria-label="Joystick de movimento"
       className="pointer-events-auto relative h-28 w-28 sm:h-32 sm:w-32 rounded-full border-2 border-slate-300/70 bg-slate-950/55 flex items-center justify-center origin-bottom-left"
     >
       <div className="h-12 w-12 rounded-full border-2 border-amber-300/80 bg-slate-800/80 pointer-events-none"
@@ -105,13 +105,13 @@ export function TouchControls({
             }}
             className="h-11 px-3 rounded-full border-2 border-amber-300 bg-amber-500/90 font-display text-sm font-extrabold text-slate-950"
           >
-            USE
+            USAR
           </button>
         )}
         {ikariUnlocked && (
           <button
             type="button"
-            aria-label="Ikari transform"
+            aria-label="Transformação Ikari"
             onPointerDown={(e) => {
               e.preventDefault();
               onAction('transform');
@@ -125,7 +125,7 @@ export function TouchControls({
         )}
         <button
           type="button"
-          aria-label="Charge Ki"
+          aria-label="Carregar Ki"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('charge_start');
@@ -138,7 +138,7 @@ export function TouchControls({
         </button>
         <button
           type="button"
-          aria-label="Block"
+          aria-label="Defender"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('block_start');
@@ -147,7 +147,7 @@ export function TouchControls({
           onPointerCancel={() => onAction('block_end')}
           className="h-11 w-11 rounded-full border-2 border-slate-300/80 bg-slate-950/70 font-display text-[11px] font-bold text-slate-100"
         >
-          BLK
+          DEF
         </button>
       </div>
 
@@ -155,29 +155,29 @@ export function TouchControls({
       <div className="flex items-end gap-2.5">
         <button
           type="button"
-          aria-label="Dodge"
+          aria-label="Esquivar"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('dodge');
           }}
           className="h-12 w-12 rounded-full border-2 border-slate-300/80 bg-slate-900/80 font-display text-xs font-bold text-slate-100"
         >
-          EVD
+          ESQ
         </button>
         <button
           type="button"
-          aria-label="Special attack"
+          aria-label="Ataque especial"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('special');
           }}
           className="h-14 w-14 rounded-full border-2 border-amber-300 bg-amber-600/85 font-display text-xs font-extrabold text-white"
         >
-          SP
+          ESP
         </button>
         <button
           type="button"
-          aria-label="Ki blast"
+          aria-label="Rajada de Ki"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('ki');
@@ -188,7 +188,7 @@ export function TouchControls({
         </button>
         <button
           type="button"
-          aria-label="Melee attack"
+          aria-label="Ataque corpo a corpo"
           onPointerDown={(e) => {
             e.preventDefault();
             onAction('attack');

@@ -50,8 +50,8 @@ function padRows(rows: string[], w: number, h: number, fill = '.'): string[] {
 export const WORLD_MAPS: Record<string, WorldMapDef> = {
   yoru_home: {
     id: 'yoru_home',
-    name: "Yoru's Homestead",
-    subtitle: 'Quiet Valley · Mount Paozu East',
+    name: 'Casa de Yoru',
+    subtitle: 'Vale Tranquilo · Leste do Monte Paozu',
     width: 24,
     height: 18,
     music: 'village',
@@ -83,20 +83,21 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'to_forest_s', x: 9, y: 17, w: 2, h: 1, targetMap: 'bamboo_forest', targetX: 11, targetY: 2, direction: 'down', label: 'Bamboo Forest' },
-      { id: 'to_trail_e', x: 23, y: 9, w: 1, h: 2, targetMap: 'mountain_trail', targetX: 2, targetY: 9, direction: 'right', label: 'Mountain Trail' },
+      { id: 'to_forest_s', x: 9, y: 17, w: 2, h: 1, targetMap: 'bamboo_forest', targetX: 11, targetY: 2, direction: 'down', label: 'Floresta de Bambu' },
+      { id: 'to_trail_e', x: 23, y: 9, w: 1, h: 2, targetMap: 'mountain_trail', targetX: 2, targetY: 9, direction: 'right', label: 'Trilha da Montanha' },
     ],
     npcs: [
-      { id: 'yoru_home_npc', character: 'yoru', name: 'Yoru', x: 10, y: 8, dir: 'down', dialogueId: 'yoru_home' },
+      { id: 'yoru_home_npc', character: 'yoru', name: 'Yoru', x: 10, y: 8, dir: 'down', dialogueId: 'yoru_home', ambientLines: ['Comeu direito hoje?', 'Respire antes de atacar...'] },
+      { id: 'taro_yh', character: 'villager_kid', name: 'Taro', x: 6, y: 12, dir: 'right', hiddenWhenFlag: 'childhood_done', patrol: [{ x: 6, y: 12 }, { x: 8, y: 12 }], dialogueId: 'taro_home', ambientLines: ['Um dia vou ser forte como você!', 'Dona Yoru faz o melhor chá!'] },
       {
         id: 'shrine_home',
         character: 'elder',
-        name: 'Wayshrine',
+        name: 'Santuário',
         x: 19,
         y: 5,
         dir: 'down',
         isTravelShrine: true,
-        label: 'Fast Travel',
+        label: 'Viagem Rápida',
       },
     ],
     chests: [
@@ -109,18 +110,31 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'crate_yh_1', x: 18, y: 12, kind: 'crate', dropType: 'zeni' },
     ],
     spawns: [
-      { id: 'dummy_yh_1', kind: 'training_dummy', x: 17, y: 9, respawns: true, onDefeatFlag: 'dummy_defeated' },
+      { id: 'dummy_yh_1', kind: 'training_dummy', x: 17, y: 9, respawns: true, respawnCooldownSec: 12, onDefeatFlag: 'dummy_defeated' },
+      {
+        id: 'boss_yoru_spar',
+        kind: 'yoru_spar',
+        x: 13,
+        y: 9,
+        respawns: false,
+        isBoss: true,
+        visibleWhenFlag: 'yoru_spar_start',
+        hiddenWhenFlag: 'yoru_spar_done',
+        onDefeatFlag: 'yoru_spar_done',
+        onDefeatCutscene: 'cs_child_yoru_spar_end',
+      },
     ],
     storyTriggers: [
       { id: 'trig_prologue_open', x: 8, y: 9, w: 6, h: 5, unlessFlag: 'opening_seen', cutsceneId: 'cs_prologue_opening' },
+      { id: 'trig_child_farewell', x: 8, y: 8, w: 6, h: 4, requiredFlag: 'goku_child_done', unlessFlag: 'childhood_done', cutsceneId: 'cs_child_farewell' },
       { id: 'trig_timeskip_home', x: 8, y: 7, w: 6, h: 5, requiredFlag: 'arc1_done', unlessFlag: 'timeskip_seen', cutsceneId: 'cs_timeskip' },
     ],
   },
 
   bamboo_forest: {
     id: 'bamboo_forest',
-    name: 'Misty Bamboo Forest',
-    subtitle: 'Herbal Grove & Hidden Paths',
+    name: 'Floresta de Bambu Nebulosa',
+    subtitle: 'Bosque de Ervas e Caminhos Ocultos',
     width: 28,
     height: 20,
     music: 'forest',
@@ -154,15 +168,18 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       20
     ),
     portals: [
-      { id: 'bf_to_home', x: 10, y: 0, w: 2, h: 1, targetMap: 'yoru_home', targetX: 10, targetY: 15, direction: 'up', label: "Yoru's Homestead" },
-      { id: 'bf_to_crater', x: 0, y: 8, w: 1, h: 2, targetMap: 'crater_ridge', targetX: 21, targetY: 9, direction: 'left', label: 'Crater Ridge' },
+      { id: 'bf_to_home', x: 10, y: 0, w: 2, h: 1, targetMap: 'yoru_home', targetX: 10, targetY: 15, direction: 'up', label: 'Casa de Yoru' },
+      { id: 'bf_to_crater', x: 0, y: 8, w: 1, h: 2, targetMap: 'crater_ridge', targetX: 21, targetY: 9, direction: 'left', label: 'Serra da Cratera' },
     ],
     npcs: [
-      { id: 'elder_forest', character: 'elder', name: 'Old Ken', x: 13, y: 17, dir: 'up', dialogueId: 'elder_forest' },
+      { id: 'elder_forest', character: 'elder', name: 'Velho Ken', x: 13, y: 17, dir: 'up', dialogueId: 'elder_forest', ambientLines: ['Os bambus cantam hoje.', 'Cuidado com os lobos!'] },
+      { id: 'taro_bf', character: 'villager_kid', name: 'Taro', x: 10, y: 13, dir: 'right', hiddenWhenFlag: 'quest_taro_done', dialogueId: 'taro_forest', ambientLines: ['Meu amuleto caiu ali perto...', 'Que medo dos lobos!'] },
+      { id: 'goku_child_bf', character: 'goku_child', name: 'Goku', x: 15, y: 8, dir: 'left', visibleWhenFlag: 'goku_child_met', hiddenWhenFlag: 'goku_child_spar_start', dialogueId: 'goku_child_bf', ambientLines: ['Tô com fome!', 'Ei, você parece forte!'] },
     ],
     chests: [
       { id: 'chest_bf_scroll', x: 22, y: 16, collectibleId: 'scroll_bamboo', itemId: 'ki_tonic', itemQty: 2 },
       { id: 'chest_bf_wraps', x: 4, y: 3, itemId: 'herb_tea', itemQty: 2, zeni: 90 },
+      { id: 'chest_taro_charm', x: 20, y: 12, itemId: 'wooden_charm', zeni: 45 },
     ],
     destructibles: [
       { id: 'herb_1', x: 5, y: 13, kind: 'bush', dropType: 'herb' },
@@ -171,17 +188,32 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'crate_bf_1', x: 14, y: 7, kind: 'crate', dropType: 'zeni' },
     ],
     spawns: [
-      { id: 'wolf_1', kind: 'forest_wolf', x: 8, y: 7, respawns: true },
-      { id: 'wolf_2', kind: 'forest_wolf', x: 18, y: 7, respawns: true },
-      { id: 'wolf_3', kind: 'forest_wolf', x: 16, y: 14, respawns: true },
-      { id: 'bandit_bf_1', kind: 'bandit_brawler', x: 6, y: 12, respawns: true },
+      { id: 'wolf_1', kind: 'forest_wolf', x: 8, y: 7, respawns: true, respawnCooldownSec: 50 },
+      { id: 'wolf_2', kind: 'forest_wolf', x: 18, y: 7, respawns: true, respawnCooldownSec: 50 },
+      { id: 'wolf_3', kind: 'forest_wolf', x: 16, y: 14, respawns: true, respawnCooldownSec: 50 },
+      { id: 'bandit_bf_1', kind: 'bandit_brawler', x: 6, y: 12, respawns: true, respawnCooldownSec: 55 },
+      {
+        id: 'boss_goku_child_spar',
+        kind: 'goku_child_spar',
+        x: 15,
+        y: 8,
+        respawns: false,
+        isBoss: true,
+        visibleWhenFlag: 'goku_child_spar_start',
+        hiddenWhenFlag: 'goku_child_done',
+        onDefeatFlag: 'goku_child_done',
+        onDefeatCutscene: 'cs_child_goku_end',
+      },
+    ],
+    storyTriggers: [
+      { id: 'trig_goku_child_meet', x: 9, y: 6, w: 7, h: 4, requiredFlag: 'bulma_child_met', unlessFlag: 'goku_child_met', cutsceneId: 'cs_child_goku_meet' },
     ],
   },
 
   crater_ridge: {
     id: 'crater_ridge',
-    name: 'Crater Ridge',
-    subtitle: 'Where the Child Fell to Earth',
+    name: 'Serra da Cratera',
+    subtitle: 'Onde a Criança Caiu na Terra',
     width: 24,
     height: 18,
     music: 'forest',
@@ -213,7 +245,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'cr_to_bf', x: 23, y: 8, w: 1, h: 2, targetMap: 'bamboo_forest', targetX: 2, targetY: 8, direction: 'right', label: 'Bamboo Forest' },
+      { id: 'cr_to_bf', x: 23, y: 8, w: 1, h: 2, targetMap: 'bamboo_forest', targetX: 2, targetY: 8, direction: 'right', label: 'Floresta de Bambu' },
     ],
     npcs: [],
     chests: [
@@ -224,9 +256,9 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'boulder_cr_2', x: 11, y: 12, kind: 'boulder', dropType: 'zeni' },
     ],
     spawns: [
-      { id: 'charger_cr_1', kind: 'crater_charger', x: 13, y: 5, respawns: true },
-      { id: 'blaster_cr_1', kind: 'bandit_blaster', x: 16, y: 12, respawns: true },
-      { id: 'bandit_cr_1', kind: 'bandit_brawler', x: 6, y: 12, respawns: true },
+      { id: 'charger_cr_1', kind: 'crater_charger', x: 13, y: 5, respawns: true, respawnCooldownSec: 55 },
+      { id: 'blaster_cr_1', kind: 'bandit_blaster', x: 16, y: 12, respawns: true, respawnCooldownSec: 50 },
+      { id: 'bandit_cr_1', kind: 'bandit_brawler', x: 6, y: 12, respawns: true, respawnCooldownSec: 50 },
     ],
     storyTriggers: [
       { id: 'trig_crater_lore', x: 6, y: 3, w: 7, h: 5, unlessFlag: 'crater_seen', cutsceneId: 'cs_crater_memory' },
@@ -235,8 +267,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 
   mountain_trail: {
     id: 'mountain_trail',
-    name: 'Emerald Mountain Trail',
-    subtitle: 'Crossroads to West City & Arena',
+    name: 'Trilha da Montanha Esmeralda',
+    subtitle: 'Encruzilhada para a Cidade do Oeste e Arena',
     width: 30,
     height: 18,
     music: 'forest',
@@ -268,14 +300,15 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'mt_to_home', x: 0, y: 8, w: 1, h: 2, targetMap: 'yoru_home', targetX: 21, targetY: 9, direction: 'left', label: "Yoru's Homestead" },
-      { id: 'mt_to_city', x: 29, y: 8, w: 1, h: 2, targetMap: 'west_city_outskirts', targetX: 2, targetY: 9, direction: 'right', label: 'West City Outskirts' },
-      { id: 'mt_to_tourney', x: 12, y: 0, w: 2, h: 1, targetMap: 'tournament_grounds', targetX: 11, targetY: 15, direction: 'up', label: 'Tournament Grounds' },
-      { id: 'mt_to_plains', x: 11, y: 17, w: 2, h: 1, targetMap: 'raditz_plains', targetX: 13, targetY: 2, direction: 'down', label: 'Rocky Plains' },
+      { id: 'mt_to_home', x: 0, y: 8, w: 1, h: 2, targetMap: 'yoru_home', targetX: 21, targetY: 9, direction: 'left', label: 'Casa de Yoru' },
+      { id: 'mt_to_city', x: 29, y: 8, w: 1, h: 2, targetMap: 'west_city_outskirts', targetX: 2, targetY: 9, direction: 'right', label: 'Arredores da Cidade do Oeste' },
+      { id: 'mt_to_tourney', x: 12, y: 0, w: 2, h: 1, targetMap: 'tournament_grounds', targetX: 11, targetY: 15, direction: 'up', label: 'Praça do Torneio' },
+      { id: 'mt_to_plains', x: 11, y: 17, w: 2, h: 1, targetMap: 'raditz_plains', targetX: 13, targetY: 2, direction: 'down', label: 'Planícies Rochosas' },
     ],
     npcs: [
-      { id: 'merchant_trail', character: 'merchant', name: 'Trail Trader', x: 22, y: 6, dir: 'down', dialogueId: 'merchant_camp', shop: true },
-      { id: 'shrine_mt', character: 'elder', name: 'Wayshrine', x: 7, y: 3, dir: 'down', isTravelShrine: true, label: 'Fast Travel' },
+      { id: 'merchant_trail', character: 'merchant', name: 'Mercador da Trilha', x: 22, y: 6, dir: 'down', dialogueId: 'merchant_camp', shop: true, ambientLines: ['Suprimentos frescos!', 'Boa estrada, jovem!'] },
+      { id: 'bulma_teen_mt', character: 'bulma_teen', name: 'Bulma', x: 13, y: 8, dir: 'left', hiddenWhenFlag: 'childhood_done', dialogueId: 'bulma_child_trail', ambientLines: ['Essa moto cápsula sempre quebra...', 'Cadê o sinal do radar?'] },
+      { id: 'shrine_mt', character: 'elder', name: 'Santuário', x: 7, y: 3, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
       { id: 'chest_mt_scroll', x: 25, y: 3, collectibleId: 'scroll_trail', itemId: 'rice_ball', itemQty: 2 },
@@ -287,16 +320,19 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'pot_mt_1', x: 21, y: 6, kind: 'pot', dropType: 'hp' },
     ],
     spawns: [
-      { id: 'brawler_mt_1', kind: 'bandit_brawler', x: 10, y: 9, respawns: true },
-      { id: 'blaster_mt_1', kind: 'bandit_blaster', x: 18, y: 8, respawns: true },
-      { id: 'charger_mt_1', kind: 'crater_charger', x: 15, y: 14, respawns: true },
+      { id: 'brawler_mt_1', kind: 'bandit_brawler', x: 10, y: 9, respawns: true, respawnCooldownSec: 50 },
+      { id: 'blaster_mt_1', kind: 'bandit_blaster', x: 18, y: 8, respawns: true, respawnCooldownSec: 55 },
+      { id: 'charger_mt_1', kind: 'crater_charger', x: 15, y: 14, respawns: true, respawnCooldownSec: 60 },
+    ],
+    storyTriggers: [
+      { id: 'trig_bulma_child_meet', x: 8, y: 6, w: 6, h: 5, requiredFlag: 'yoru_spar_done', unlessFlag: 'bulma_child_met', cutsceneId: 'cs_child_bulma_meet' },
     ],
   },
 
   west_city_outskirts: {
     id: 'west_city_outskirts',
-    name: 'West City Outskirts',
-    subtitle: 'Capsule Corp Lab & Fighters Plaza',
+    name: 'Arredores da Cidade do Oeste',
+    subtitle: 'Laboratório Cápsula e Praça dos Lutadores',
     width: 28,
     height: 20,
     music: 'city',
@@ -330,17 +366,17 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       20
     ),
     portals: [
-      { id: 'wc_to_mt', x: 0, y: 8, w: 1, h: 2, targetMap: 'mountain_trail', targetX: 27, targetY: 9, direction: 'left', label: 'Mountain Trail' },
-      { id: 'wc_to_lookout', x: 12, y: 0, w: 2, h: 1, targetMap: 'lookout_training', targetX: 11, targetY: 15, direction: 'up', label: 'Training Plateau' },
-      { id: 'wc_to_canyon', x: 12, y: 19, w: 2, h: 1, targetMap: 'wasteland_battlefield', targetX: 14, targetY: 2, direction: 'down', label: 'Desolate Canyon', requiredFlag: 'arc2_done', blockedMessage: 'Complete Gohan’s training first before heading to the canyon!' },
+      { id: 'wc_to_mt', x: 0, y: 8, w: 1, h: 2, targetMap: 'mountain_trail', targetX: 27, targetY: 9, direction: 'left', label: 'Trilha da Montanha' },
+      { id: 'wc_to_lookout', x: 12, y: 0, w: 2, h: 1, targetMap: 'lookout_training', targetX: 11, targetY: 15, direction: 'up', label: 'Planalto de Treinamento' },
+      { id: 'wc_to_canyon', x: 12, y: 19, w: 2, h: 1, targetMap: 'wasteland_battlefield', targetX: 14, targetY: 2, direction: 'down', label: 'Cânion Desolado', requiredFlag: 'arc2_done', blockedMessage: 'Conclua o treino com Gohan antes de seguir para o cânion!' },
     ],
     npcs: [
       { id: 'bulma_wc', character: 'bulma', name: 'Bulma', x: 8, y: 6, dir: 'down', dialogueId: 'bulma_city' },
       { id: 'kuririn_wc', character: 'kuririn', name: 'Kuririn', x: 18, y: 11, dir: 'left', dialogueId: 'kuririn_city', visibleWhenFlag: 'arc2_raditz_done' },
-      { id: 'merchant_wc', character: 'merchant', name: 'Capsule Vendor', x: 18, y: 6, dir: 'down', dialogueId: 'merchant_city', shop: true },
-      { id: 'civ_wc_1', character: 'civilian_a', name: 'City Runner', x: 12, y: 12, dir: 'right', patrol: [{ x: 11, y: 12 }, { x: 15, y: 12 }] },
+      { id: 'merchant_wc', character: 'merchant', name: 'Vendedor Cápsula', x: 18, y: 6, dir: 'down', dialogueId: 'merchant_city', shop: true },
+      { id: 'civ_wc_1', character: 'civilian_a', name: 'Corredor', x: 12, y: 12, dir: 'right', patrol: [{ x: 11, y: 12 }, { x: 15, y: 12 }] },
       { id: 'civ_wc_2', character: 'civilian_b', name: 'Mina', x: 6, y: 16, dir: 'up', dialogueId: 'civ_wc_2' },
-      { id: 'shrine_wc', character: 'elder', name: 'Wayshrine', x: 24, y: 3, dir: 'down', isTravelShrine: true, label: 'Fast Travel' },
+      { id: 'shrine_wc', character: 'elder', name: 'Santuário', x: 24, y: 3, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
       { id: 'chest_wc_relic', x: 9, y: 4, collectibleId: 'relic_capsule', itemId: 'capsule_pack', itemQty: 1 },
@@ -358,8 +394,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 
   tournament_grounds: {
     id: 'tournament_grounds',
-    name: 'Tournament Plaza',
-    subtitle: 'World Martial Arts Grounds',
+    name: 'Praça do Torneio',
+    subtitle: 'Torneio Mundial de Artes Marciais',
     width: 24,
     height: 18,
     music: 'tournament',
@@ -391,15 +427,21 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'tg_to_mt', x: 10, y: 17, w: 2, h: 1, targetMap: 'mountain_trail', targetX: 12, targetY: 2, direction: 'down', label: 'Mountain Trail' },
-      { id: 'tg_to_arena', x: 10, y: 0, w: 2, h: 1, targetMap: 'tournament_arena', targetX: 10, targetY: 14, direction: 'up', label: 'Tournament Arena', requiredFlag: 'tournament_registered', blockedMessage: 'Register with the Announcer before entering the arena!' },
+      { id: 'tg_to_mt', x: 10, y: 17, w: 2, h: 1, targetMap: 'mountain_trail', targetX: 12, targetY: 2, direction: 'down', label: 'Trilha da Montanha' },
+      { id: 'tg_to_arena', x: 10, y: 0, w: 2, h: 1, targetMap: 'tournament_arena', targetX: 10, targetY: 14, direction: 'up', label: 'Arena do Torneio', requiredFlag: 'tournament_registered', blockedMessage: 'Inscreva-se com o Apresentador antes de entrar na arena!' },
     ],
     npcs: [
-      { id: 'announcer_tg', character: 'announcer', name: 'Announcer', x: 11, y: 3, dir: 'down', dialogueId: 'announcer_reg' },
-      { id: 'fighter_a_tg', character: 'fighter_a', name: 'Goro', x: 6, y: 7, dir: 'right', dialogueId: 'goro_pre' },
-      { id: 'fighter_b_tg', character: 'fighter_b', name: 'Renji', x: 16, y: 7, dir: 'left', dialogueId: 'renji_pre' },
-      { id: 'yoru_tg', character: 'yoru', name: 'Yoru', x: 14, y: 11, dir: 'left', dialogueId: 'yoru_tourney', hiddenWhenFlag: 'arc1_done' },
-      { id: 'abel_tg', character: 'abel', name: 'Stranger', x: 7, y: 11, dir: 'up', dialogueId: 'abel_foreshadow', hiddenWhenFlag: 'arc1_done' },
+      { id: 'announcer_tg', character: 'announcer', name: 'Apresentador', x: 11, y: 3, dir: 'down', dialogueId: 'announcer_reg', ambientLines: ['Inscrições abertas!', 'Que torneio incrível!'] },
+      { id: 'fighter_c_tg', character: 'fighter_c', name: 'Tsubasa', x: 6, y: 5, dir: 'right', patrol: [{ x: 6, y: 5 }, { x: 8, y: 5 }], dialogueId: 'tsubasa_pre', ambientLines: ['Ninguém supera meu vento!', 'Aquecimento completo!'] },
+      { id: 'fighter_d_tg', character: 'fighter_d', name: 'Baku', x: 16, y: 5, dir: 'left', dialogueId: 'baku_pre', ambientLines: ['Silêncio... foco...', 'A montanha não se move.'] },
+      { id: 'fighter_a_tg', character: 'fighter_a', name: 'Goro', x: 6, y: 8, dir: 'right', dialogueId: 'goro_pre', ambientLines: ['Vou partir esse ringue!', 'Cadê meu almoço?'] },
+      { id: 'fighter_b_tg', character: 'fighter_b', name: 'Renji', x: 16, y: 8, dir: 'left', dialogueId: 'renji_pre', ambientLines: ['Mantenha a guarda alta.', 'Boa sorte, Liam.'] },
+      { id: 'yoru_tg', character: 'yoru', name: 'Yoru', x: 14, y: 11, dir: 'left', dialogueId: 'yoru_tourney', hiddenWhenFlag: 'arc1_done', ambientLines: ['Estou na primeira fila!'] },
+      { id: 'bulma_teen_tg', character: 'bulma_teen', name: 'Bulma', x: 16, y: 12, dir: 'left', hiddenWhenFlag: 'arc1_done', dialogueId: 'bulma_tourney', ambientLines: ['Essa multidão é enorme!', 'Mostra pra eles, Liam!'] },
+      { id: 'goku_child_tg', character: 'goku_child', name: 'Goku', x: 15, y: 13, dir: 'up', hiddenWhenFlag: 'arc1_done', patrol: [{ x: 14, y: 13 }, { x: 16, y: 13 }], dialogueId: 'goku_tourney', ambientLines: ['Ei, vamos lutar depois!', 'Tem carne por aqui?'] },
+      { id: 'abel_tg', character: 'abel', name: 'Estranho', x: 7, y: 11, dir: 'up', dialogueId: 'abel_foreshadow', hiddenWhenFlag: 'arc1_done', ambientLines: ['...'] },
+      { id: 'civ_tg_1', character: 'civilian_a', name: 'Espectador', x: 9, y: 6, dir: 'up', patrol: [{ x: 9, y: 6 }, { x: 13, y: 6 }], ambientLines: ['Ouviu falar do garoto do kimono?', 'Esse ano o nível tá alto!'] },
+      { id: 'civ_tg_2', character: 'civilian_b', name: 'Fã do Torneio', x: 13, y: 15, dir: 'up', ambientLines: ['Tô torcendo demais!', 'Vai começar!'] },
     ],
     chests: [
       { id: 'chest_tg_ribbon', x: 19, y: 4, collectibleId: 'scroll_ring', itemId: 'senzu_bean', itemQty: 1 },
@@ -416,8 +458,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 
   tournament_arena: {
     id: 'tournament_arena',
-    name: 'Grand Tournament Ring',
-    subtitle: 'Finals · Spectated Arena',
+    name: 'Grande Arena do Torneio',
+    subtitle: 'Finais · Estádio Lotado',
     width: 22,
     height: 18,
     music: 'tournament',
@@ -448,21 +490,49 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'ta_to_tg', x: 10, y: 17, w: 2, h: 1, targetMap: 'tournament_grounds', targetX: 11, targetY: 3, direction: 'down', label: 'Tournament Plaza' },
+      { id: 'ta_to_tg', x: 10, y: 17, w: 2, h: 1, targetMap: 'tournament_grounds', targetX: 11, targetY: 3, direction: 'down', label: 'Praça do Torneio' },
     ],
     npcs: [
-      { id: 'announcer_ring', character: 'announcer', name: 'Announcer', x: 10, y: 14, dir: 'up', dialogueId: 'announcer_ring' },
+      { id: 'announcer_ring', character: 'announcer', name: 'Apresentador', x: 10, y: 14, dir: 'up', dialogueId: 'announcer_ring' },
+      { id: 'yoru_ring', character: 'yoru', name: 'Yoru', x: 4, y: 14, dir: 'up', hiddenWhenFlag: 'arc1_done', ambientLines: ['Vai, Liam!'] },
+      { id: 'bulma_ring', character: 'bulma_teen', name: 'Bulma', x: 16, y: 14, dir: 'up', hiddenWhenFlag: 'arc1_done', ambientLines: ['Não perca o ritmo!'] },
+      { id: 'goku_ring', character: 'goku_child', name: 'Goku', x: 17, y: 14, dir: 'up', hiddenWhenFlag: 'arc1_done', ambientLines: ['Manda ver, Liam!'] },
     ],
     chests: [],
     destructibles: [],
     spawns: [
       {
+        id: 'boss_tourney_0',
+        kind: 'tourney_speedster',
+        x: 11,
+        y: 6,
+        respawns: false,
+        isBoss: true,
+        bossTriggerFlag: 'tourney_r1_start',
+        hiddenWhenFlag: 'tourney_r0_done',
+        onDefeatFlag: 'tourney_r0_done',
+        onDefeatCutscene: 'cs_tourney_baku_intro',
+      },
+      {
+        id: 'boss_tourney_1b',
+        kind: 'tourney_monk',
+        x: 11,
+        y: 6,
+        respawns: false,
+        isBoss: true,
+        visibleWhenFlag: 'tourney_baku_start',
+        hiddenWhenFlag: 'tourney_r1b_done',
+        onDefeatFlag: 'tourney_r1b_done',
+        onDefeatCutscene: 'cs_tourney_goro_intro',
+      },
+      {
         id: 'boss_tourney_1',
         kind: 'tournament_f1',
         x: 11,
         y: 6,
+        respawns: false,
         isBoss: true,
-        bossTriggerFlag: 'tourney_r1_start',
+        visibleWhenFlag: 'tourney_goro_start',
         hiddenWhenFlag: 'tourney_r1_done',
         onDefeatFlag: 'tourney_r1_done',
         onDefeatCutscene: 'cs_tourney_r2_intro',
@@ -472,6 +542,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'tournament_f2',
         x: 11,
         y: 6,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'tourney_r2_start',
         hiddenWhenFlag: 'tourney_r2_done',
@@ -483,6 +554,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'abel_tournament',
         x: 11,
         y: 6,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'tourney_final_start',
         hiddenWhenFlag: 'arc1_done',
@@ -497,8 +569,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 
   raditz_plains: {
     id: 'raditz_plains',
-    name: 'Rocky Plains',
-    subtitle: 'Alien Pod Impact Zone',
+    name: 'Planícies Rochosas',
+    subtitle: 'Zona de Impacto da Cápsula',
     width: 28,
     height: 20,
     music: 'boss',
@@ -532,7 +604,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       20
     ),
     portals: [
-      { id: 'rp_to_mt', x: 12, y: 0, w: 2, h: 1, targetMap: 'mountain_trail', targetX: 11, targetY: 15, direction: 'up', label: 'Mountain Trail' },
+      { id: 'rp_to_mt', x: 12, y: 0, w: 2, h: 1, targetMap: 'mountain_trail', targetX: 11, targetY: 15, direction: 'up', label: 'Trilha da Montanha' },
     ],
     npcs: [
       { id: 'goku_rp', character: 'goku', name: 'Goku', x: 11, y: 11, dir: 'up', visibleWhenFlag: 'timeskip_seen', hiddenWhenFlag: 'arc2_raditz_done', dialogueId: 'goku_rp' },
@@ -551,24 +623,25 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'raditz_boss',
         x: 13,
         y: 6,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'raditz_fight_start',
         hiddenWhenFlag: 'arc2_raditz_done',
         onDefeatFlag: 'arc2_raditz_done',
         onDefeatCutscene: 'cs_arc2_goku_sacrifice',
       },
-      { id: 'raider_rp_1', kind: 'bandit_brawler', x: 6, y: 9, respawns: true, hiddenWhenFlag: 'arc2_raditz_done' },
-      { id: 'raider_rp_2', kind: 'bandit_blaster', x: 21, y: 9, respawns: true, hiddenWhenFlag: 'arc2_raditz_done' },
+      { id: 'raider_rp_1', kind: 'bandit_brawler', x: 6, y: 9, respawns: true, respawnCooldownSec: 55, hiddenWhenFlag: 'arc2_raditz_done' },
+      { id: 'raider_rp_2', kind: 'bandit_blaster', x: 21, y: 9, respawns: true, respawnCooldownSec: 55, hiddenWhenFlag: 'arc2_raditz_done' },
     ],
     storyTriggers: [
-      { id: 'trig_raditz_intro', x: 9, y: 9, w: 8, h: 5, requiredFlag: 'timeskip_seen', unlessFlag: 'raditz_fight_start', cutsceneId: 'cs_arc2_raditz_intro' },
+      { id: 'trig_raditz_intro', x: 9, y: 9, w: 8, h: 5, requiredFlag: 'timeskip_seen', unlessFlag: 'raditz_fight_start', cutsceneId: 'cs_arc2_raditz_intro', setFlag: 'arrived_raditz_plains' },
     ],
   },
 
   lookout_training: {
     id: 'lookout_training',
-    name: 'Training Plateau',
-    subtitle: 'High Wind Sparring Grounds',
+    name: 'Planalto de Treinamento',
+    subtitle: 'Arena dos Ventos Altos',
     width: 24,
     height: 18,
     music: 'village',
@@ -600,11 +673,11 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       18
     ),
     portals: [
-      { id: 'lt_to_wc', x: 11, y: 17, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 2, direction: 'down', label: 'West City Outskirts' },
+      { id: 'lt_to_wc', x: 11, y: 17, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 2, direction: 'down', label: 'Arredores da Cidade do Oeste' },
     ],
     npcs: [
       { id: 'gohan_lt', character: 'gohan', name: 'Gohan', x: 11, y: 9, dir: 'up', hiddenWhenFlag: 'gohan_spar_start', dialogueId: 'gohan_training' },
-      { id: 'shrine_lt', character: 'elder', name: 'Wayshrine', x: 20, y: 5, dir: 'down', isTravelShrine: true, label: 'Fast Travel' },
+      { id: 'shrine_lt', character: 'elder', name: 'Santuário', x: 20, y: 5, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
       { id: 'chest_lt_1', x: 3, y: 3, itemId: 'capsule_pack', itemQty: 1, zeni: 180 },
@@ -619,14 +692,15 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'gohan_spar',
         x: 11,
         y: 6,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'gohan_spar_start',
         hiddenWhenFlag: 'arc2_done',
         onDefeatFlag: 'arc2_done',
         onDefeatCutscene: 'cs_arc2_complete',
       },
-      { id: 'dojo_1', kind: 'dojo_challenger_1', x: 5, y: 7, visibleWhenFlag: 'arc2_done', hiddenWhenFlag: 'dojo_1_done', onDefeatFlag: 'dojo_1_done' },
-      { id: 'dojo_2', kind: 'dojo_challenger_2', x: 17, y: 7, visibleWhenFlag: 'dojo_1_done', hiddenWhenFlag: 'quest_dojo_done', onDefeatFlag: 'quest_dojo_done' },
+      { id: 'dojo_1', kind: 'dojo_challenger_1', x: 5, y: 7, respawns: false, visibleWhenFlag: 'arc2_done', hiddenWhenFlag: 'dojo_1_done', onDefeatFlag: 'dojo_1_done' },
+      { id: 'dojo_2', kind: 'dojo_challenger_2', x: 17, y: 7, respawns: false, visibleWhenFlag: 'dojo_1_done', hiddenWhenFlag: 'quest_dojo_done', onDefeatFlag: 'quest_dojo_done' },
     ],
     storyTriggers: [
       { id: 'trig_lookout_arrive', x: 9, y: 12, w: 6, h: 3, requiredFlag: 'arc2_bulma_met', unlessFlag: 'arrived_lookout', cutsceneId: 'cs_arc2_gohan_intro' },
@@ -635,8 +709,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 
   wasteland_battlefield: {
     id: 'wasteland_battlefield',
-    name: 'Desolate Canyon',
-    subtitle: 'Site of the Saiyan Invasion',
+    name: 'Cânion Desolado',
+    subtitle: 'Palco da Invasão Saiyajin',
     width: 30,
     height: 22,
     music: 'boss',
@@ -672,7 +746,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       22
     ),
     portals: [
-      { id: 'wb_to_wc', x: 13, y: 0, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 17, direction: 'up', label: 'West City Outskirts' },
+      { id: 'wb_to_wc', x: 13, y: 0, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 17, direction: 'up', label: 'Arredores da Cidade do Oeste' },
     ],
     npcs: [
       { id: 'kuririn_wb', character: 'kuririn', name: 'Kuririn', x: 10, y: 12, dir: 'up', dialogueId: 'kuririn_wb' },
@@ -695,6 +769,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'nappa_boss',
         x: 14,
         y: 8,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'nappa_fight_start',
         hiddenWhenFlag: 'arc3_done',
@@ -706,6 +781,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'abel_return_boss',
         x: 14,
         y: 8,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'abel_return_start',
         hiddenWhenFlag: 'arc4_done',
@@ -717,6 +793,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
         kind: 'great_ape_vegeta_boss',
         x: 15,
         y: 9,
+        respawns: false,
         isBoss: true,
         visibleWhenFlag: 'great_ape_start',
         hiddenWhenFlag: 'arc5_done',
@@ -731,13 +808,13 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
 };
 
 export const FAST_TRAVEL_NODES = [
-  { mapId: 'yoru_home', x: 19, y: 6, name: "Yoru's Homestead", region: 'Mount Paozu East' },
-  { mapId: 'bamboo_forest', x: 11, y: 2, name: 'Bamboo Forest', region: 'Herbal Grove' },
-  { mapId: 'crater_ridge', x: 20, y: 9, name: 'Crater Ridge', region: 'Pod Site' },
-  { mapId: 'mountain_trail', x: 8, y: 4, name: 'Mountain Trail', region: 'Crossroads' },
-  { mapId: 'west_city_outskirts', x: 23, y: 4, name: 'West City Outskirts', region: 'Capsule Corp' },
-  { mapId: 'tournament_grounds', x: 11, y: 12, name: 'Tournament Plaza', region: 'Papaya Island' },
-  { mapId: 'raditz_plains', x: 13, y: 3, name: 'Rocky Plains', region: 'Impact Zone' },
-  { mapId: 'lookout_training', x: 19, y: 6, name: 'Training Plateau', region: 'High Wind' },
-  { mapId: 'wasteland_battlefield', x: 14, y: 3, name: 'Desolate Canyon', region: 'Battlefield' },
+  { mapId: 'yoru_home', x: 19, y: 6, name: 'Casa de Yoru', region: 'Leste do Monte Paozu' },
+  { mapId: 'bamboo_forest', x: 11, y: 2, name: 'Floresta de Bambu', region: 'Bosque de Ervas' },
+  { mapId: 'crater_ridge', x: 20, y: 9, name: 'Serra da Cratera', region: 'Local da Cápsula' },
+  { mapId: 'mountain_trail', x: 8, y: 4, name: 'Trilha da Montanha', region: 'Encruzilhada' },
+  { mapId: 'west_city_outskirts', x: 23, y: 4, name: 'Cidade do Oeste', region: 'Corporação Cápsula' },
+  { mapId: 'tournament_grounds', x: 11, y: 12, name: 'Praça do Torneio', region: 'Ilha Papaya' },
+  { mapId: 'raditz_plains', x: 13, y: 3, name: 'Planícies Rochosas', region: 'Zona de Impacto' },
+  { mapId: 'lookout_training', x: 19, y: 6, name: 'Planalto de Treinamento', region: 'Ventos Altos' },
+  { mapId: 'wasteland_battlefield', x: 14, y: 3, name: 'Cânion Desolado', region: 'Campo de Batalha' },
 ];

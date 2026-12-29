@@ -6,11 +6,13 @@ import {
   computeEffectiveStats,
   computeSaveChecksum,
   consumeKi,
+  getArcLabel,
   getBossPhase,
   getDifficultyMultiplier,
   grantXp,
   isNarrativePowerMatch,
   isSolidTile,
+  LEGACY_SAVE_VERSION,
   pickEnemyPolicy,
   resolveCircleRectCollision,
   SAVE_VERSION,
@@ -51,8 +53,8 @@ test('calculateDamage applies combo, crit, counter, and block properly', () => {
   const crit = calculateDamage({ attackerPower: 40, defenderDefense: 10, multiplier: 1, isCrit: true });
 
   assert.ok(combo3 > base, '3rd combo hit should deal more damage than 1st');
-  assert.ok(blocked < base, 'blocking should reduce damage');
-  assert.ok(counter > base, 'counterattack should boost damage');
+  assert.ok(blocked < base * 0.3, 'blocking should sharply reduce damage');
+  assert.ok(counter > base * 1.5, 'counterattack should strongly boost damage');
   assert.ok(crit > base, 'crit should boost damage');
   assert.ok(calculateDamage({ attackerPower: 1, defenderDefense: 100, multiplier: 1 }) >= 1);
 });
@@ -114,9 +116,9 @@ test('circle-rect collision pushes actor outside solid tile', () => {
   assert.equal(miss.collided, false);
 });
 
-test('save validation detects corruption and preserves valid saves', () => {
-  const partial: Omit<SaveData, 'checksum'> = {
-    version: SAVE_VERSION,
+test('save validation migrates v1 saves to v2 and detects tampering', () => {
+  const legacyPartial: Omit<SaveData, 'checksum'> = {
+    version: LEGACY_SAVE_VERSION,
     slotId: 'slot1',
     savedAt: '2026-12-29T00:00:00.000Z',
     playTimeSec: 120,
@@ -127,13 +129,13 @@ test('save validation detects corruption and preserves valid saves', () => {
     y: 10,
     dir: 'down',
     checkpoint: { mapId: 'yoru_home', x: 10, y: 10, dir: 'down' },
-    stats: makeBaseStats(),
+    stats: { ...makeBaseStats(), hp: 205, maxHp: 160 },
     inventory: { senzu_bean: 2 },
     equipment: { uniform: 'rebirth_gi', wrist: null, charm: null },
     unlockedSkills: ['ki_blast', 'dragon_pulse'],
     equippedSpecial: 'dragon_pulse',
     flags: { prologue_done: true },
-    counters: {},
+    counters: { herbs_found: 2 },
     openedChests: ['chest_1'],
     collectibles: [],
     discoveredMaps: ['yoru_home'],
@@ -148,23 +150,39 @@ test('save validation detects corruption and preserves valid saves', () => {
       difficulty: 'balanced',
     },
   };
-  const valid: SaveData = { ...partial, checksum: computeSaveChecksum(partial) };
-  assert.ok(validateSaveData(valid) !== null);
-  const tampered: SaveData = { ...valid, stats: { ...valid.stats, zeni: 9999999 } };
+  const validV1: SaveData = { ...legacyPartial, checksum: computeSaveChecksum(legacyPartial) };
+  const migrated = validateSaveData(validV1);
+  assert.ok(migrated !== null);
+  assert.equal(migrated.version, SAVE_VERSION);
+  assert.equal(migrated.stats.hp, 205, 'equipment HP headroom should be preserved');
+  assert.deepEqual(migrated.spawnRegistry, {});
+  assert.deepEqual(migrated.brokenDestructibles, []);
+  assert.deepEqual(migrated.rewardedQuests, []);
+  assert.equal(migrated.trackedQuestId, null);
+  assert.equal(migrated.flags.prologue_done, true);
+  assert.equal(migrated.counters.herbs_found, 2);
+
+  const tampered: SaveData = { ...validV1, stats: { ...validV1.stats, zeni: 9999999 } };
   assert.equal(validateSaveData(tampered), null);
 });
 
-test('narrative power levels, boss phases, difficulty, tile solidity, and AI policies', () => {
+test('narrative power levels, boss phases, difficulty, tile solidity, PT-BR labels, and AI policies', () => {
   assert.equal(isNarrativePowerMatch('timeskip'), 12800);
   assert.equal(isNarrativePowerMatch('arc4_brothers'), 45300);
   assert.equal(getBossPhase(90, 100, 3), 1);
   assert.equal(getBossPhase(50, 100, 3), 2);
   assert.equal(getBossPhase(20, 100, 3), 3);
-  assert.ok(getDifficultyMultiplier('story', 'enemy') < getDifficultyMultiplier('saiyan', 'enemy'));
+  assert.ok(getDifficultyMultiplier('story', 'enemy') < getDifficultyMultiplier('balanced', 'enemy'));
+  assert.ok(getDifficultyMultiplier('balanced', 'enemy') < getDifficultyMultiplier('saiyan', 'enemy'));
+  assert.ok(getDifficultyMultiplier('story', 'player') > getDifficultyMultiplier('balanced', 'player'));
   assert.equal(isSolidTile('cliff'), true);
   assert.equal(isSolidTile('grass'), false);
   assert.equal(clampDt(5), 0.05);
   assert.equal(pickEnemyPolicy('bandit_blaster', 20, 120, 1), 'retreat');
   assert.equal(pickEnemyPolicy('crater_charger', 90, 80, 1), 'charge');
   assert.equal(pickEnemyPolicy('training_dummy', 10, 40, 1), 'idle');
+  assert.equal(pickEnemyPolicy('forest_wolf', 80, 50, 0.5), 'strafe');
+  assert.equal(pickEnemyPolicy('abel_return_boss', 110, 100, 0.6), 'charge');
+  assert.equal(getArcLabel('prologue'), 'Prólogo · A Criança que Caiu na Terra');
+  assert.equal(getArcLabel('final_rebirth'), 'Arco Final · Renascimento');
 });

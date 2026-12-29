@@ -19,8 +19,24 @@ import {
   tickKiRegen,
   TILE_SIZE,
 } from './rules';
-import { createInitialSave, DEFAULT_SETTINGS, loadSettings, persistSettings, saveToSlot } from './save';
-import { drawCharacterSprite, drawEnemySprite, drawTile } from './sprites';
+import {
+  createInitialSave,
+  DEFAULT_SETTINGS,
+  loadSettings,
+  persistSettings,
+  saveToSlot,
+} from './save';
+import {
+  findNextPortalToMap,
+  makeSpawnKey,
+  markSpawnAlive,
+  markSpawnDefeated,
+  MAX_ACTIVE_ENEMIES_PER_MAP,
+  releaseStaleAliveSpawns,
+  shouldSpawnEnemy,
+  tickRespawnTimers,
+} from './spawns';
+import { drawCharacterSprite, drawEmoteBubble, drawEnemySprite, drawTile } from './sprites';
 import type {
   CharacterId,
   CutsceneAction,
@@ -141,11 +157,57 @@ interface NpcRuntime {
   visible: boolean;
   temp?: boolean;
   anim?: string;
+  animTimer?: number;
+  emote?: string;
+  emoteTimer?: number;
+  ambientLines?: string[];
+  ambientTimer?: number;
+  ambientActiveText?: string;
+  ambientActiveTimer?: number;
+  baseDir?: Direction;
+}
+
+interface CutsceneMove {
+  actor: string;
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  elapsed: number;
+  dur: number;
+  dir?: Direction;
+  blocking: boolean;
+}
+
+interface CutsceneFx {
+  kind: 'beam' | 'pod_land' | 'impact';
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+type EnemyAttackKind = 'melee' | 'ranged' | 'charge' | 'slam' | 'barrage' | 'beam' | 'guard';
+
+interface ShockwaveRing {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  life: number;
+  maxLife: number;
+  damage: number;
+  color: string;
+  hitPlayer: boolean;
 }
 
 interface EnemyRuntime {
   id: string;
   spawnId: string;
+  spawnKey: string;
   kind: EnemyKind;
   arch: EnemyArchetype;
   x: number;
@@ -157,7 +219,7 @@ interface EnemyRuntime {
   maxHp: number;
   ghostHp: number;
   walkPhase: number;
-  state: 'idle' | 'windup' | 'recover' | 'charge' | 'ko';
+  state: 'idle' | 'windup' | 'recover' | 'charge' | 'guard' | 'ko';
   stateTimer: number;
   cooldown: number;
   hurtFlash: number;
@@ -170,6 +232,10 @@ interface EnemyRuntime {
   onDefeatFlag?: string;
   onDefeatCutscene?: string;
   strafeSign: number;
+  pendingAttack: EnemyAttackKind | null;
+  slamRadius: number;
+  attackPatternIdx: number;
+  spawnDef: MapEnemySpawn;
 }
 
 interface AmbientFlake {
@@ -182,6 +248,9 @@ interface AmbientFlake {
 }
 
 const MAX_PARTICLES = 240;
+const MAX_PROJECTILES = 80;
+const MAX_FLOATS = 48;
+const MAX_AFTERIMAGES = 32;
 
 export class GameEngine {
   private canvas: HTMLCanvasElement;
@@ -231,11 +300,17 @@ export class GameEngine {
   private pScaleY = 1;
   private pComboCounter = 0;
   private pComboDisplayTimer = 0;
+  private pAnim: string | null = null;
+  private pAnimTimer = 0;
+  private pEmote: string | null = null;
+  private pEmoteTimer = 0;
 
   // Camera & Juice
   private camX = 0;
   private camY = 0;
   private camOverride: { x: number; y: number } | null = null;
+  private camZoomOverride: number | null = null;
+  private camZoomCurrent = 2.0;
   private trauma = 0;
   private hitstop = 0;
   private flashAlpha = 0;
@@ -248,6 +323,7 @@ export class GameEngine {
   private destructibles: DestructibleState[] = [];
   private projectiles: Projectile[] = [];
   private beams: ActiveBeam[] = [];
+  private shockwaves: ShockwaveRing[] = [];
   private pickups: Pickup[] = [];
   private floats: FloatingText[] = [];
   private afterimages: Afterimage[] = [];
@@ -255,13 +331,18 @@ export class GameEngine {
   private particleIdx = 0;
   private ambient: AmbientFlake[] = [];
   private attackTokensMax = 3;
+  private respawnCheckTimer = 0;
+  private pendingCutsceneId: string | null = null;
+  private pendingCutsceneTimer = 0;
+  private chargeAnimTimer = 0;
 
   // Narrative / UI overlays
   private activeCutscene: CutsceneDef | null = null;
   private csIndex = 0;
   private csActionTimer = 0;
   private csWaitingForDialogue = false;
-  private csMoveTarget: { actor: string; sx: number; sy: number; tx: number; ty: number; elapsed: number; dur: number; dir?: Direction } | null = null;
+  private csMoves: CutsceneMove[] = [];
+  private csEffects: CutsceneFx[] = [];
 
   private dialogueQueue: DialogueLine[] = [];
   private dialogueIdx = 0;
@@ -463,6 +544,9 @@ export class GameEngine {
     this.save = createInitialSave(this.settings);
     this.activeCutscene = null;
     this.dialogueQueue = [];
+    this.pendingCutsceneId = null;
+    this.pendingCutsceneTimer = 0;
+    this.chargeAnimTimer = 0;
     this.pTransformed = false;
     this.pKneeling = false;
     this.shopOpen = false;
@@ -475,8 +559,7 @@ export class GameEngine {
     this.screen = 'playing';
     this.syncBodyState();
     this.saveGame('autosave', false);
-    this.showBanner('PROLOGUE', 'The Child Who Fell to Earth', 2.4);
-    // Start opening cutscene immediately so story starts alive
+    this.showBanner('PRÓLOGO', 'A Criança que Caiu na Terra', 2.4);
     this.startCutscene('cs_prologue_opening');
     this.emitHud();
   }
@@ -485,11 +568,34 @@ export class GameEngine {
     gameAudio.unlock();
     this.keysHeld.clear();
     this.save = JSON.parse(JSON.stringify(save)) as SaveData;
+    this.save.spawnRegistry = this.save.spawnRegistry ?? {};
+    this.save.brokenDestructibles = this.save.brokenDestructibles ?? [];
+    this.save.rewardedQuests = this.save.rewardedQuests ?? [];
+    this.save.trackedQuestId = this.save.trackedQuestId ?? null;
+    // Backward compatibility: veteran saves already past tournament arrival skip new childhood gate cleanly
+    if (this.save.flags.arrived_tournament) {
+      this.save.flags.yoru_spar_done = true;
+      this.save.flags.bulma_child_met = true;
+      this.save.flags.goku_child_met = true;
+      this.save.flags.goku_child_done = true;
+      this.save.flags.childhood_done = true;
+    }
     this.settings = { ...this.settings, ...this.save.settings };
     this.activeCutscene = null;
+    this.csMoves = [];
+    this.csEffects = [];
+    this.camOverride = null;
+    this.camZoomOverride = null;
     this.dialogueQueue = [];
+    this.pendingCutsceneId = null;
+    this.pendingCutsceneTimer = 0;
+    this.chargeAnimTimer = 0;
     this.pTransformed = false;
     this.pKneeling = false;
+    this.pAnim = null;
+    this.pAnimTimer = 0;
+    this.pEmote = null;
+    this.pEmoteTimer = 0;
     this.shopOpen = false;
     this.travelOpen = false;
     this.loadMap(this.save.mapId, this.save.x, this.save.y, this.save.dir, false);
@@ -511,12 +617,16 @@ export class GameEngine {
     this.pGhostHp = eff.maxHp;
     this.projectiles = [];
     this.beams = [];
+    this.shockwaves = [];
     this.dialogueQueue = [];
     this.activeCutscene = null;
+    this.pendingCutsceneId = null;
+    this.pendingCutsceneTimer = 0;
+    this.chargeAnimTimer = 0;
     this.loadMap(cp.mapId, cp.x, cp.y, cp.dir, false);
     this.screen = 'playing';
     this.syncBodyState();
-    this.showToast('Restored at last checkpoint.');
+    this.showToast('Restaurado no último ponto de salvamento.');
     this.emitHud();
   }
 
@@ -528,7 +638,7 @@ export class GameEngine {
     this.save.stats.ki = this.getEffectiveStats().maxKi;
     this.loadMap('yoru_home', 11, 10, 'down', true);
     this.syncBodyState();
-    this.showToast('Free-roam unlocked! Explore all secrets.');
+    this.showToast('Exploração livre liberada! Descubra todos os segredos.');
     this.emitHud();
   }
 
@@ -547,6 +657,13 @@ export class GameEngine {
     this.travelOpen = false;
     this.dialogueQueue = [];
     this.activeCutscene = null;
+    this.pendingCutsceneId = null;
+    this.pendingCutsceneTimer = 0;
+    this.chargeAnimTimer = 0;
+    this.enemies = [];
+    this.projectiles = [];
+    this.beams = [];
+    this.shockwaves = [];
     gameAudio.pauseMusic(false);
     gameAudio.playMusic('title');
     this.syncBodyState();
@@ -565,7 +682,15 @@ export class GameEngine {
       if (showToast) {
         gameAudio.sfx('save');
         this.saveFlashTimer = 1.4;
-        this.showToast(`Game saved to ${slotId === 'autosave' ? 'Autosave' : slotId.toUpperCase()}.`);
+        const label =
+          slotId === 'autosave'
+            ? 'Salvamento Automático'
+            : slotId === 'slot1'
+              ? 'Espaço 1'
+              : slotId === 'slot2'
+                ? 'Espaço 2'
+                : 'Espaço 3';
+        this.showToast(`Jogo salvo em ${label}.`);
       }
       this.emitHud();
     }
@@ -623,7 +748,7 @@ export class GameEngine {
       used = true;
     }
     if (!used) {
-      this.showToast('HP and Ki are already full.');
+      this.showToast('Vida e Ki já estão no máximo.');
       return;
     }
     this.save.inventory[itemId] = qty - 1;
@@ -649,6 +774,12 @@ export class GameEngine {
     this.emitHud();
   }
 
+  public trackQuest(questId: string | null) {
+    this.save.trackedQuestId = questId;
+    gameAudio.sfx('menu');
+    this.emitHud();
+  }
+
   public getShopStock() {
     return this.shopStock;
   }
@@ -657,13 +788,13 @@ export class GameEngine {
     const item = ITEMS[itemId];
     if (!item) return;
     if (this.save.stats.zeni < item.price) {
-      this.showToast('Not enough Zeni.');
+      this.showToast('Zeni insuficiente.');
       return;
     }
     this.save.stats.zeni -= item.price;
     this.save.inventory[itemId] = (this.save.inventory[itemId] ?? 0) + 1;
     gameAudio.sfx('pickup');
-    this.showToast(`Purchased ${item.name}.`);
+    this.showToast(`Comprou ${item.name}.`);
     this.emitHud();
   }
 
@@ -681,7 +812,7 @@ export class GameEngine {
     const node = FAST_TRAVEL_NODES.find((n) => n.mapId === mapId);
     if (!node) return;
     if (!this.save.discoveredMaps.includes(mapId)) {
-      this.showToast('Discover this location first.');
+      this.showToast('Descubra este local primeiro.');
       return;
     }
     this.travelOpen = false;
@@ -696,25 +827,21 @@ export class GameEngine {
       this.save.flags[choice.setFlag] = true;
       if (choice.setFlag === 'quest_herbs_started') {
         this.save.flags.prologue_done = true;
-        this.showToast('Side Quest started: Silver Bamboo Herbs');
+        this.save.trackedQuestId = 's_herbs';
+        this.showToast('Missão Secundária: Ervas de Bambu Prateado');
       }
       if (choice.setFlag === 'tournament_registered') {
-        this.showToast('Registered for the Tournament!');
+        this.showToast('Inscrição confirmada no Torneio!');
       }
       if (choice.setFlag === 'quest_radar_started') {
-        this.showToast('Side Quest started: Bulma’s Scouter Coil');
-      }
-      if (choice.setFlag === 'quest_herbs_done') {
-        this.rewardQuest(160, 140);
-      }
-      if (choice.setFlag === 'quest_radar_done') {
-        this.rewardQuest(280, 260);
+        this.save.trackedQuestId = 's_radar';
+        this.showToast('Missão Secundária: Bobina do Rastreador de Bulma');
       }
     }
     if (choice.giveItem) {
       this.save.inventory[choice.giveItem] = (this.save.inventory[choice.giveItem] ?? 0) + 1;
       const item = ITEMS[choice.giveItem];
-      if (item) this.showToast(`Received ${item.name}!`);
+      if (item) this.showToast(`Recebeu ${item.name}!`);
     }
     if (choice.affection) {
       this.save.stats.bulmaBond += choice.affection;
@@ -729,17 +856,28 @@ export class GameEngine {
       this.save.stats.ki = eff.maxKi;
       this.pGhostHp = eff.maxHp;
       gameAudio.sfx('pickup');
-      this.showToast('HP & Ki fully restored!');
+      this.showToast('Vida e Ki totalmente restaurados!');
     } else if (choice.action === 'shop') {
       this.shopStock = this.mapId === 'west_city_outskirts' ? SHOP_STOCK_TOWN : SHOP_STOCK_CAMP;
       this.shopOpen = true;
     } else if (choice.action === 'start_spar') {
-      this.save.flags.gohan_spar_start = true;
-      this.refreshMapEntities();
+      if (choice.setFlag) this.save.flags[choice.setFlag] = true;
+      else this.save.flags.gohan_spar_start = true;
     } else if (choice.startCutscene) {
       this.startCutscene(choice.startCutscene);
     }
 
+    if (
+      this.save.flags.met_tsubasa &&
+      this.save.flags.met_baku &&
+      this.save.flags.met_goro &&
+      this.save.flags.met_renji &&
+      !this.save.flags.tourney_rivals_done
+    ) {
+      this.save.flags.tourney_rivals_done = true;
+    }
+
+    this.syncQuestCompletions();
     this.refreshMapEntities();
     this.saveGame('autosave', false);
     this.emitHud();
@@ -798,6 +936,29 @@ export class GameEngine {
   private loadMap(mapId: string, tx: number, ty: number, dir: Direction, setCheckpoint: boolean) {
     const def = WORLD_MAPS[mapId];
     if (!def) return;
+
+    // Release alive markers from previous map before clearing runtime enemies
+    const prevMapId = this.mapId;
+    this.save.spawnRegistry = releaseStaleAliveSpawns(
+      this.save.spawnRegistry ?? {},
+      prevMapId,
+      new Set()
+    );
+
+    // Strictly isolate runtime entities on every map transition
+    this.enemies = [];
+    this.npcs = [];
+    this.projectiles = [];
+    this.beams = [];
+    this.shockwaves = [];
+    this.pickups = [];
+    this.floats = [];
+    this.afterimages = [];
+    this.pendingCutsceneId = null;
+    this.pendingCutsceneTimer = 0;
+    this.chargeAnimTimer = 0;
+    this.pAttackHitSet.clear();
+
     this.mapId = mapId;
     this.map = def;
     this.px = tx * TILE_SIZE + 16;
@@ -805,31 +966,35 @@ export class GameEngine {
     this.pdir = dir;
     this.pvx = 0;
     this.pvy = 0;
-    this.projectiles = [];
-    this.beams = [];
-    this.pickups = [];
-    this.floats = [];
-    this.afterimages = [];
     this.transitionAlpha = 0.85;
 
     if (!this.save.discoveredMaps.includes(mapId)) {
       this.save.discoveredMaps.push(mapId);
     }
+    if (mapId === 'raditz_plains' && this.save.flags.arc1_done) {
+      this.save.flags.arrived_raditz_plains = true;
+    }
     if (setCheckpoint) {
       this.save.checkpoint = { mapId, x: tx, y: ty, dir };
     }
 
-    this.destructibles = def.destructibles.map((d) => ({
-      id: d.id,
-      x: d.x * TILE_SIZE + 16,
-      y: d.y * TILE_SIZE + 16,
-      kind: d.kind,
-      hp: d.kind === 'boulder' ? 35 : 15,
-      dropType: d.dropType,
-      broken: false,
-      flash: 0,
-    }));
+    const brokenSet = new Set(this.save.brokenDestructibles ?? []);
+    this.destructibles = def.destructibles.map((d) => {
+      const key = `${mapId}:${d.id}`;
+      const isUniqueQuestDrop = d.dropType === 'herb' || d.dropType === 'part';
+      return {
+        id: d.id,
+        x: d.x * TILE_SIZE + 16,
+        y: d.y * TILE_SIZE + 16,
+        kind: d.kind,
+        hp: d.kind === 'boulder' ? 35 : 15,
+        dropType: d.dropType,
+        broken: isUniqueQuestDrop && brokenSet.has(key),
+        flash: 0,
+      };
+    });
 
+    this.syncQuestCompletions();
     this.refreshMapEntities();
     this.initAmbient(def.ambient);
     this.snapCamera();
@@ -839,6 +1004,8 @@ export class GameEngine {
 
   private refreshMapEntities() {
     const flags = this.save.flags;
+    const nowSec = this.save.playTimeSec;
+    this.save.spawnRegistry = tickRespawnTimers(this.save.spawnRegistry ?? {}, nowSec);
 
     // Preserve temp cutscene actors
     const tempNpcs = this.npcs.filter((n) => n.temp);
@@ -846,6 +1013,8 @@ export class GameEngine {
       .filter((n) => {
         if (n.visibleWhenFlag && !flags[n.visibleWhenFlag]) return false;
         if (n.hiddenWhenFlag && flags[n.hiddenWhenFlag]) return false;
+        // Hide standing Yoru NPC while sparring boss Yoru is active in the courtyard
+        if (n.id === 'yoru_home_npc' && flags.yoru_spar_start && !flags.yoru_spar_done) return false;
         return true;
       })
       .map((n) => ({
@@ -855,6 +1024,7 @@ export class GameEngine {
         x: n.x * TILE_SIZE + 16,
         y: n.y * TILE_SIZE + 16,
         dir: n.dir,
+        baseDir: n.dir,
         walkPhase: 0,
         dialogueId: n.dialogueId,
         shop: n.shop,
@@ -864,26 +1034,60 @@ export class GameEngine {
         patrolIdx: 0,
         waitTimer: 0.6,
         visible: true,
+        ambientLines: n.ambientLines,
+        ambientTimer: 3.5 + Math.random() * 5.5,
       }));
     this.npcs = mappedNpcs.concat(tempNpcs);
 
-    // Keep already-alive enemies if matching spawnId
-    const existingIds = new Set(this.enemies.filter((e) => e.state !== 'ko').map((e) => e.spawnId));
+    // Track ALL active enemies on this map (including KO animation still fading)
+    // so a dying enemy can NEVER immediately spawn a duplicate!
+    const activeSpawnKeys = new Set(this.enemies.map((e) => e.spawnKey));
+    this.save.spawnRegistry = releaseStaleAliveSpawns(
+      this.save.spawnRegistry,
+      this.mapId,
+      activeSpawnKeys
+    );
+
+    // Remove any active enemy whose visibility flags explicitly hid it
+    // (keep KO enemies fading out cleanly)
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      if (e.state === 'ko') continue;
+      if (e.spawnDef.hiddenWhenFlag && flags[e.spawnDef.hiddenWhenFlag]) {
+        this.enemies.splice(i, 1);
+        activeSpawnKeys.delete(e.spawnKey);
+      }
+    }
+
     for (const sp of this.map.spawns) {
-      if (existingIds.has(sp.id)) continue;
-      if (sp.visibleWhenFlag && !flags[sp.visibleWhenFlag]) continue;
-      if (sp.hiddenWhenFlag && flags[sp.hiddenWhenFlag]) continue;
-      if (sp.bossTriggerFlag && !flags[sp.bossTriggerFlag]) continue;
+      if (this.enemies.length >= MAX_ACTIVE_ENEMIES_PER_MAP) break;
+      const key = makeSpawnKey(this.mapId, sp.id);
+      if (!shouldSpawnEnemy(sp, this.mapId, this.save.spawnRegistry, flags, activeSpawnKeys, nowSec)) {
+        continue;
+      }
       this.spawnEnemy(sp);
+      activeSpawnKeys.add(key);
     }
   }
 
   private spawnEnemy(sp: MapEnemySpawn) {
     const arch = ENEMY_ARCHETYPES[sp.kind];
     if (!arch) return;
+    const key = makeSpawnKey(this.mapId, sp.id);
+    if (this.enemies.some((e) => e.spawnKey === key)) return;
+    if (this.enemies.length >= MAX_ACTIVE_ENEMIES_PER_MAP) return;
+
+    this.save.spawnRegistry = markSpawnAlive(
+      this.save.spawnRegistry ?? {},
+      this.mapId,
+      sp.id,
+      this.save.playTimeSec
+    );
+
     this.enemies.push({
-      id: `${sp.id}_${Math.random().toString(36).slice(2, 6)}`,
+      id: key,
       spawnId: sp.id,
+      spawnKey: key,
       kind: sp.kind,
       arch,
       x: sp.x * TILE_SIZE + 16,
@@ -897,7 +1101,7 @@ export class GameEngine {
       walkPhase: 0,
       state: 'idle',
       stateTimer: 0,
-      cooldown: 0.75 + Math.random() * 0.4,
+      cooldown: 0.65 + Math.random() * 0.35,
       hurtFlash: 0,
       invuln: 0,
       phase: 1,
@@ -908,6 +1112,10 @@ export class GameEngine {
       onDefeatFlag: sp.onDefeatFlag,
       onDefeatCutscene: sp.onDefeatCutscene,
       strafeSign: Math.random() > 0.5 ? 1 : -1,
+      pendingAttack: null,
+      slamRadius: 0,
+      attackPatternIdx: 0,
+      spawnDef: sp,
     });
   }
 
@@ -936,6 +1144,7 @@ export class GameEngine {
   }
 
   private spawnFloat(x: number, y: number, text: string, color: string, big = false) {
+    if (this.floats.length >= MAX_FLOATS) this.floats.shift();
     this.floats.push({ x, y, vy: big ? -48 : -34, text, color, life: big ? 0.95 : 0.72, maxLife: big ? 0.95 : 0.72, big });
   }
 
@@ -966,16 +1175,41 @@ export class GameEngine {
     this.flashAlpha = Math.max(this.flashAlpha, alpha);
   }
 
-  private rewardQuest(xp: number, zeni: number) {
-    const res = grantXp(this.save.stats, xp);
-    this.save.stats = { ...res.stats, zeni: res.stats.zeni + zeni };
-    if (res.levelsGained > 0) {
-      gameAudio.sfx('levelup');
-      this.showToast(`Level Up! Lv.${res.stats.level}`);
-      this.spawnFloat(this.px, this.py - 40, `LEVEL UP!`, '#fbbf24', true);
-    } else {
-      gameAudio.sfx('pickup');
-      this.showToast(`Quest Complete! +${xp} XP · +${zeni} Zeni`);
+  private syncQuestCompletions() {
+    const flags = this.save.flags;
+    const rewarded = new Set(this.save.rewardedQuests ?? []);
+    let changed = false;
+
+    for (const q of QUESTS) {
+      if (rewarded.has(q.id)) continue;
+      if (!flags[q.completedWhenFlag]) continue;
+
+      rewarded.add(q.id);
+      changed = true;
+
+      // Clear tracked quest if it was just completed
+      if (this.save.trackedQuestId === q.id) {
+        this.save.trackedQuestId = null;
+      }
+
+      const res = grantXp(this.save.stats, q.rewardXp);
+      this.save.stats = { ...res.stats, zeni: res.stats.zeni + q.rewardZeni };
+      if (q.rewardItem && !this.save.inventory[q.rewardItem]) {
+        this.save.inventory[q.rewardItem] = 1;
+      }
+
+      if (res.levelsGained > 0) {
+        gameAudio.sfx('levelup');
+        this.spawnFloat(this.px, this.py - 44, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
+        this.showToast(`Missão concluída: ${q.title}! +${q.rewardXp} XP · Nv.${res.stats.level}`);
+      } else {
+        gameAudio.sfx('pickup');
+        this.showToast(`Missão concluída: ${q.title}! +${q.rewardXp} XP · +${q.rewardZeni} Zeni`);
+      }
+    }
+
+    if (changed) {
+      this.save.rewardedQuests = Array.from(rewarded);
     }
   }
 
@@ -986,43 +1220,87 @@ export class GameEngine {
     this.csIndex = 0;
     this.csActionTimer = 0;
     this.csWaitingForDialogue = false;
-    this.csMoveTarget = null;
+    this.csMoves = [];
+    this.csEffects = [];
+    this.camOverride = null;
+    this.camZoomOverride = null;
+    this.pAnim = null;
+    this.pAnimTimer = 0;
+    this.pEmote = null;
+    this.pEmoteTimer = 0;
     this.keysHeld.clear();
     this.emitHud();
+  }
+
+  private getDirToward(dx: number, dy: number): Direction {
+    if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+    return dy >= 0 ? 'down' : 'up';
   }
 
   private updateCutscene(dt: number) {
     const cs = this.activeCutscene;
     if (!cs) return;
 
-    if (this.csWaitingForDialogue) return;
+    // Tick active cutscene visual effects (beams, pods, impacts)
+    for (let i = this.csEffects.length - 1; i >= 0; i--) {
+      const fx = this.csEffects[i];
+      fx.life -= dt;
+      if (fx.life <= 0) this.csEffects.splice(i, 1);
+    }
 
-    if (this.csMoveTarget) {
-      const m = this.csMoveTarget;
+    // Tick player & NPC cutscene animations/emotes
+    if (this.pAnimTimer > 0) {
+      this.pAnimTimer -= dt;
+      if (this.pAnimTimer <= 0) this.pAnim = null;
+    }
+    if (this.pEmoteTimer > 0) {
+      this.pEmoteTimer -= dt;
+      if (this.pEmoteTimer <= 0) this.pEmote = null;
+    }
+    for (const npc of this.npcs) {
+      if (npc.animTimer && npc.animTimer > 0) {
+        npc.animTimer -= dt;
+        if (npc.animTimer <= 0) npc.anim = undefined;
+      }
+      if (npc.emoteTimer && npc.emoteTimer > 0) {
+        npc.emoteTimer -= dt;
+        if (npc.emoteTimer <= 0) npc.emote = undefined;
+      }
+    }
+
+    // Tick all parallel & blocking cutscene moves
+    let hasBlockingMove = false;
+    for (let i = this.csMoves.length - 1; i >= 0; i--) {
+      const m = this.csMoves[i];
       m.elapsed += dt;
       const t = Math.min(1, m.elapsed / Math.max(0.05, m.dur));
-      const nx = m.sx + (m.tx - m.sx) * t;
-      const ny = m.sy + (m.ty - m.sy) * t;
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const nx = m.sx + (m.tx - m.sx) * ease;
+      const ny = m.sy + (m.ty - m.sy) * ease;
+      const moveDir = m.dir ?? this.getDirToward(m.tx - m.sx, m.ty - m.sy);
       if (m.actor === 'player') {
         this.px = nx;
         this.py = ny;
-        this.pWalk += dt * 4;
-        if (m.dir) this.pdir = m.dir;
+        this.pWalk += dt * 4.5;
+        this.pdir = moveDir;
       } else {
         const npc = this.npcs.find((n) => n.id === m.actor);
         if (npc) {
           npc.x = nx;
           npc.y = ny;
-          npc.walkPhase += dt * 4;
-          if (m.dir) npc.dir = m.dir;
+          npc.walkPhase += dt * 4.5;
+          npc.dir = moveDir;
         }
       }
       if (t >= 1) {
-        this.csMoveTarget = null;
-        this.csIndex += 1;
+        this.csMoves.splice(i, 1);
+      } else if (m.blocking) {
+        hasBlockingMove = true;
       }
-      return;
     }
+
+    if (this.csWaitingForDialogue) return;
+    if (hasBlockingMove) return;
 
     if (this.csActionTimer > 0) {
       this.csActionTimer -= dt;
@@ -1030,16 +1308,26 @@ export class GameEngine {
     }
 
     if (this.csIndex >= cs.actions.length) {
-      // Finish cutscene
+      // Finish cutscene safely and always restore player control
       const flag = cs.onCompleteFlag;
       const nextCs = cs.onCompleteCutscene;
       const nextMap = cs.onCompleteMap;
       this.activeCutscene = null;
+      this.csMoves = [];
+      this.csEffects = [];
+      this.camOverride = null;
+      this.camZoomOverride = null;
+      this.pCharging = false;
+      this.pAnim = null;
+      this.pAnimTimer = 0;
+      this.pEmote = null;
+      this.pEmoteTimer = 0;
       this.npcs = this.npcs.filter((n) => !n.temp);
       if (flag) {
         this.save.flags[flag] = true;
         this.updateArcFromFlag(flag);
       }
+      this.syncQuestCompletions();
       if (nextMap) {
         this.loadMap(nextMap.mapId, nextMap.x, nextMap.y, nextMap.dir ?? 'down', true);
       } else {
@@ -1081,7 +1369,7 @@ export class GameEngine {
             sy = n.y;
           }
         }
-        this.csMoveTarget = {
+        this.csMoves.push({
           actor: action.actor,
           sx,
           sy,
@@ -1090,10 +1378,35 @@ export class GameEngine {
           elapsed: 0,
           dur: action.duration,
           dir: action.dir,
-        };
+          blocking: !action.async,
+        });
+        this.csIndex += 1;
         break;
       }
+      case 'face':
+        if (action.actor === 'player') {
+          this.pdir = action.dir;
+        } else {
+          const npc = this.npcs.find((n) => n.id === action.actor);
+          if (npc) npc.dir = action.dir;
+        }
+        this.csIndex += 1;
+        break;
+      case 'emote':
+        if (action.actor === 'player') {
+          this.pEmote = action.emote;
+          this.pEmoteTimer = action.duration;
+        } else {
+          const npc = this.npcs.find((n) => n.id === action.actor);
+          if (npc) {
+            npc.emote = action.emote;
+            npc.emoteTimer = action.duration;
+          }
+        }
+        this.csIndex += 1;
+        break;
       case 'spawn':
+        this.npcs = this.npcs.filter((n) => n.id !== action.actor);
         this.npcs.push({
           id: action.actor,
           character: action.character,
@@ -1115,21 +1428,43 @@ export class GameEngine {
         break;
       case 'anim':
         if (action.actor === 'player') {
-          if (action.anim === 'charge') this.pCharging = true;
+          this.pAnim = action.anim;
+          this.pAnimTimer = action.duration;
+          if (action.anim === 'charge') {
+            this.pCharging = true;
+            this.chargeAnimTimer = action.duration;
+          }
           if (action.anim === 'kneel') this.pKneeling = true;
+          if (action.anim === 'idle') this.pKneeling = false;
+          if (action.anim === 'hit') this.pHurtFlash = Math.min(0.25, action.duration);
           if (action.anim === 'transform') {
             this.pTransformed = true;
-            this.emitParticles(this.px, this.py - 12, 34, '#4ade80', 180, 4.5);
+            this.emitParticles(this.px, this.py - 12, 36, '#4ade80', 185, 4.5);
           }
-          setTimeout(() => {
-            if (action.anim === 'charge') this.pCharging = false;
-          }, action.duration * 1000);
+        } else {
+          const npc = this.npcs.find((n) => n.id === action.actor);
+          if (npc) {
+            npc.anim = action.anim;
+            npc.animTimer = action.duration;
+            if (action.anim === 'charge') {
+              this.emitParticles(npc.x, npc.y - 12, 16, '#fbbf24', 120, 3.5);
+            }
+            if (action.anim === 'attack' || action.anim === 'blast') {
+              this.emitParticles(npc.x, npc.y - 10, 12, '#38bdf8', 110, 3.5);
+            }
+          }
         }
-        this.csActionTimer = action.duration;
+        if (!action.async) this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
       case 'camera':
-        this.camOverride = action.reset ? null : { x: action.x * TILE_SIZE, y: action.y * TILE_SIZE };
+        if (action.reset) {
+          this.camOverride = null;
+          this.camZoomOverride = null;
+        } else {
+          this.camOverride = { x: action.x * TILE_SIZE + 16, y: action.y * TILE_SIZE + 16 };
+          if (action.zoom !== undefined) this.camZoomOverride = action.zoom;
+        }
         this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
@@ -1137,17 +1472,69 @@ export class GameEngine {
         if (action.kind === 'flash') this.triggerFlash(action.color ?? '#ffffff', 0.72);
         if (action.kind === 'shake') this.addTrauma(0.68);
         if (action.kind === 'aura_burst') {
-          this.emitParticles(this.px, this.py - 14, 36, action.color ?? '#fbbf24', 190, 4.5);
+          const ax = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ay = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 14;
+          this.emitParticles(ax, ay, 36, action.color ?? '#fbbf24', 190, 4.5);
           this.addTrauma(0.5);
         }
         if (action.kind === 'explosion') {
-          const ex = (action.x ?? this.px / TILE_SIZE) * TILE_SIZE;
-          const ey = (action.y ?? this.py / TILE_SIZE) * TILE_SIZE;
+          const ex = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ey = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py;
           this.emitParticles(ex, ey, 40, '#f97316', 210, 5);
           this.emitParticles(ex, ey, 20, '#fef08a', 140, 4);
           this.addTrauma(0.65);
         }
-        this.csActionTimer = action.duration;
+        if (action.kind === 'beam') {
+          const bx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const by = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 12;
+          const tx = action.tx !== undefined ? action.tx * TILE_SIZE + 16 : bx + 120;
+          const ty = action.ty !== undefined ? action.ty * TILE_SIZE + 16 : by;
+          this.csEffects.push({
+            kind: 'beam',
+            x: bx,
+            y: by,
+            tx,
+            ty,
+            color: action.color ?? '#fbbf24',
+            life: action.duration,
+            maxLife: Math.max(0.1, action.duration),
+          });
+          this.emitParticles(tx, ty, 24, action.color ?? '#fbbf24', 175, 4);
+          this.addTrauma(0.45);
+        }
+        if (action.kind === 'pod_land') {
+          const lx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ly = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py;
+          this.csEffects.push({
+            kind: 'pod_land',
+            x: lx,
+            y: ly,
+            tx: lx,
+            ty: ly,
+            color: action.color ?? '#fef08a',
+            life: action.duration,
+            maxLife: Math.max(0.1, action.duration),
+          });
+          this.emitParticles(lx, ly, 36, '#d6b48c', 185, 5);
+          this.addTrauma(0.72);
+        }
+        if (action.kind === 'impact') {
+          const ix = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const iy = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 10;
+          this.csEffects.push({
+            kind: 'impact',
+            x: ix,
+            y: iy,
+            tx: ix,
+            ty: iy,
+            color: action.color ?? '#fef08a',
+            life: action.duration,
+            maxLife: Math.max(0.1, action.duration),
+          });
+          this.emitParticles(ix, iy, 18, action.color ?? '#fde047', 165, 4);
+          this.addTrauma(0.32);
+        }
+        if (!action.async) this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
       case 'banner':
@@ -1162,6 +1549,7 @@ export class GameEngine {
       case 'setFlag':
         this.save.flags[action.flag] = action.value ?? true;
         this.updateArcFromFlag(action.flag);
+        this.syncQuestCompletions();
         this.refreshMapEntities();
         this.csIndex += 1;
         break;
@@ -1205,7 +1593,14 @@ export class GameEngine {
         break;
       case 'startBoss': {
         const sp = this.map.spawns.find((s) => s.id === action.spawnId);
-        if (sp && !this.enemies.some((e) => e.spawnId === sp.id && e.state !== 'ko')) {
+        const key = sp ? makeSpawnKey(this.mapId, sp.id) : '';
+        const rec = key ? this.save.spawnRegistry?.[key] : undefined;
+        const alreadyDefeated =
+          !sp ||
+          rec?.status === 'defeated' ||
+          Boolean(sp.onDefeatFlag && this.save.flags[sp.onDefeatFlag]) ||
+          Boolean(sp.hiddenWhenFlag && this.save.flags[sp.hiddenWhenFlag]);
+        if (sp && !alreadyDefeated && !this.enemies.some((e) => e.spawnKey === key)) {
           this.spawnEnemy(sp);
         }
         this.csIndex += 1;
@@ -1231,7 +1626,10 @@ export class GameEngine {
   }
 
   private updateArcFromFlag(flag: string) {
-    if (flag === 'arrived_tournament') {
+    if (flag === 'childhood_done') {
+      this.save.lifeStage = 'teen';
+      this.save.stats.powerLevelNarrative = 320;
+    } else if (flag === 'arrived_tournament') {
       this.save.arc = 'arc1_tournament';
       this.save.lifeStage = 'teen';
       this.save.stats.powerLevelNarrative = 490;
@@ -1300,6 +1698,22 @@ export class GameEngine {
 
     this.save.playTimeSec += dt;
 
+    if (this.chargeAnimTimer > 0) {
+      this.chargeAnimTimer -= dt;
+      if (this.chargeAnimTimer <= 0 && this.activeCutscene) {
+        this.pCharging = false;
+      }
+    }
+
+    if (this.pendingCutsceneId) {
+      this.pendingCutsceneTimer -= dt;
+      if (this.pendingCutsceneTimer <= 0) {
+        const nextCs = this.pendingCutsceneId;
+        this.pendingCutsceneId = null;
+        this.startCutscene(nextCs);
+      }
+    }
+
     // Hitstop pauses sim physics while effects/camera still decay
     if (this.hitstop > 0) {
       this.hitstop = Math.max(0, this.hitstop - dt);
@@ -1327,8 +1741,16 @@ export class GameEngine {
       this.updateEnemies(dt);
       this.updateProjectiles(dt);
       this.updateBeams(dt);
+      this.updateShockwaves(dt);
       this.updatePickups(dt);
       this.checkPortalsAndTriggers();
+
+      // Periodic respawn check using monotonic playTimeSec cooldowns
+      this.respawnCheckTimer += dt;
+      if (this.respawnCheckTimer >= 0.5) {
+        this.respawnCheckTimer = 0;
+        this.refreshMapEntities();
+      }
     }
 
     this.updateNpcs(dt);
@@ -1427,7 +1849,7 @@ export class GameEngine {
     this.save.stats.ki = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed);
     if (this.pTransformed && this.save.stats.ki <= 0.5) {
       this.pTransformed = false;
-      this.showToast('Ikari Form faded (Ki depleted).');
+      this.showToast('Ikari Form desativada (Ki esgotado).');
       gameAudio.playMusic(this.map.music);
     }
     if (this.pCharging && this.save.stats.ki > prevKi && Math.random() < 0.35) {
@@ -1437,6 +1859,7 @@ export class GameEngine {
     // Dodge movement override
     if (this.pDodgeTimer > 0) {
       this.pDodgeTimer -= dt;
+      if (this.afterimages.length >= MAX_AFTERIMAGES) this.afterimages.shift();
       this.afterimages.push({
         x: this.px,
         y: this.py,
@@ -1578,14 +2001,20 @@ export class GameEngine {
       d.broken = true;
       this.emitParticles(d.x, d.y, 12, d.kind === 'boulder' ? '#94a3b8' : d.kind === 'bush' ? '#22c55e' : '#b45309', 120, 4);
       if (d.dropType === 'herb') {
-        this.save.counters.herbs_gathered = (this.save.counters.herbs_gathered ?? 0) + 1;
+        const key = `${this.mapId}:${d.id}`;
+        this.save.brokenDestructibles = this.save.brokenDestructibles ?? [];
+        if (!this.save.brokenDestructibles.includes(key)) this.save.brokenDestructibles.push(key);
+        this.save.counters.herbs_gathered = Math.min(3, (this.save.counters.herbs_gathered ?? 0) + 1);
         this.save.inventory.mountain_herb = (this.save.inventory.mountain_herb ?? 0) + 1;
-        this.showToast(`Gathered Silver Bamboo Herb (${this.save.counters.herbs_gathered}/3)!`);
+        this.showToast(`Colheu Erva de Bambu Prateado (${this.save.counters.herbs_gathered}/3)!`);
         gameAudio.sfx('pickup');
       } else if (d.dropType === 'part') {
-        this.save.counters.coils_gathered = (this.save.counters.coils_gathered ?? 0) + 1;
+        const key = `${this.mapId}:${d.id}`;
+        this.save.brokenDestructibles = this.save.brokenDestructibles ?? [];
+        if (!this.save.brokenDestructibles.includes(key)) this.save.brokenDestructibles.push(key);
+        this.save.counters.coils_gathered = Math.min(2, (this.save.counters.coils_gathered ?? 0) + 1);
         this.save.inventory.radar_part = (this.save.inventory.radar_part ?? 0) + 1;
-        this.showToast(`Found Scouter Coil (${this.save.counters.coils_gathered}/2)!`);
+        this.showToast(`Encontrou Bobina de Rastreador (${this.save.counters.coils_gathered}/2)!`);
         gameAudio.sfx('pickup');
       } else if (d.dropType) {
         this.pickups.push({
@@ -1607,42 +2036,104 @@ export class GameEngine {
     kx: number,
     ky: number,
     knockback: number,
-    heavy: boolean
+    heavy: boolean,
+    breaksGuard = false
   ) {
-    e.hp = Math.max(0, e.hp - dmg);
+    if (e.state === 'guard' && !breaksGuard) {
+      const reduced = Math.max(1, Math.round(dmg * 0.25));
+      e.hp = Math.max(0, e.hp - reduced);
+      e.hurtFlash = 0.06;
+      this.spawnFloat(e.x, e.y - 28, `${reduced} DEF`, '#cbd5e1', false);
+      this.emitParticles(e.x, e.y - 12, 6, '#94a3b8', 80, 3);
+      gameAudio.sfx('block');
+      return;
+    }
+
+    if (e.state === 'guard' && breaksGuard) {
+      e.state = 'recover';
+      e.stateTimer = 0.55;
+      e.pendingAttack = null;
+      this.spawnFloat(e.x, e.y - 34, 'GUARDA QUEBRADA!', '#fbbf24', true);
+      this.addTrauma(0.38);
+    }
+
+    // Boss phase-transition invulnerability guard so players cannot melt 2 phases in 1 second
+    if (e.arch.isBoss && e.invuln > 0.12) {
+      this.spawnFloat(e.x, e.y - 30, 'ESCUDO!', '#fbbf24', false);
+      this.emitParticles(e.x, e.y - 12, 5, '#fef08a', 75, 2.5);
+      return;
+    }
+
+    // Smart super-armor resistance during boss heavy windups (without feeling like an HP sponge)
+    let appliedDmg = dmg;
+    if (e.arch.isBoss) {
+      if (e.state === 'windup' && (e.pendingAttack === 'slam' || e.pendingAttack === 'beam')) {
+        appliedDmg = Math.max(1, Math.round(dmg * 0.72));
+      }
+      if ((e.arch.phases ?? 1) >= 2) {
+        const hitCap = Math.max(20, Math.round(e.maxHp * 0.2));
+        appliedDmg = Math.min(appliedDmg, hitCap);
+      }
+    }
+
+    e.hp = Math.max(0, e.hp - appliedDmg);
     e.hurtFlash = 0.09;
     e.invuln = 0.07;
     if (e.arch.behavior !== 'dummy') {
-      e.vx += kx * knockback * (e.arch.isBoss ? 0.35 : 1);
-      e.vy += ky * knockback * (e.arch.isBoss ? 0.35 : 1);
+      e.vx += kx * knockback * (e.arch.isBoss ? 0.28 : 1);
+      e.vy += ky * knockback * (e.arch.isBoss ? 0.28 : 1);
     }
     this.pComboCounter += 1;
     this.pComboDisplayTimer = 2.6;
 
-    this.spawnFloat(e.x + (Math.random() - 0.5) * 14, e.y - 26, String(dmg), heavy ? '#fde047' : '#ffffff', heavy);
-    this.emitParticles(e.x, e.y - 12, heavy ? 14 : 7, heavy ? '#fde047' : '#fb923c', heavy ? 160 : 100, heavy ? 4 : 3);
+    this.spawnFloat(e.x + (Math.random() - 0.5) * 14, e.y - 26, String(appliedDmg), heavy ? '#fde047' : '#ffffff', heavy);
+    this.emitParticles(e.x, e.y - 12, heavy ? 16 : 8, heavy ? '#fde047' : '#fb923c', heavy ? 165 : 105, heavy ? 4.2 : 3);
     gameAudio.sfx(heavy ? 'heavy_hit' : 'hit');
     if (heavy) {
-      this.hitstop = 0.042;
+      this.hitstop = 0.045;
       this.addTrauma(0.28);
     }
 
-    // Boss phase transition check
+    // Boss phase transition surge (invulnerability roar + knockback ring + immediate tempo shift!)
     if (e.arch.isBoss && e.hp > 0) {
       const nextPhase = getBossPhase(e.hp, e.maxHp, e.arch.phases ?? 3);
       if (nextPhase > e.phase) {
         e.phase = nextPhase;
-        e.cooldown = 0.5;
-        this.emitParticles(e.x, e.y - 16, 26, '#f97316', 180, 4.5);
-        this.triggerFlash('#fef3c7', 0.32);
-        this.addTrauma(0.45);
-        this.hitstop = 0.055;
-        this.showToast(`${e.arch.name} — Phase ${e.phase}!`);
+        e.invuln = 0.65;
+        e.cooldown = 0.35;
+        e.pendingAttack = null;
+        e.state = 'recover';
+        e.stateTimer = 0.42;
+        this.shockwaves.push({
+          x: e.x,
+          y: e.y,
+          radius: 16,
+          maxRadius: 96,
+          life: 0.42,
+          maxLife: 0.42,
+          damage: 0,
+          color: '#fbbf24',
+          hitPlayer: true,
+        });
+        const pdx = this.px - e.x;
+        const pdy = this.py - e.y;
+        const pdist = Math.hypot(pdx, pdy) || 1;
+        if (pdist < 110) {
+          this.pvx += (pdx / pdist) * 210;
+          this.pvy += (pdy / pdist) * 210;
+        }
+        this.emitParticles(e.x, e.y - 16, 30, '#f97316', 195, 4.5);
+        this.triggerFlash('#fef3c7', 0.34);
+        this.addTrauma(0.48);
+        this.hitstop = 0.058;
+        this.spawnFloat(e.x, e.y - 44, `FASE ${e.phase}!`, '#fde047', true);
+        this.showToast(`${e.arch.name} — Fase ${e.phase}!`);
       }
     }
 
     if (e.hp <= 0) {
       e.state = 'ko';
+      e.pendingAttack = null;
       e.koTimer = 0.45;
       this.hitstop = 0.06;
       this.addTrauma(e.arch.isBoss ? 0.6 : 0.25);
@@ -1650,31 +2141,36 @@ export class GameEngine {
       this.save.counters.enemies_defeated = (this.save.counters.enemies_defeated ?? 0) + 1;
       gameAudio.sfx(e.arch.isBoss ? 'explosion' : 'ko');
 
+      // Record persistent defeat / respawn cooldown in the spawn registry IMMEDIATELY.
+      // Do NOT call refreshMapEntities() right here — that prevents instant respawn!
+      this.save.spawnRegistry = markSpawnDefeated(
+        this.save.spawnRegistry ?? {},
+        this.mapId,
+        e.spawnDef,
+        this.save.playTimeSec
+      );
+
       const res = grantXp(this.save.stats, e.arch.xp);
       this.save.stats = { ...res.stats, zeni: res.stats.zeni + e.arch.zeni };
       this.spawnFloat(e.x, e.y - 36, `+${e.arch.xp} XP`, '#a7f3d0');
       if (res.levelsGained > 0) {
         gameAudio.sfx('levelup');
-        this.spawnFloat(this.px, this.py - 46, `LEVEL ${res.stats.level}!`, '#fbbf24', true);
-        this.showToast(`Level Up! Now Lv.${res.stats.level} (+2 Skill Points)`);
+        this.spawnFloat(this.px, this.py - 46, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
+        this.showToast(`Subiu de nível! Agora Nv.${res.stats.level} (+2 Pontos de Atributo)`);
       }
 
       if (e.onDefeatFlag) {
         this.save.flags[e.onDefeatFlag] = true;
         this.updateArcFromFlag(e.onDefeatFlag);
-        if (e.onDefeatFlag === 'quest_dojo_done') {
-          this.rewardQuest(360, 320);
+        this.syncQuestCompletions();
+        // Only unlock newly revealed story enemies (e.g. dojo_2 after dojo_1) without respawning the KO'd enemy
+        if (e.onDefeatFlag === 'dojo_1_done') {
+          this.refreshMapEntities();
         }
       }
       if (e.onDefeatCutscene) {
-        const csId = e.onDefeatCutscene;
-        setTimeout(() => {
-          if (this.screen === 'playing') {
-            this.startCutscene(csId);
-          }
-        }, 420);
-      } else {
-        this.refreshMapEntities();
+        this.pendingCutsceneId = e.onDefeatCutscene;
+        this.pendingCutsceneTimer = 0.42;
       }
     }
   }
@@ -1684,20 +2180,21 @@ export class GameEngine {
     const cost = SKILLS.ki_blast.kiCost;
     const check = consumeKi(this.save.stats.ki, cost);
     if (!check.ok) {
-      this.spawnFloat(this.px, this.py - 30, 'LOW KI', '#38bdf8');
+      this.spawnFloat(this.px, this.py - 30, 'KI BAIXO', '#38bdf8');
       return;
     }
     this.save.stats.ki = check.ki;
     this.pBlastCooldown = SKILLS.ki_blast.cooldown;
     const dv = this.dirVector(this.pdir);
     const diffMult = getDifficultyMultiplier(this.settings.difficulty, 'player');
+    if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
     this.projectiles.push({
       x: this.px + dv.x * 16,
       y: this.py - 10 + dv.y * 14,
       vx: dv.x * 340,
       vy: dv.y * 340,
       radius: this.pTransformed ? 8 : 6,
-      damage: Math.round(kiPow * (this.pTransformed ? 1.8 : 1.15) * diffMult),
+      damage: Math.round(kiPow * (this.pTransformed ? 1.85 : 1.18) * diffMult),
       friendly: true,
       life: 1.4,
       color: this.pTransformed ? '#22c55e' : '#38bdf8',
@@ -1708,8 +2205,8 @@ export class GameEngine {
   }
 
   private tryBurstDash(str: number) {
-    if (this.pDashCooldown > 0 || !this.save.unlockedSkills.includes('solar_dash') && this.save.stats.level < 2) {
-      if (this.save.stats.level < 2) this.showToast('Burst Dash unlocks at Level 2.');
+    if (this.pDashCooldown > 0 || (!this.save.unlockedSkills.includes('solar_dash') && this.save.stats.level < 2)) {
+      if (this.save.stats.level < 2) this.showToast('Investida Explosiva desbloqueia no Nível 2.');
       return;
     }
     const check = consumeKi(this.save.stats.ki, SKILLS.solar_dash.kiCost);
@@ -1725,8 +2222,8 @@ export class GameEngine {
     this.emitParticles(this.px, this.py - 10, 14, '#f59e0b', 140, 4);
     for (const e of this.enemies) {
       if (e.state === 'ko') continue;
-      if (Math.hypot(e.x - (this.px + dv.x * 48), e.y - (this.py + dv.y * 48)) < 68) {
-        this.damageEnemy(e, Math.round(str * 1.9), dv.x, dv.y, 240, true);
+      if (Math.hypot(e.x - (this.px + dv.x * 48), e.y - (this.py + dv.y * 48)) < 72) {
+        this.damageEnemy(e, Math.round(str * 2.0), dv.x, dv.y, 240, true, true);
       }
     }
   }
@@ -1737,7 +2234,7 @@ export class GameEngine {
     if (eq === 'tempest_blast' && this.save.unlockedSkills.includes('tempest_blast')) {
       const check = consumeKi(this.save.stats.ki, SKILLS.tempest_blast.kiCost);
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'NEED 48 KI', '#60a5fa');
+        this.spawnFloat(this.px, this.py - 30, 'PRECISA 46 KI', '#60a5fa');
         return;
       }
       this.save.stats.ki = check.ki;
@@ -1748,12 +2245,12 @@ export class GameEngine {
         x: this.px + dv.x * 16,
         y: this.py - 10 + dv.y * 12,
         angle,
-        length: 340,
+        length: 345,
         width: this.pTransformed ? 36 : 26,
         life: 0.72,
         maxLife: 0.72,
         color: this.pTransformed ? '#22c55e' : '#3b82f6',
-        damage: Math.round(kiPow * 2.15 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        damage: Math.round(kiPow * 2.25 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
         friendly: true,
         tickTimer: 0,
       });
@@ -1767,22 +2264,22 @@ export class GameEngine {
     if (this.save.unlockedSkills.includes('dragon_pulse')) {
       const check = consumeKi(this.save.stats.ki, SKILLS.dragon_pulse.kiCost);
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'NEED 34 KI', '#fbbf24');
+        this.spawnFloat(this.px, this.py - 30, 'PRECISA 32 KI', '#fbbf24');
         return;
       }
       this.save.stats.ki = check.ki;
       this.pSpecialCooldown = SKILLS.dragon_pulse.cooldown;
       const dv = this.dirVector(this.pdir);
-      // Twin-helix golden emerald dragon burst!
       for (const offset of [-0.22, 0, 0.22]) {
         const ang = Math.atan2(dv.y, dv.x) + offset;
+        if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
         this.projectiles.push({
           x: this.px + dv.x * 16,
           y: this.py - 10 + dv.y * 14,
           vx: Math.cos(ang) * 320,
           vy: Math.sin(ang) * 320,
           radius: 14,
-          damage: Math.round(kiPow * 2.1 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+          damage: Math.round(kiPow * 2.2 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
           friendly: true,
           life: 1.1,
           color: offset === 0 ? '#fbbf24' : '#22c55e',
@@ -1799,19 +2296,18 @@ export class GameEngine {
       return;
     }
 
-    // Fallback before Dragon Pulse unlocks: charged triple ki burst
     this.tryKiBlast(kiPow);
   }
 
   private tryDodge(ix: number, iy: number) {
     if (this.pDodgeCooldown > 0) return;
-    this.pDodgeCooldown = 0.52;
+    this.pDodgeCooldown = 0.5;
     this.pDodgeTimer = 0.19;
-    this.pInvuln = 0.26;
+    this.pInvuln = 0.27;
     const len = Math.hypot(ix, iy);
     const dv = len > 0.1 ? { x: ix / len, y: iy / len } : this.dirVector(this.pdir);
-    this.pvx = dv.x * 320;
-    this.pvy = dv.y * 320;
+    this.pvx = dv.x * 325;
+    this.pvy = dv.y * 325;
     this.pScaleX = 1.2;
     this.pScaleY = 0.82;
     gameAudio.sfx('dodge');
@@ -1819,16 +2315,16 @@ export class GameEngine {
 
   private toggleIkari() {
     if (!this.save.unlockedSkills.includes('ikari_form')) {
-      this.showToast('Ikari Form is not unlocked yet.');
+      this.showToast('A Ikari Form ainda não foi desbloqueada.');
       return;
     }
     if (this.pTransformed) {
       this.pTransformed = false;
       gameAudio.playMusic(this.map.music);
-      this.showToast('Returned to base form.');
+      this.showToast('Retornou à forma base.');
     } else {
       if (this.save.stats.ki < 25) {
-        this.showToast('Need at least 25 Ki for Ikari Form.');
+        this.showToast('Precisa de pelo menos 25 de Ki para a Ikari Form.');
         return;
       }
       this.pTransformed = true;
@@ -1864,13 +2360,17 @@ export class GameEngine {
         }
         if (ch.collectibleId && !this.save.collectibles.includes(ch.collectibleId)) {
           this.save.collectibles.push(ch.collectibleId);
-          parts.push('New Relic Scroll!');
+          parts.push('Novo Pergaminho!');
           if (ch.collectibleId === 'relic_pod_core') {
             this.save.flags.quest_crater_done = true;
-            this.rewardQuest(210, 180);
+            this.syncQuestCompletions();
           }
         }
-        this.showToast(`Opened chest: ${parts.join(', ')}`);
+        if (ch.id === 'chest_taro_charm') {
+          this.save.flags.taro_charm_found = true;
+          this.showToast('Encontrou o Amuleto de Madeira de Taro! Volte até ele perto da ponte.');
+        }
+        this.showToast(`Baú aberto: ${parts.join(', ')}`);
         this.saveGame('autosave', false);
         this.emitHud();
         return true;
@@ -1888,8 +2388,25 @@ export class GameEngine {
           return true;
         }
         if (npc.dialogueId && DIALOGUES[npc.dialogueId]) {
+          // Track tournament rival introductions for side quest "Vozes da Praça"
+          if (npc.id === 'fighter_c_tg') this.save.flags.met_tsubasa = true;
+          if (npc.id === 'fighter_d_tg') this.save.flags.met_baku = true;
+          if (npc.id === 'fighter_a_tg') this.save.flags.met_goro = true;
+          if (npc.id === 'fighter_b_tg') this.save.flags.met_renji = true;
+          if (
+            this.save.flags.met_tsubasa &&
+            this.save.flags.met_baku &&
+            this.save.flags.met_goro &&
+            this.save.flags.met_renji &&
+            !this.save.flags.tourney_rivals_done
+          ) {
+            this.save.flags.tourney_rivals_done = true;
+            this.syncQuestCompletions();
+          }
           const lines = DIALOGUES[npc.dialogueId](this.save.flags, this.save.counters);
           if (lines.length > 0) {
+            // Turn NPC toward Liam politely during conversation
+            npc.dir = this.getDirToward(this.px - npc.x, this.py - npc.y);
             this.dialogueQueue = lines;
             this.dialogueIdx = 0;
             this.dialogueCharIdx = 0;
@@ -1909,16 +2426,76 @@ export class GameEngine {
     for (const ch of this.map.chests) {
       if (this.save.openedChests.includes(ch.id)) continue;
       if (Math.hypot(ch.x * TILE_SIZE + 16 - this.px, ch.y * TILE_SIZE + 16 - this.py) < 42) {
-        return '[E] Open Chest';
+        return '[E] Abrir Baú';
       }
     }
     for (const npc of this.npcs) {
       if (!npc.visible) continue;
       if (Math.hypot(npc.x - this.px, npc.y - this.py) < 46) {
-        return npc.isTravelShrine ? '[E] Fast Travel' : `[E] Talk to ${npc.name}`;
+        return npc.isTravelShrine ? '[E] Viagem Rápida' : `[E] Falar com ${npc.name}`;
       }
     }
     return null;
+  }
+
+  private chooseBossAttack(e: EnemyRuntime, dist: number): EnemyAttackKind {
+    e.attackPatternIdx = (e.attackPatternIdx + 1) % 4;
+    const p = e.phase;
+
+    switch (e.kind) {
+      case 'yoru_spar':
+        if (p >= 2 && e.attackPatternIdx === 2) return 'guard';
+        return dist > 78 ? 'charge' : 'melee';
+      case 'goku_child_spar':
+        if (e.attackPatternIdx === 0) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'charge';
+        return dist > 70 ? 'charge' : 'melee';
+      case 'tourney_speedster':
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (e.attackPatternIdx === 3 && p >= 2) return 'barrage';
+        return dist > 62 ? 'charge' : 'melee';
+      case 'tourney_monk':
+        if (e.attackPatternIdx === 0) return 'guard';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'slam';
+        return dist > 72 ? 'slam' : 'melee';
+      case 'tournament_f1':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'guard';
+        return dist > 68 ? 'charge' : 'melee';
+      case 'tournament_f2':
+        if (p >= 2 && e.attackPatternIdx % 2 === 0) return 'barrage';
+        if (e.attackPatternIdx === 3) return 'guard';
+        return dist > 86 ? 'charge' : 'melee';
+      case 'abel_tournament':
+        if (p >= 3 && e.attackPatternIdx === 0) return 'beam';
+        if (p >= 2 && e.attackPatternIdx === 1) return 'barrage';
+        if (e.attackPatternIdx === 2) return 'charge';
+        return dist > 82 ? 'ranged' : 'melee';
+      case 'raditz_boss':
+        if (e.attackPatternIdx === 0) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'charge';
+        return dist > 90 ? 'ranged' : 'melee';
+      case 'gohan_spar':
+        if (p >= 2 && e.attackPatternIdx === 0) return 'barrage';
+        return dist > 75 ? 'charge' : 'melee';
+      case 'nappa_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (p >= 2 && e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 3) return 'guard';
+        return dist > 75 ? 'charge' : 'melee';
+      case 'abel_return_boss':
+        if (p >= 3 && e.attackPatternIdx === 0) return 'beam';
+        if (p >= 2 && e.attackPatternIdx === 1) return 'guard';
+        if (e.attackPatternIdx === 2) return 'barrage';
+        return dist > 80 ? 'charge' : 'melee';
+      case 'great_ape_vegeta_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        return dist > 105 ? 'ranged' : 'slam';
+      default:
+        return dist > 78 ? 'ranged' : 'melee';
+    }
   }
 
   private updateEnemies(dt: number) {
@@ -1958,31 +2535,41 @@ export class GameEngine {
       e.vx *= Math.pow(0.02, dt);
       e.vy *= Math.pow(0.02, dt);
 
+      if (e.state === 'guard') {
+        e.stateTimer -= dt;
+        if (e.stateTimer <= 0) {
+          e.state = 'idle';
+          e.cooldown = 0.55;
+        }
+        continue;
+      }
+
       if (e.state === 'windup') {
         e.stateTimer -= dt;
         if (e.stateTimer <= 0) {
           this.executeEnemyAttack(e, nx, ny);
-          e.state = 'recover';
-          e.stateTimer = 0.28;
-          e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.84 : 1);
         }
       } else if (e.state === 'charge') {
         e.stateTimer -= dt;
-        const chargeSpd = e.arch.speed * 3.1;
+        const chargeSpd = e.arch.speed * (e.phase >= 2 ? 3.25 : 2.95);
         const tx = e.x + (e.chargeDirX * chargeSpd + e.vx) * dt;
         const ty = e.y + (e.chargeDirY * chargeSpd + e.vy) * dt;
         const col = this.collideTiles(tx, ty, e.arch.radius);
+        const hitWall = Math.hypot(col.x - tx, col.y - ty) > 2;
         e.x = col.x;
         e.y = col.y;
         e.walkPhase += dt * 7;
         if (dist < e.arch.radius + 16) {
-          this.damagePlayer(e.arch.damage, e.chargeDirX, e.chargeDirY);
+          const baseDmg = e.arch.damage * getDifficultyMultiplier(this.settings.difficulty, 'enemy');
+          this.damagePlayer(baseDmg * 1.15, e.chargeDirX, e.chargeDirY);
           e.state = 'recover';
           e.stateTimer = 0.45;
+          e.pendingAttack = null;
           e.cooldown = e.arch.attackCooldown;
-        } else if (e.stateTimer <= 0) {
+        } else if (hitWall || e.stateTimer <= 0) {
           e.state = 'recover';
-          e.stateTimer = 0.35;
+          e.stateTimer = hitWall ? 0.55 : 0.35;
+          e.pendingAttack = null;
           e.cooldown = e.arch.attackCooldown;
         }
       } else if (e.state === 'recover') {
@@ -1990,32 +2577,45 @@ export class GameEngine {
         if (e.stateTimer <= 0) e.state = 'idle';
       } else if (dist <= e.arch.aggroRange) {
         const policy = pickEnemyPolicy(e.kind, dist, e.arch.attackRange, e.hp / e.maxHp);
-        const speed = e.arch.speed * (e.phase >= 2 ? 1.15 : 1);
+        const speed = e.arch.speed * (e.phase >= 3 ? 1.22 : e.phase >= 2 ? 1.12 : 1);
 
         if ((policy === 'windup' || policy === 'charge') && e.cooldown <= 0 && activeAttackers < this.attackTokensMax) {
           activeAttackers += 1;
           e.state = 'windup';
-          e.stateTimer = e.arch.telegraphTime;
           e.telegraphAngle = Math.atan2(ny, nx);
           e.chargeDirX = nx;
           e.chargeDirY = ny;
-          if (policy === 'charge') {
-            e.stateTimer = e.arch.telegraphTime * 1.1;
+          if (e.arch.isBoss) {
+            e.pendingAttack = this.chooseBossAttack(e, dist);
+          } else {
+            e.pendingAttack = policy === 'charge' ? 'charge' : e.arch.behavior === 'ranged' ? 'ranged' : 'melee';
           }
-          // Track charge intent via angle field
-          (e as unknown as { pendingCharge?: boolean }).pendingCharge = policy === 'charge';
+          if (e.pendingAttack === 'slam') {
+            e.slamRadius = e.kind === 'great_ape_vegeta_boss' ? 128 : 92;
+            e.stateTimer = e.arch.telegraphTime * 1.18;
+          } else if (e.pendingAttack === 'beam') {
+            e.stateTimer = e.arch.telegraphTime * 1.3;
+          } else if (e.pendingAttack === 'charge') {
+            e.stateTimer = e.arch.telegraphTime * 1.08;
+          } else {
+            e.stateTimer = e.arch.telegraphTime;
+          }
         } else {
+          // Tactical circling when attack tokens are full so enemies stay alive and threatening
           let mx = 0;
           let my = 0;
-          if (policy === 'approach') {
+          if (policy === 'retreat') {
+            mx = -nx * speed * 0.92;
+            my = -ny * speed * 0.92;
+          } else if (policy === 'strafe' || (e.cooldown > 0 && dist < e.arch.attackRange * 1.35 && e.arch.behavior !== 'chaser')) {
+            mx = (-ny * e.strafeSign + nx * 0.25) * speed * 0.85;
+            my = (nx * e.strafeSign + ny * 0.25) * speed * 0.85;
+          } else if (policy === 'approach' || dist > e.arch.attackRange * 0.9) {
             mx = nx * speed;
             my = ny * speed;
-          } else if (policy === 'retreat') {
-            mx = -nx * speed * 0.9;
-            my = -ny * speed * 0.9;
-          } else if (policy === 'strafe') {
-            mx = (-ny * e.strafeSign + nx * 0.35) * speed;
-            my = (nx * e.strafeSign + ny * 0.35) * speed;
+          } else {
+            mx = -ny * e.strafeSign * speed * 0.55;
+            my = nx * e.strafeSign * speed * 0.55;
           }
           const col = this.collideTiles(e.x + (mx + e.vx) * dt, e.y + (my + e.vy) * dt, e.arch.radius);
           e.x = col.x;
@@ -2027,38 +2627,109 @@ export class GameEngine {
   }
 
   private executeEnemyAttack(e: EnemyRuntime, nx: number, ny: number) {
-    const pendingCharge = (e as unknown as { pendingCharge?: boolean }).pendingCharge;
-    if (pendingCharge) {
-      (e as unknown as { pendingCharge?: boolean }).pendingCharge = false;
+    const attack = e.pendingAttack ?? 'melee';
+    e.pendingAttack = null;
+    const baseDmg = e.arch.damage * getDifficultyMultiplier(this.settings.difficulty, 'enemy');
+    const baseAngle = Math.atan2(ny, nx);
+    const projCol =
+      e.kind === 'great_ape_vegeta_boss'
+        ? '#ef4444'
+        : e.kind === 'abel_return_boss' || e.kind === 'abel_tournament'
+          ? '#a855f7'
+          : '#f97316';
+
+    if (attack === 'guard') {
+      e.state = 'guard';
+      e.stateTimer = 1.05;
+      this.emitParticles(e.x, e.y - 12, 10, '#c084fc', 80, 3);
+      gameAudio.sfx('block');
+      return;
+    }
+
+    if (attack === 'charge') {
       e.state = 'charge';
-      e.stateTimer = 0.48;
+      e.stateTimer = 0.46;
       gameAudio.sfx('dodge');
       return;
     }
 
-    const baseDmg = e.arch.damage * getDifficultyMultiplier(this.settings.difficulty, 'enemy');
+    if (attack === 'slam') {
+      const maxR = e.slamRadius || 96;
+      this.shockwaves.push({
+        x: e.x,
+        y: e.y,
+        radius: 14,
+        maxRadius: maxR,
+        life: 0.48,
+        maxLife: 0.48,
+        damage: Math.round(baseDmg * 1.15),
+        color: e.kind === 'great_ape_vegeta_boss' ? '#ef4444' : '#f59e0b',
+        hitPlayer: false,
+      });
+      this.emitParticles(e.x, e.y, 24, '#f97316', 170, 4.5);
+      this.addTrauma(0.5);
+      gameAudio.sfx('explosion');
+      e.state = 'recover';
+      e.stateTimer = 0.48;
+      e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.88 : 1);
+      return;
+    }
 
-    if (e.arch.behavior === 'ranged' || (e.arch.isBoss && Math.hypot(this.px - e.x, this.py - e.y) > 78)) {
-      const count = e.arch.isBoss && e.phase >= 2 ? 3 : 1;
-      const baseAngle = Math.atan2(ny, nx);
+    if (attack === 'beam') {
+      this.beams.push({
+        x: e.x + Math.cos(e.telegraphAngle) * (e.arch.radius + 8),
+        y: e.y - 12 + Math.sin(e.telegraphAngle) * (e.arch.radius + 8),
+        angle: e.telegraphAngle,
+        length: e.kind === 'great_ape_vegeta_boss' ? 320 : 270,
+        width: e.kind === 'great_ape_vegeta_boss' ? 28 : 20,
+        life: 0.62,
+        maxLife: 0.62,
+        color: projCol,
+        damage: Math.round(baseDmg * 0.92),
+        friendly: false,
+        tickTimer: 0,
+      });
+      this.addTrauma(0.42);
+      gameAudio.sfx('tempest_blast');
+      e.state = 'recover';
+      e.stateTimer = 0.56;
+      e.cooldown = e.arch.attackCooldown * 1.1;
+      return;
+    }
+
+    if (attack === 'barrage' || attack === 'ranged') {
+      const count =
+        attack === 'barrage'
+          ? e.kind === 'abel_return_boss' && e.phase >= 3
+            ? 5
+            : e.kind === 'raditz_boss'
+              ? 2
+              : e.phase >= 2
+                ? 4
+                : 3
+          : 1;
+      const spreadStep = count >= 5 ? 0.22 : count === 4 ? 0.24 : 0.28;
       for (let i = 0; i < count; i++) {
-        const spread = count === 1 ? 0 : (i - 1) * 0.28;
-        const ang = baseAngle + spread;
-        const projCol = e.kind === 'great_ape_vegeta_boss' ? '#ef4444' : e.kind === 'abel_return_boss' || e.kind === 'abel_tournament' ? '#a855f7' : '#f97316';
+        const offset = (i - (count - 1) / 2) * spreadStep;
+        const ang = baseAngle + offset;
+        if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
         this.projectiles.push({
           x: e.x + Math.cos(ang) * (e.arch.radius + 8),
           y: e.y - 12 + Math.sin(ang) * (e.arch.radius + 8),
-          vx: Math.cos(ang) * (e.arch.isBoss ? 240 : 200),
-          vy: Math.sin(ang) * (e.arch.isBoss ? 240 : 200),
+          vx: Math.cos(ang) * (e.arch.isBoss ? 255 : 215),
+          vy: Math.sin(ang) * (e.arch.isBoss ? 255 : 215),
           radius: e.kind === 'great_ape_vegeta_boss' ? 12 : 7,
           damage: Math.round(baseDmg),
           friendly: false,
-          life: 1.8,
+          life: 1.85,
           color: projCol,
           coreColor: '#fef9c3',
         });
       }
       gameAudio.sfx('ki_blast');
+      e.state = 'recover';
+      e.stateTimer = 0.34;
+      e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.85 : 1);
       return;
     }
 
@@ -2069,6 +2740,9 @@ export class GameEngine {
     } else {
       gameAudio.sfx('swing');
     }
+    e.state = 'recover';
+    e.stateTimer = 0.28;
+    e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.86 : 1);
   }
 
   private damagePlayer(rawDmg: number, kx: number, ky: number) {
@@ -2078,18 +2752,26 @@ export class GameEngine {
     // Timed parry counterattack!
     if (this.pBlocking && this.pBlockTimer > 0) {
       gameAudio.sfx('counter');
-      this.spawnFloat(this.px, this.py - 34, 'COUNTER!', '#fbbf24', true);
+      this.spawnFloat(this.px, this.py - 34, 'CONTRA-ATAQUE!', '#fbbf24', true);
       this.emitParticles(this.px, this.py - 12, 18, '#fbbf24', 160, 4);
       this.hitstop = 0.055;
       this.addTrauma(0.32);
-      this.save.stats.ki = Math.min(eff.maxKi, this.save.stats.ki + 18);
+      this.save.stats.ki = Math.min(eff.maxKi, this.save.stats.ki + 20);
       for (const e of this.enemies) {
         if (e.state === 'ko') continue;
-        if (Math.hypot(e.x - this.px, e.y - this.py) < 76) {
-          this.damageEnemy(e, calculateDamage({ attackerPower: eff.str, defenderDefense: e.arch.defense, multiplier: 1.2, isCounter: true }), -kx, -ky, 220, true);
+        if (Math.hypot(e.x - this.px, e.y - this.py) < 78) {
+          this.damageEnemy(
+            e,
+            calculateDamage({ attackerPower: eff.str, defenderDefense: e.arch.defense, multiplier: 1.25, isCounter: true }),
+            -kx,
+            -ky,
+            220,
+            true,
+            true
+          );
         }
       }
-      this.pInvuln = 0.4;
+      this.pInvuln = 0.42;
       return;
     }
 
@@ -2106,7 +2788,7 @@ export class GameEngine {
     this.pInvuln = this.pBlocking ? 0.35 : 0.65;
     this.pvx += kx * 140;
     this.pvy += ky * 140;
-    this.spawnFloat(this.px, this.py - 28, this.pBlocking ? `-${dmg} BLOCK` : `-${dmg}`, this.pBlocking ? '#bae6fd' : '#f87171', !this.pBlocking);
+    this.spawnFloat(this.px, this.py - 28, this.pBlocking ? `-${dmg} DEF` : `-${dmg}`, this.pBlocking ? '#bae6fd' : '#f87171', !this.pBlocking);
     this.emitParticles(this.px, this.py - 12, 10, '#ef4444', 110, 3.5);
     this.addTrauma(this.pBlocking ? 0.15 : 0.4);
     gameAudio.sfx(this.pBlocking ? 'block' : 'hurt');
@@ -2186,18 +2868,52 @@ export class GameEngine {
         b.tickTimer = 0.14;
         const bx = Math.cos(b.angle);
         const by = Math.sin(b.angle);
-        for (const e of this.enemies) {
-          if (e.state === 'ko') continue;
-          const rx = e.x - b.x;
-          const ry = e.y - 10 - b.y;
+        if (b.friendly) {
+          for (const e of this.enemies) {
+            if (e.state === 'ko') continue;
+            const rx = e.x - b.x;
+            const ry = e.y - 10 - b.y;
+            const proj = rx * bx + ry * by;
+            if (proj < -12 || proj > b.length) continue;
+            const perp = Math.abs(rx * -by + ry * bx);
+            if (perp <= b.width * 0.65 + e.arch.radius) {
+              this.damageEnemy(e, b.damage, bx, by, 160, true, true);
+            }
+          }
+        } else {
+          const rx = this.px - b.x;
+          const ry = this.py - 10 - b.y;
           const proj = rx * bx + ry * by;
-          if (proj < -12 || proj > b.length) continue;
-          const perp = Math.abs(rx * -by + ry * bx);
-          if (perp <= b.width * 0.65 + e.arch.radius) {
-            this.damageEnemy(e, b.damage, bx, by, 160, true);
+          if (proj >= -10 && proj <= b.length) {
+            const perp = Math.abs(rx * -by + ry * bx);
+            if (perp <= b.width * 0.6 + 10) {
+              this.damagePlayer(b.damage, bx, by);
+            }
           }
         }
         this.emitParticles(b.x + bx * (Math.random() * b.length), b.y + by * (Math.random() * b.length), 3, '#bae6fd', 90, 3.5);
+      }
+    }
+  }
+
+  private updateShockwaves(dt: number) {
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) {
+        this.shockwaves.splice(i, 1);
+        continue;
+      }
+      const t = 1 - sw.life / sw.maxLife;
+      sw.radius = 14 + (sw.maxRadius - 14) * t;
+      if (!sw.hitPlayer) {
+        const d = Math.hypot(this.px - sw.x, this.py - sw.y);
+        if (Math.abs(d - sw.radius) < 18) {
+          sw.hitPlayer = true;
+          const nx = d > 0.01 ? (this.px - sw.x) / d : 0;
+          const ny = d > 0.01 ? (this.py - sw.y) / d : 1;
+          this.damagePlayer(sw.damage, nx, ny);
+        }
       }
     }
   }
@@ -2241,7 +2957,7 @@ export class GameEngine {
     for (const portal of this.map.portals) {
       if (ptx >= portal.x && ptx <= portal.x + portal.w && pty >= portal.y && pty <= portal.y + portal.h) {
         if (portal.requiredFlag && !this.save.flags[portal.requiredFlag]) {
-          this.showToast(portal.blockedMessage ?? 'This path is locked for now.');
+          this.showToast(portal.blockedMessage ?? 'Este caminho está bloqueado por enquanto.');
           const dv = this.dirVector(portal.direction);
           this.px -= dv.x * 24;
           this.py -= dv.y * 24;
@@ -2268,7 +2984,43 @@ export class GameEngine {
 
   private updateNpcs(dt: number) {
     for (const npc of this.npcs) {
-      if (!npc.patrol || npc.patrol.length === 0) continue;
+      if (npc.ambientActiveTimer && npc.ambientActiveTimer > 0) {
+        npc.ambientActiveTimer -= dt;
+        if (npc.ambientActiveTimer <= 0) npc.ambientActiveText = undefined;
+      }
+      // Subtle ambient chatter when player is nearby (never during cutscenes/dialogues)
+      if (
+        !this.activeCutscene &&
+        this.dialogueQueue.length === 0 &&
+        npc.ambientLines &&
+        npc.ambientLines.length > 0 &&
+        !npc.temp
+      ) {
+        const distP = Math.hypot(this.px - npc.x, this.py - npc.y);
+        if (distP < 150) {
+          npc.ambientTimer = (npc.ambientTimer ?? 4) - dt;
+          if (npc.ambientTimer <= 0) {
+            npc.ambientActiveText = npc.ambientLines[Math.floor(Math.random() * npc.ambientLines.length)];
+            npc.ambientActiveTimer = 2.9;
+            npc.ambientTimer = 6.5 + Math.random() * 5.0;
+          }
+        }
+      }
+
+      if (!npc.patrol || npc.patrol.length === 0) {
+        // Polite turn-to-face-player for stationary NPCs when standing right beside them
+        if (!this.activeCutscene && !npc.temp && !npc.isTravelShrine) {
+          const dx = this.px - npc.x;
+          const dy = this.py - npc.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 64) {
+            npc.dir = this.getDirToward(dx, dy);
+          } else if (npc.baseDir) {
+            npc.dir = npc.baseDir;
+          }
+        }
+        continue;
+      }
       if (npc.waitTimer > 0) {
         npc.waitTimer -= dt;
         continue;
@@ -2340,13 +3092,16 @@ export class GameEngine {
   private snapCamera() {
     this.camX = this.px;
     this.camY = this.py;
+    this.camZoomCurrent = this.zoom;
   }
 
   private updateCamera(dt: number) {
     const tx = this.camOverride ? this.camOverride.x : this.px;
     const ty = this.camOverride ? this.camOverride.y : this.py;
-    this.camX += (tx - this.camX) * Math.min(1, dt * 8);
-    this.camY += (ty - this.camY) * Math.min(1, dt * 8);
+    const tz = this.camZoomOverride ?? this.zoom;
+    this.camX += (tx - this.camX) * Math.min(1, dt * 6.5);
+    this.camY += (ty - this.camY) * Math.min(1, dt * 6.5);
+    this.camZoomCurrent += (tz - this.camZoomCurrent) * Math.min(1, dt * 5.0);
   }
 
   // Rendering
@@ -2361,8 +3116,9 @@ export class GameEngine {
     const sx = (Math.random() * 2 - 1) * shakeMag;
     const sy = (Math.random() * 2 - 1) * shakeMag;
 
-    const halfW = this.viewW / (2 * this.zoom);
-    const halfH = this.viewH / (2 * this.zoom);
+    const effZoom = this.camZoomCurrent || this.zoom;
+    const halfW = this.viewW / (2 * effZoom);
+    const halfH = this.viewH / (2 * effZoom);
     const mw = this.map.width * TILE_SIZE;
     const mh = this.map.height * TILE_SIZE;
 
@@ -2370,7 +3126,7 @@ export class GameEngine {
     const cy = mh <= halfH * 2 ? mh / 2 : Math.max(halfH, Math.min(mh - halfH, this.camY));
 
     ctx.save();
-    ctx.scale(this.zoom, this.zoom);
+    ctx.scale(effZoom, effZoom);
     ctx.translate(Math.round(halfW - cx + sx), Math.round(halfH - cy + sy));
 
     // Visible tile bounds
@@ -2477,16 +3233,38 @@ export class GameEngine {
       ctx.fillRect(pk.x - 1.5, y - 6, 3, 2);
     }
 
-    // Enemy attack telegraph rings / charge lines
+    // Enemy attack telegraph rings / charge lines / slams / beams
     for (const e of this.enemies) {
+      if (e.state === 'guard') {
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y - 10, e.arch.radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
       if (e.state !== 'windup') continue;
-      const pendingCharge = (e as unknown as { pendingCharge?: boolean }).pendingCharge;
-      if (pendingCharge) {
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+      if (e.pendingAttack === 'charge') {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.78)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(e.x, e.y);
-        ctx.lineTo(e.x + e.chargeDirX * 120, e.y + e.chargeDirY * 120);
+        ctx.lineTo(e.x + e.chargeDirX * 125, e.y + e.chargeDirY * 125);
+        ctx.stroke();
+      } else if (e.pendingAttack === 'beam') {
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y - 10);
+        ctx.lineTo(e.x + Math.cos(e.telegraphAngle) * 260, e.y - 10 + Math.sin(e.telegraphAngle) * 260);
+        ctx.stroke();
+      } else if (e.pendingAttack === 'slam') {
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.slamRadius || 92, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
       } else {
         ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
@@ -2495,6 +3273,18 @@ export class GameEngine {
         ctx.arc(e.x, e.y - 4, e.arch.radius + 10, 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+
+    // Expanding shockwave rings (ground slams)
+    for (const sw of this.shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Afterimages
@@ -2507,6 +3297,9 @@ export class GameEngine {
     }
     ctx.globalAlpha = 1;
 
+    // Determine tracked quest target for subtle NPC marker highlighting
+    const trackedDef = this.getActiveQuestDef();
+
     // Depth-sorted actors (NPCs, enemies, player)
     const drawList: { y: number; draw: () => void }[] = [];
 
@@ -2515,14 +3308,65 @@ export class GameEngine {
       drawList.push({
         y: npc.y,
         draw: () => {
-          drawCharacterSprite(ctx, npc.character, npc.x, npc.y, npc.dir, npc.walkPhase, { time: this.time });
-          // Quest/interact marker
-          if (npc.dialogueId || npc.isTravelShrine) {
-            const floatY = npc.y - 39 + Math.sin(this.time * 4 + npc.x) * 2;
-            ctx.fillStyle = npc.isTravelShrine ? '#38bdf8' : '#fbbf24';
-            ctx.font = 'bold 9px monospace';
+          drawCharacterSprite(ctx, npc.character, npc.x, npc.y, npc.dir, npc.walkPhase, {
+            attacking: npc.anim === 'attack' || npc.anim === 'blast',
+            charging: npc.anim === 'charge' || npc.anim === 'transform',
+            hurtFlash: npc.anim === 'hit',
+            kneeling: npc.anim === 'kneel',
+            leaping: npc.anim === 'leap',
+            smiling: npc.anim === 'smile',
+            time: this.time,
+          });
+          if (npc.emote) {
+            drawEmoteBubble(ctx, npc.x, npc.y, npc.emote, this.time);
+          } else if (npc.ambientActiveText && !this.activeCutscene && this.dialogueQueue.length === 0) {
+            const by = npc.y - 44 + Math.sin(this.time * 3 + npc.x) * 1.2;
+            ctx.save();
+            ctx.font = '600 8px "Barlow Condensed", sans-serif';
+            const tw = Math.min(130, ctx.measureText(npc.ambientActiveText).width + 10);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(npc.x - tw / 2, by - 9, tw, 13, 4);
+            ctx.fill();
+            ctx.stroke();
             ctx.textAlign = 'center';
-            ctx.fillText(npc.isTravelShrine ? '✦' : '!', npc.x, floatY);
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(npc.ambientActiveText, npc.x, by - 2.5);
+            ctx.restore();
+          } else if (!this.activeCutscene && (npc.dialogueId || npc.isTravelShrine)) {
+            const floatY = npc.y - 40 + Math.sin(this.time * 4 + npc.x) * 2;
+            const isMainTarget = trackedDef && trackedDef.targetNpc === npc.id && trackedDef.kind === 'main';
+            const isHerbsReady =
+              npc.id === 'yoru_home_npc' &&
+              Boolean(this.save.flags.quest_herbs_started && !this.save.flags.quest_herbs_done && (this.save.counters.herbs_gathered ?? 0) >= 3);
+            const isRadarReady =
+              npc.id === 'bulma_wc' &&
+              Boolean(this.save.flags.quest_radar_started && !this.save.flags.quest_radar_done && (this.save.counters.coils_gathered ?? 0) >= 2);
+            const isTaroReady =
+              npc.id === 'taro_bf' &&
+              Boolean(this.save.openedChests.includes('chest_taro_charm') && !this.save.flags.quest_taro_done);
+            let sym = '!';
+            let col = '#fbbf24';
+            if (npc.isTravelShrine) {
+              sym = '✦';
+              col = '#38bdf8';
+            } else if (isHerbsReady || isRadarReady || isTaroReady) {
+              sym = '?';
+              col = '#4ade80';
+            } else if (isMainTarget) {
+              sym = '★';
+              col = '#fde047';
+            }
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = 'rgba(9,13,22,0.9)';
+            ctx.strokeText(sym, npc.x, floatY);
+            ctx.fillStyle = col;
+            ctx.fillText(sym, npc.x, floatY);
           }
         },
       });
@@ -2556,18 +3400,23 @@ export class GameEngine {
           ctx.globalAlpha = 0.5;
         }
         drawCharacterSprite(ctx, this.getPlayerSpriteId(), 0, 0, this.pdir, this.pWalk, {
-          attacking: this.pAttackTimer > 0,
+          attacking: this.pAttackTimer > 0 || this.pAnim === 'attack' || this.pAnim === 'blast',
           attackStep: this.pAttackStep,
-          charging: this.pCharging,
-          hurtFlash: this.pHurtFlash > 0,
+          charging: this.pCharging || this.pAnim === 'charge' || this.pAnim === 'transform',
+          hurtFlash: this.pHurtFlash > 0 || this.pAnim === 'hit',
           blocking: this.pBlocking,
-          kneeling: this.pKneeling,
+          kneeling: this.pKneeling || this.pAnim === 'kneel',
+          leaping: this.pAnim === 'leap',
+          smiling: this.pAnim === 'smile',
           time: this.time,
         });
         ctx.restore();
+        if (this.pEmote) {
+          drawEmoteBubble(ctx, this.px, this.py, this.pEmote, this.time);
+        }
 
         // Melee slash arc visual!
-        if (this.pAttackTimer > 0) {
+        if (this.pAttackTimer > 0 || this.pAnim === 'attack') {
           const dv = this.dirVector(this.pdir);
           const ang = Math.atan2(dv.y, dv.x);
           ctx.save();
@@ -2601,6 +3450,62 @@ export class GameEngine {
       ctx.arc(0, 0, h * 0.65, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // Cinematic cutscene effects (beams, falling Saiyan pods, impact star bursts)
+    for (const fx of this.csEffects) {
+      const ratio = Math.max(0, fx.life / fx.maxLife);
+      if (fx.kind === 'beam') {
+        const ang = Math.atan2(fx.ty - fx.y, fx.tx - fx.x);
+        const len = Math.hypot(fx.tx - fx.x, fx.ty - fx.y);
+        const w = 18 * (0.55 + ratio * 0.65);
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = Math.min(1, ratio * 2);
+        ctx.fillStyle = fx.color;
+        ctx.fillRect(0, -w / 2, len, w);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, -w * 0.25, len, w * 0.5);
+        ctx.beginPath();
+        ctx.arc(len, 0, w * 0.95, 0, Math.PI * 2);
+        ctx.fillStyle = fx.color;
+        ctx.fill();
+        ctx.restore();
+      } else if (fx.kind === 'pod_land') {
+        const prog = 1 - ratio;
+        ctx.save();
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 10 * ratio;
+        ctx.globalAlpha = ratio;
+        ctx.beginPath();
+        ctx.moveTo(fx.x - 160 * (1 - prog * 0.4), fx.y - 220 * (1 - prog * 0.4));
+        ctx.lineTo(fx.x, fx.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#d6b48c';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, 14 + prog * 95, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (fx.kind === 'impact') {
+        const prog = 1 - ratio;
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        ctx.globalAlpha = ratio;
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8 + prog * 46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-16 * (0.5 + prog), -2, 32 * (0.5 + prog), 4);
+        }
+        ctx.restore();
+      }
     }
     ctx.globalAlpha = 1;
 
@@ -2650,6 +3555,38 @@ export class GameEngine {
       ctx.fillText(f.text, f.x, f.y);
     }
     ctx.globalAlpha = 1;
+    // Subtle directional objective indicator (never spoils secrets outside tracked quest)
+    if (!this.activeCutscene && this.dialogueQueue.length === 0 && this.screen === 'playing') {
+      const targetPos = this.getTrackedObjectiveWorldTarget();
+      if (targetPos) {
+        const dx = targetPos.x - this.px;
+        const dy = targetPos.y - this.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 64) {
+          const ang = Math.atan2(dy, dx);
+          const orbit = 32;
+          const ax = this.px + Math.cos(ang) * orbit;
+          const ay = this.py - 8 + Math.sin(ang) * orbit;
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 0.72 + Math.sin(this.time * 5) * 0.2;
+          ctx.fillStyle = targetPos.color;
+          ctx.strokeStyle = 'rgba(9, 13, 22, 0.9)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.lineTo(-4, -4);
+          ctx.lineTo(-2, 0);
+          ctx.lineTo(-4, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
     ctx.restore();
 
     // Atmospheric time-of-day tint
@@ -2676,16 +3613,147 @@ export class GameEngine {
     }
   }
 
-  private getActiveQuest(): { title: string; objective: string } {
+  private getActiveQuestDef() {
     const flags = this.save.flags;
+    if (this.save.trackedQuestId) {
+      const tracked = QUESTS.find((q) => q.id === this.save.trackedQuestId);
+      if (
+        tracked &&
+        (!tracked.visibleWhenFlag || flags[tracked.visibleWhenFlag]) &&
+        !flags[tracked.completedWhenFlag]
+      ) {
+        return tracked;
+      }
+    }
     for (const q of QUESTS) {
       if (q.kind !== 'main') continue;
       if (q.visibleWhenFlag && !flags[q.visibleWhenFlag]) continue;
       if (!flags[q.completedWhenFlag]) {
-        return { title: q.title, objective: q.objective };
+        return q;
       }
     }
-    return { title: 'Legacy Complete', objective: 'Explore secrets or start a new journey.' };
+    return null;
+  }
+
+  private getTrackedObjectiveWorldTarget(): { x: number; y: number; color: string } | null {
+    const q = this.getActiveQuestDef();
+    if (!q) return null;
+    const color = q.kind === 'main' ? '#fbbf24' : '#38bdf8';
+
+    // Handle turn-in states for side quests
+    if (q.id === 's_herbs' && (this.save.counters.herbs_gathered ?? 0) >= 3) {
+      if (this.mapId === 'yoru_home') {
+        const yoru = this.npcs.find((n) => n.id === 'yoru_home_npc');
+        if (yoru) return { x: yoru.x, y: yoru.y, color: '#4ade80' };
+      } else {
+        const p = findNextPortalToMap(WORLD_MAPS, this.mapId, 'yoru_home');
+        if (p) return { x: p.x * TILE_SIZE, y: p.y * TILE_SIZE, color: '#4ade80' };
+      }
+    }
+    if (q.id === 's_radar' && (this.save.counters.coils_gathered ?? 0) >= 2) {
+      if (this.mapId === 'west_city_outskirts') {
+        const bulma = this.npcs.find((n) => n.id === 'bulma_wc');
+        if (bulma) return { x: bulma.x, y: bulma.y, color: '#4ade80' };
+      } else {
+        const p = findNextPortalToMap(WORLD_MAPS, this.mapId, 'west_city_outskirts');
+        if (p) return { x: p.x * TILE_SIZE, y: p.y * TILE_SIZE, color: '#4ade80' };
+      }
+    }
+    if (q.id === 'm_prologue_spar' && !this.save.flags.dummy_defeated && this.mapId === 'yoru_home') {
+      const dummy = this.enemies.find((e) => e.spawnId === 'dummy_yh_1' && e.state !== 'ko');
+      if (dummy) return { x: dummy.x, y: dummy.y, color };
+    }
+
+    if (q.targetMap && q.targetMap !== this.mapId) {
+      const portal = findNextPortalToMap(WORLD_MAPS, this.mapId, q.targetMap);
+      if (portal) return { x: portal.x * TILE_SIZE, y: portal.y * TILE_SIZE, color };
+      return null;
+    }
+
+    if (q.targetSpawnId) {
+      const enemy = this.enemies.find((e) => e.spawnId === q.targetSpawnId && e.state !== 'ko');
+      if (enemy) return { x: enemy.x, y: enemy.y, color: '#f87171' };
+    }
+    if (q.targetChestId && !this.save.openedChests.includes(q.targetChestId)) {
+      const ch = this.map.chests.find((c) => c.id === q.targetChestId);
+      if (ch) return { x: ch.x * TILE_SIZE + 16, y: ch.y * TILE_SIZE + 16, color };
+    }
+    if (q.progressKey === 'herbs_gathered') {
+      const herb = this.destructibles.find((d) => !d.broken && d.dropType === 'herb');
+      if (herb) return { x: herb.x, y: herb.y, color: '#4ade80' };
+    }
+    if (q.progressKey === 'coils_gathered') {
+      const part = this.destructibles.find((d) => !d.broken && d.dropType === 'part');
+      if (part) return { x: part.x, y: part.y, color: '#38bdf8' };
+    }
+    if (q.targetNpc) {
+      const npc = this.npcs.find((n) => n.id === q.targetNpc && n.visible);
+      if (npc) return { x: npc.x, y: npc.y, color };
+    }
+    return null;
+  }
+
+  private getActiveQuest(): {
+    id: string | null;
+    kind: 'main' | 'side';
+    title: string;
+    objective: string;
+    nextStep: string | null;
+    locationName: string | null;
+    progress: { current: number; target: number } | null;
+  } {
+    const q = this.getActiveQuestDef();
+    if (!q) {
+      return {
+        id: null,
+        kind: 'main',
+        title: 'Legado Concluído',
+        objective: 'Explore segredos restantes ou inicie uma nova jornada.',
+        nextStep: null,
+        locationName: null,
+        progress: null,
+      };
+    }
+
+    let progress: { current: number; target: number } | null = null;
+    if (q.progressKey && q.targetCount) {
+      progress = {
+        current: Math.min(this.save.counters[q.progressKey] ?? 0, q.targetCount),
+        target: q.targetCount,
+      };
+    } else if (q.progressFlags && q.targetCount) {
+      const doneCount = q.progressFlags.filter((f) => this.save.flags[f]).length;
+      progress = {
+        current: Math.min(doneCount, q.targetCount),
+        target: q.targetCount,
+      };
+    }
+
+    let objective = q.objective;
+    let nextStep = q.nextStep ?? null;
+    if (q.id === 's_herbs' && (this.save.counters.herbs_gathered ?? 0) >= 3) {
+      objective = 'Volte até Yoru na Casa de Yoru para entregar as 3 ervas.';
+      nextStep = 'Fale com Yoru ([E]) para concluir a missão.';
+    } else if (q.id === 's_radar' && (this.save.counters.coils_gathered ?? 0) >= 2) {
+      objective = 'Entregue as 2 Bobinas de Rastreador para Bulma na Cidade do Oeste.';
+      nextStep = 'Fale com Bulma ([E]) perto do laboratório.';
+    } else if (q.id === 'm_prologue_spar' && this.save.flags.dummy_defeated) {
+      objective = 'Fale com Yoru no pátio da Casa de Yoru.';
+      nextStep = 'Aproxime-se de Yoru e pressione [E].';
+    } else if (q.id === 's_child_taro' && this.save.openedChests.includes('chest_taro_charm')) {
+      objective = 'Devolva o Amuleto de Madeira para Taro perto da ponte.';
+      nextStep = 'Fale com Taro ([E]) na Floresta de Bambu.';
+    }
+
+    return {
+      id: q.id,
+      kind: q.kind,
+      title: q.title,
+      objective,
+      nextStep,
+      locationName: q.locationName ?? null,
+      progress,
+    };
   }
 
   private emitHud() {
@@ -2722,8 +3790,13 @@ export class GameEngine {
       dodgeCooldown: this.pDodgeCooldown,
       blastCooldown: this.pBlastCooldown,
       unlockedSkills: [...this.save.unlockedSkills],
+      activeQuestId: q.id,
+      activeQuestKind: q.kind,
       activeQuestTitle: q.title,
       activeQuestObjective: q.objective,
+      activeQuestNextStep: q.nextStep,
+      activeQuestLocation: q.locationName,
+      activeQuestProgress: q.progress,
       interactPrompt: this.getInteractPrompt(),
       areaBanner: this.areaBanner
         ? {

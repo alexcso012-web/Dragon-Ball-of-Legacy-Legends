@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { COLLECTIBLES, ITEMS, SKILLS } from '../game/data/characters';
-import { FAST_TRAVEL_NODES } from '../game/data/maps';
+import { FAST_TRAVEL_NODES, WORLD_MAPS } from '../game/data/maps';
 import { QUESTS } from '../game/data/quests';
 import { deleteSlot, listSaveSlots } from '../game/save';
 import type { GameSettings, SaveData } from '../game/types';
@@ -16,11 +16,30 @@ interface MenuModalProps {
   onUseItem: (id: string) => void;
   onEquipItem: (id: string) => void;
   onEquipSpecial: (skillId: string) => void;
+  onTrackQuest: (questId: string | null) => void;
   onSaveSlot: (slotId: string) => void;
   onLoadSlot: (data: SaveData) => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onReturnTitle: () => void;
 }
+
+const EQUIP_SLOT_LABELS: Record<'uniform' | 'wrist' | 'charm', string> = {
+  uniform: 'Uniforme',
+  wrist: 'Pulso',
+  charm: 'Amuleto',
+};
+
+const DIFFICULTY_LABELS: Record<'story' | 'balanced' | 'saiyan', string> = {
+  story: 'História',
+  balanced: 'Equilibrado',
+  saiyan: 'Saiyajin',
+};
+
+const TOUCH_MODE_LABELS: Record<'auto' | 'always' | 'off', string> = {
+  auto: 'Auto',
+  always: 'Sempre',
+  off: 'Desligado',
+};
 
 export function MenuModal({
   save,
@@ -31,6 +50,7 @@ export function MenuModal({
   onUseItem,
   onEquipItem,
   onEquipSpecial,
+  onTrackQuest,
   onSaveSlot,
   onLoadSlot,
   onUpdateSettings,
@@ -44,14 +64,14 @@ export function MenuModal({
 
   const tabs: { id: Tab; label: string }[] =
     mode === 'load_only'
-      ? [{ id: 'save', label: 'Load Save' }]
+      ? [{ id: 'save', label: 'Carregar Jogo' }]
       : [
           { id: 'status', label: 'Status' },
-          { id: 'skills', label: 'Skills' },
-          { id: 'items', label: 'Items' },
-          { id: 'quests', label: 'Quests' },
-          { id: 'save', label: 'Save / Load' },
-          { id: 'settings', label: 'Settings' },
+          { id: 'skills', label: 'Técnicas' },
+          { id: 'items', label: 'Itens' },
+          { id: 'quests', label: 'Missões' },
+          { id: 'save', label: 'Salvar / Carregar' },
+          { id: 'settings', label: 'Configurações' },
         ];
 
   const formatTime = (sec: number) => {
@@ -66,12 +86,12 @@ export function MenuModal({
       <div
         className="rpg-panel flex h-full max-h-[620px] w-full max-w-3xl flex-col rounded-md overflow-hidden"
         role="dialog"
-        aria-label={mode === 'load_only' ? 'Load Saved Game' : 'Game Menu'}
+        aria-label={mode === 'load_only' ? 'Carregar Jogo Salvo' : 'Menu do Jogo'}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-600/80 px-4 py-3 bg-[#091122]">
           <h2 className="font-display text-2xl font-extrabold tracking-wide text-amber-300">
-            {mode === 'load_only' ? 'LOAD SAVE' : 'PAUSE MENU'}
+            {mode === 'load_only' ? 'CARREGAR JOGO' : 'MENU DE PAUSA'}
           </h2>
           <div className="flex items-center gap-2">
             {mode === 'pause' && (
@@ -80,7 +100,7 @@ export function MenuModal({
                 onClick={onResume}
                 className="rpg-btn rounded border-2 border-amber-300 bg-amber-500 px-4 py-1 text-xs font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
               >
-                Resume
+                Continuar
               </button>
             )}
             <button
@@ -88,7 +108,7 @@ export function MenuModal({
               onClick={mode === 'load_only' ? onResume : onReturnTitle}
               className="rpg-btn rounded border border-slate-400 bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-200 hover:border-amber-300 cursor-pointer"
             >
-              {mode === 'load_only' ? 'Close' : 'Title Screen'}
+              {mode === 'load_only' ? 'Fechar' : 'Tela Inicial'}
             </button>
           </div>
         </div>
@@ -119,32 +139,32 @@ export function MenuModal({
               <div className="space-y-3">
                 <div className="border-b border-slate-700 pb-2">
                   <div className="font-display text-2xl font-extrabold text-amber-300">
-                    LIAM · LV.{save.stats.level}
+                    LIAM · NV.{save.stats.level}
                   </div>
                   <div className="text-xs text-slate-300 flex flex-wrap gap-x-2">
-                    <span>Power Level <strong className="font-mono-num text-sky-300">{save.stats.powerLevelNarrative.toLocaleString()}</strong></span>
+                    <span>Nível de Poder <strong className="font-mono-num text-sky-300">{save.stats.powerLevelNarrative.toLocaleString('pt-BR')}</strong></span>
                     <span>·</span>
                     <span className="font-mono-num text-amber-300">{save.stats.zeni} Zeni</span>
                   </div>
                   <div className="mt-1 text-xs text-slate-400">
-                    XP: <span className="font-mono-num text-slate-200">{save.stats.xp} / {save.stats.xpToNext}</span> · Playtime: <span className="font-mono-num text-slate-200">{formatTime(save.playTimeSec)}</span>
+                    XP: <span className="font-mono-num text-slate-200">{save.stats.xp} / {save.stats.xpToNext}</span> · Tempo: <span className="font-mono-num text-slate-200">{formatTime(save.playTimeSec)}</span>
                   </div>
                 </div>
 
                 <div>
                   <div className="text-xs font-bold text-slate-300 mb-2">
-                    Skill Points Available:{' '}
+                    Pontos de Habilidade:{' '}
                     <span className="font-mono-num text-amber-300">{save.stats.skillPoints}</span>
                   </div>
                   <div className="space-y-1.5">
                     {(
                       [
-                        ['hp', 'Max HP', save.stats.maxHp],
-                        ['ki', 'Max KI', save.stats.maxKi],
-                        ['str', 'Strength', save.stats.str],
-                        ['def', 'Defense', save.stats.def],
-                        ['kiPow', 'Ki Power', save.stats.kiPow],
-                        ['spd', 'Speed', save.stats.spd],
+                        ['hp', 'Vida Máx.', save.stats.maxHp],
+                        ['ki', 'Ki Máx.', save.stats.maxKi],
+                        ['str', 'Força', save.stats.str],
+                        ['def', 'Defesa', save.stats.def],
+                        ['kiPow', 'Poder de Ki', save.stats.kiPow],
+                        ['spd', 'Velocidade', save.stats.spd],
                       ] as const
                     ).map(([key, label, val]) => (
                       <div key={key} className="flex items-center justify-between border border-slate-700/80 bg-slate-900/70 rounded px-3 py-1.5">
@@ -168,26 +188,26 @@ export function MenuModal({
               </div>
 
               <div className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-slate-200">Equipped Gear</h3>
+                <h3 className="font-display text-lg font-bold text-slate-200">Equipamento</h3>
                 {(['uniform', 'wrist', 'charm'] as const).map((slot) => {
                   const id = save.equipment[slot];
                   const item = id ? ITEMS[id] : null;
                   return (
                     <div key={slot} className="rounded border border-slate-700 bg-slate-900/65 p-2.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{slot}</div>
-                      <div className="font-semibold text-amber-200">{item ? item.name : 'None'}</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{EQUIP_SLOT_LABELS[slot]}</div>
+                      <div className="font-semibold text-amber-200">{item ? item.name : 'Nenhum'}</div>
                       {item && <div className="text-xs text-slate-300 mt-0.5">{item.desc}</div>}
                     </div>
                   );
                 })}
 
-                <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Collectibles ({save.collectibles.length}/{COLLECTIBLES.length})</h3>
+                <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Relíquias ({save.collectibles.length}/{COLLECTIBLES.length})</h3>
                 <div className="space-y-1 text-xs">
                   {COLLECTIBLES.map((c) => {
                     const owned = save.collectibles.includes(c.id);
                     return (
                       <div key={c.id} className={`flex justify-between border-b border-slate-800 py-1 ${owned ? 'text-emerald-300' : 'text-slate-500'}`}>
-                        <span>{owned ? c.name : 'Undiscovered Relic'}</span>
+                        <span>{owned ? c.name : 'Relíquia Desconhecida'}</span>
                         <span>{c.zone}</span>
                       </div>
                     );
@@ -230,10 +250,10 @@ export function MenuModal({
                           equipped ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                         }`}
                       >
-                        {equipped ? 'Equipped [I]' : 'Equip [I]'}
+                        {equipped ? 'Equipada [I]' : 'Equipar [I]'}
                       </button>
                     )}
-                    {!unlocked && <span className="text-xs text-slate-400">Unlocks via story / Lv.</span>}
+                    {!unlocked && <span className="text-xs text-slate-400">Desbloqueia na história / Nv.</span>}
                   </div>
                 );
               })}
@@ -243,7 +263,7 @@ export function MenuModal({
           {tab === 'items' && (
             <div className="space-y-2">
               {Object.entries(save.inventory).length === 0 && (
-                <p className="text-slate-400 text-center py-8">Your pack is empty.</p>
+                <p className="text-slate-400 text-center py-8">Sua mochila está vazia.</p>
               )}
               {Object.entries(save.inventory).map(([id, qty]) => {
                 const item = ITEMS[id];
@@ -258,7 +278,7 @@ export function MenuModal({
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-white">{item.name}</span>
                         <span className="font-mono-num text-xs text-amber-300">×{qty}</span>
-                        {isEquipped && <span className="text-[11px] font-bold text-emerald-400">Equipped</span>}
+                        {isEquipped && <span className="text-[11px] font-bold text-emerald-400">Equipado</span>}
                       </div>
                       <p className="text-xs text-slate-300 truncate">{item.desc}</p>
                     </div>
@@ -269,7 +289,7 @@ export function MenuModal({
                           onClick={() => onUseItem(id)}
                           className="rpg-btn rounded bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-500 cursor-pointer"
                         >
-                          Use
+                          Usar
                         </button>
                       )}
                       {item.category === 'equipment' && !isEquipped && (
@@ -278,7 +298,7 @@ export function MenuModal({
                           onClick={() => onEquipItem(id)}
                           className="rpg-btn rounded bg-amber-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
                         >
-                          Equip
+                          Equipar
                         </button>
                       )}
                     </div>
@@ -292,25 +312,72 @@ export function MenuModal({
             <div className="space-y-2.5">
               {QUESTS.filter((q) => !q.visibleWhenFlag || save.flags[q.visibleWhenFlag]).map((q) => {
                 const done = Boolean(save.flags[q.completedWhenFlag]);
-                const progress = q.progressKey ? save.counters[q.progressKey] ?? 0 : null;
+                const tracked = save.trackedQuestId === q.id;
+                const progressText = q.progressFlags?.length
+                  ? `${q.progressFlags.filter((f) => save.flags[f]).length} / ${q.progressFlags.length}`
+                  : q.progressKey && q.targetCount
+                    ? `${Math.min(save.counters[q.progressKey] ?? 0, q.targetCount)} / ${q.targetCount}`
+                    : null;
+                const rewardItemName = q.rewardItem ? ITEMS[q.rewardItem]?.name : null;
+
                 return (
-                  <div key={q.id} className={`rounded border p-3 ${done ? 'border-emerald-700/70 bg-emerald-950/25' : 'border-slate-700 bg-slate-900/75'}`}>
-                    <div className="flex items-center justify-between gap-2">
+                  <div
+                    key={q.id}
+                    className={`rounded border p-3 ${
+                      done
+                        ? 'border-emerald-700/70 bg-emerald-950/25'
+                        : tracked
+                          ? 'border-amber-400 bg-amber-950/20'
+                          : 'border-slate-700 bg-slate-900/75'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-display text-lg font-bold text-amber-300">
                         {q.title}
                       </span>
-                      <span className={`text-[11px] font-bold ${done ? 'text-emerald-400' : 'text-sky-300'}`}>
-                        {done ? 'Completed' : q.kind === 'main' ? 'Main Story' : 'Side Quest'}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[11px] font-bold ${done ? 'text-emerald-400' : q.kind === 'main' ? 'text-amber-200' : 'text-sky-300'}`}>
+                          {done ? 'Concluída' : q.kind === 'main' ? 'História Principal' : 'Missão Secundária'}
+                        </span>
+                        {!done && (
+                          <button
+                            type="button"
+                            onClick={() => onTrackQuest(tracked ? null : q.id)}
+                            className={`rpg-btn rounded px-2.5 py-0.5 text-[11px] font-bold cursor-pointer ${
+                              tracked
+                                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                                : 'border border-slate-500 bg-slate-800 text-slate-200 hover:border-amber-300'
+                            }`}
+                          >
+                            {tracked ? 'Rastreando' : 'Rastrear'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">{q.objective}</p>
-                    {progress !== null && q.targetCount && !done && (
+                    {!done && (q.locationName || q.nextStep) && (
+                      <div className="mt-1.5 rounded bg-slate-950/60 border border-slate-800 px-2.5 py-1 text-[11px] text-slate-200 space-y-0.5">
+                        {q.locationName && (
+                          <div>
+                            <span className="text-slate-400">Local:</span>{' '}
+                            <span className="text-sky-300 font-semibold">{q.locationName}</span>
+                          </div>
+                        )}
+                        {q.nextStep && (
+                          <div>
+                            <span className="text-slate-400">Próximo passo:</span>{' '}
+                            <span className="text-amber-100">{q.nextStep}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {progressText && !done && (
                       <div className="mt-1 font-mono-num text-[11px] text-amber-200">
-                        Progress: {Math.min(progress, q.targetCount)} / {q.targetCount}
+                        Progresso: {progressText}
                       </div>
                     )}
                     <div className="mt-1 text-[11px] text-slate-400 font-mono-num">
-                      Reward: {q.rewardXp} XP · {q.rewardZeni} Zeni
+                      Recompensa: {q.rewardXp} XP · {q.rewardZeni} Zeni{rewardItemName ? ` · ${rewardItemName}` : ''}
                     </div>
                   </div>
                 );
@@ -326,10 +393,10 @@ export function MenuModal({
                     <div className="font-display text-lg font-bold text-amber-300">{s.label}</div>
                     {s.save ? (
                       <div className="text-xs text-slate-300 font-mono-num">
-                        Lv.{s.save.stats.level} · {s.save.mapId.replace(/_/g, ' ')} · {formatTime(s.save.playTimeSec)} · PL {s.save.stats.powerLevelNarrative.toLocaleString()}
+                        Nv.{s.save.stats.level} · {WORLD_MAPS[s.save.mapId]?.name ?? s.save.mapId.replace(/_/g, ' ')} · {formatTime(s.save.playTimeSec)} · PL {s.save.stats.powerLevelNarrative.toLocaleString('pt-BR')}
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-500">Empty slot</div>
+                      <div className="text-xs text-slate-500">Espaço vazio</div>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -342,7 +409,7 @@ export function MenuModal({
                         }}
                         className="rpg-btn rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
                       >
-                        Save
+                        Salvar
                       </button>
                     )}
                     {s.save && (
@@ -351,7 +418,7 @@ export function MenuModal({
                         onClick={() => s.save && onLoadSlot(s.save)}
                         className="rpg-btn rounded bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500 cursor-pointer"
                       >
-                        Load
+                        Carregar
                       </button>
                     )}
                     {s.save && s.slotId !== 'autosave' && (
@@ -363,7 +430,7 @@ export function MenuModal({
                         }}
                         className="rpg-btn rounded border border-red-400/60 px-2.5 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-950 cursor-pointer"
                       >
-                        Delete
+                        Apagar
                       </button>
                     )}
                   </div>
@@ -374,7 +441,7 @@ export function MenuModal({
 
           {tab === 'settings' && (
             <div className="space-y-4 max-w-md">
-              <SettingRow label={`Music Volume (${Math.round(settings.musicVolume * 100)}%)`}>
+              <SettingRow label={`Volume da Música (${Math.round(settings.musicVolume * 100)}%)`}>
                 <input
                   type="range"
                   min={0}
@@ -385,7 +452,7 @@ export function MenuModal({
                   className="w-full accent-amber-400"
                 />
               </SettingRow>
-              <SettingRow label={`SFX Volume (${Math.round(settings.sfxVolume * 100)}%)`}>
+              <SettingRow label={`Volume dos Efeitos (${Math.round(settings.sfxVolume * 100)}%)`}>
                 <input
                   type="range"
                   min={0}
@@ -396,39 +463,39 @@ export function MenuModal({
                   className="w-full accent-amber-400"
                 />
               </SettingRow>
-              <SettingRow label="Difficulty">
+              <SettingRow label="Dificuldade">
                 <div className="flex gap-2">
                   {(['story', 'balanced', 'saiyan'] as const).map((d) => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => onUpdateSettings({ difficulty: d })}
-                      className={`rounded px-3 py-1 text-xs font-bold capitalize cursor-pointer ${
+                      className={`rounded px-3 py-1 text-xs font-bold cursor-pointer ${
                         settings.difficulty === d ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                       }`}
                     >
-                      {d}
+                      {DIFFICULTY_LABELS[d]}
                     </button>
                   ))}
                 </div>
               </SettingRow>
-              <SettingRow label="Touch Controls">
+              <SettingRow label="Controles por Toque">
                 <div className="flex gap-2">
                   {(['auto', 'always', 'off'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => onUpdateSettings({ showTouchControls: m })}
-                      className={`rounded px-3 py-1 text-xs font-bold capitalize cursor-pointer ${
+                      className={`rounded px-3 py-1 text-xs font-bold cursor-pointer ${
                         settings.showTouchControls === m ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                       }`}
                     >
-                      {m}
+                      {TOUCH_MODE_LABELS[m]}
                     </button>
                   ))}
                 </div>
               </SettingRow>
-              <SettingRow label={`Touch Opacity (${Math.round(settings.touchOpacity * 100)}%)`}>
+              <SettingRow label={`Opacidade do Toque (${Math.round(settings.touchOpacity * 100)}%)`}>
                 <input
                   type="range"
                   min={0.35}
@@ -439,7 +506,7 @@ export function MenuModal({
                   className="w-full accent-amber-400"
                 />
               </SettingRow>
-              <SettingRow label={`Touch Button Scale (${Math.round(settings.touchScale * 100)}%)`}>
+              <SettingRow label={`Tamanho dos Botões (${Math.round(settings.touchScale * 100)}%)`}>
                 <input
                   type="range"
                   min={0.8}
@@ -457,7 +524,7 @@ export function MenuModal({
                   onChange={(e) => onUpdateSettings({ touchSwap: e.target.checked })}
                   className="accent-amber-400"
                 />
-                Swap joystick & action buttons (left-handed)
+                Inverter joystick e botões de ação (canhoto)
               </label>
             </div>
           )}
@@ -489,14 +556,14 @@ export function ShopModal({
 }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-4">
-      <div className="rpg-panel flex max-h-[540px] w-full max-w-lg flex-col rounded-md overflow-hidden" role="dialog" aria-label="Shop">
+      <div className="rpg-panel flex max-h-[540px] w-full max-w-lg flex-col rounded-md overflow-hidden" role="dialog" aria-label="Loja">
         <div className="flex items-center justify-between border-b border-slate-600 px-4 py-3 bg-[#091122]">
           <div>
-            <h2 className="font-display text-2xl font-extrabold text-amber-300">SUPPLIES & GEAR</h2>
-            <div className="font-mono-num text-xs text-amber-200">{zeni} Zeni available</div>
+            <h2 className="font-display text-2xl font-extrabold text-amber-300">SUPRIMENTOS E EQUIPAMENTOS</h2>
+            <div className="font-mono-num text-xs text-amber-200">{zeni} Zeni disponíveis</div>
           </div>
           <button type="button" onClick={onClose} className="rpg-btn rounded border border-slate-400 px-3 py-1 text-xs font-bold text-slate-200 cursor-pointer">
-            Close
+            Fechar
           </button>
         </div>
         <div className="rpg-scroll overflow-y-auto p-3 space-y-2">
@@ -542,11 +609,11 @@ export function FastTravelModal({
 }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-4">
-      <div className="rpg-panel flex max-h-[520px] w-full max-w-md flex-col rounded-md overflow-hidden" role="dialog" aria-label="Fast Travel">
+      <div className="rpg-panel flex max-h-[520px] w-full max-w-md flex-col rounded-md overflow-hidden" role="dialog" aria-label="Viagem Rápida">
         <div className="flex items-center justify-between border-b border-slate-600 px-4 py-3 bg-[#091122]">
-          <h2 className="font-display text-2xl font-extrabold text-sky-300">WAYSHRINE TRAVEL</h2>
+          <h2 className="font-display text-2xl font-extrabold text-sky-300">VIAGEM POR MARCO</h2>
           <button type="button" onClick={onClose} className="rpg-btn rounded border border-slate-400 px-3 py-1 text-xs font-bold text-slate-200 cursor-pointer">
-            Close
+            Fechar
           </button>
         </div>
         <div className="rpg-scroll overflow-y-auto p-3 space-y-2">
@@ -568,10 +635,10 @@ export function FastTravelModal({
                 }`}
               >
                 <div>
-                  <div className="font-semibold text-sm">{known ? n.name : 'Undiscovered Region'}</div>
+                  <div className="font-semibold text-sm">{known ? n.name : 'Região Desconhecida'}</div>
                   <div className="text-[11px] text-slate-400">{n.region}</div>
                 </div>
-                <span className="text-xs font-bold">{here ? 'Here' : known ? 'Travel' : 'Locked'}</span>
+                <span className="text-xs font-bold">{here ? 'Aqui' : known ? 'Viajar' : 'Bloqueado'}</span>
               </button>
             );
           })}

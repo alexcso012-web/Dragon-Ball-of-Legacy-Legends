@@ -10,9 +10,11 @@ export type CharacterId =
   | 'yoru'
   | 'abel'
   | 'goku'
+  | 'goku_child'
   | 'piccolo'
   | 'gohan'
   | 'bulma'
+  | 'bulma_teen'
   | 'kuririn'
   | 'raditz'
   | 'nappa'
@@ -23,6 +25,9 @@ export type CharacterId =
   | 'elder'
   | 'fighter_a'
   | 'fighter_b'
+  | 'fighter_c'
+  | 'fighter_d'
+  | 'villager_kid'
   | 'civilian_a'
   | 'civilian_b';
 
@@ -127,6 +132,16 @@ export interface MapNpcDef {
   isTrainer?: boolean;
   isTravelShrine?: boolean;
   label?: string;
+  ambientLines?: string[];
+}
+
+export type SpawnLifecycleStatus = 'alive' | 'defeated' | 'waiting_respawn' | 'eligible';
+
+export interface SpawnRecord {
+  status: SpawnLifecycleStatus;
+  defeatedAtSec: number;
+  respawnAtSec: number;
+  lastSeenAtSec: number;
 }
 
 export interface MapEnemySpawn {
@@ -135,6 +150,7 @@ export interface MapEnemySpawn {
   x: number; // tile col
   y: number; // tile row
   respawns?: boolean;
+  respawnCooldownSec?: number;
   visibleWhenFlag?: string;
   hiddenWhenFlag?: string;
   isBoss?: boolean;
@@ -152,6 +168,10 @@ export type EnemyKind =
   | 'saibaman'
   | 'dojo_challenger_1'
   | 'dojo_challenger_2'
+  | 'yoru_spar'
+  | 'goku_child_spar'
+  | 'tourney_speedster'
+  | 'tourney_monk'
   | 'tournament_f1'
   | 'tournament_f2'
   | 'abel_tournament'
@@ -256,9 +276,16 @@ export interface QuestDef {
   arc: StoryArc;
   summary: string;
   objective: string;
+  nextStep?: string;
+  locationName?: string;
   targetMap?: string;
+  targetNpc?: string;
+  targetNpcName?: string;
+  targetChestId?: string;
+  targetSpawnId?: string;
   targetCount?: number;
   progressKey?: string;
+  progressFlags?: string[];
   rewardXp: number;
   rewardZeni: number;
   rewardItem?: string;
@@ -285,14 +312,18 @@ export interface DialogueLine {
   choices?: DialogueChoice[];
 }
 
+export type CutsceneEmote = '!' | '?' | 'heart' | 'music' | 'anger' | 'dots' | 'spark' | 'sweat';
+
 export type CutsceneAction =
   | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
-  | { type: 'move'; actor: string; x: number; y: number; duration: number; dir?: Direction }
+  | { type: 'move'; actor: string; x: number; y: number; duration: number; dir?: Direction; async?: boolean }
+  | { type: 'face'; actor: string; dir: Direction }
+  | { type: 'emote'; actor: string; emote: CutsceneEmote; duration: number }
   | { type: 'spawn'; actor: string; character: CharacterId; x: number; y: number; dir?: Direction; name?: string }
   | { type: 'remove'; actor: string }
-  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap'; duration: number }
-  | { type: 'camera'; x: number; y: number; duration: number; reset?: boolean }
-  | { type: 'effect'; kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land'; x?: number; y?: number; tx?: number; ty?: number; color?: string; duration: number }
+  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap'; duration: number; async?: boolean }
+  | { type: 'camera'; x: number; y: number; duration: number; zoom?: number; reset?: boolean }
+  | { type: 'effect'; kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land' | 'impact'; x?: number; y?: number; tx?: number; ty?: number; color?: string; duration: number; async?: boolean }
   | { type: 'banner'; title: string; subtitle?: string; duration: number }
   | { type: 'music'; track: string }
   | { type: 'setFlag'; flag: string; value?: boolean }
@@ -375,6 +406,10 @@ export interface SaveData {
   openedChests: string[];
   collectibles: string[];
   discoveredMaps: string[];
+  spawnRegistry?: Record<string, SpawnRecord>;
+  brokenDestructibles?: string[];
+  rewardedQuests?: string[];
+  trackedQuestId?: string | null;
   settings: GameSettings;
 }
 
@@ -405,8 +440,13 @@ export interface HudSnapshot {
   dodgeCooldown: number;
   blastCooldown: number;
   unlockedSkills: string[];
+  activeQuestId: string | null;
+  activeQuestKind: 'main' | 'side';
   activeQuestTitle: string;
   activeQuestObjective: string;
+  activeQuestNextStep: string | null;
+  activeQuestLocation: string | null;
+  activeQuestProgress: { current: number; target: number } | null;
   interactPrompt: string | null;
   areaBanner: { title: string; subtitle: string; alpha: number } | null;
   boss: {

@@ -39,14 +39,14 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
       {/* Top row: Compact corner status + utility controls */}
       <div className="flex items-start justify-between gap-2">
         {/* Top-left: Liam Vitality & Power Level */}
-        <div className={`rpg-panel rounded-md px-3 py-2 min-w-[205px] max-w-[260px] transition-opacity ${hud.letterbox ? 'opacity-0' : 'opacity-100'}`}>
+        <div className={`rpg-panel rounded-md px-3 py-2 min-w-[215px] max-w-[270px] sm:max-w-[310px] transition-opacity ${hud.letterbox ? 'opacity-0' : 'opacity-100'}`}>
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex items-baseline gap-1.5">
               <span className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-none">
                 LIAM
               </span>
               <span className="font-mono-num text-[11px] font-bold text-slate-300">
-                LV.{hud.level}
+                NV.{hud.level}
               </span>
               {hud.transformed && (
                 <span className="font-display text-xs font-extrabold tracking-wider text-emerald-400">
@@ -55,13 +55,13 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
               )}
             </div>
             <span className="font-mono-num text-[10px] font-bold text-sky-300">
-              PL {hud.powerLevel.toLocaleString()}
+              PL {hud.powerLevel.toLocaleString('pt-BR')}
             </span>
           </div>
 
           {/* HP Bar with delayed trailing ghost bar */}
           <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="font-mono-num text-[9px] font-bold text-emerald-300 w-4">HP</span>
+            <span className="font-mono-num text-[9px] font-bold text-emerald-300 w-6">VIDA</span>
             <div className="relative h-2.5 flex-1 overflow-hidden rounded-[2px] bg-slate-950 border border-slate-600">
               <div
                 className="absolute inset-y-0 left-0 bg-amber-300/80 transition-transform duration-150 origin-left"
@@ -79,7 +79,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
 
           {/* KI Bar */}
           <div className="mt-1 flex items-center gap-1.5">
-            <span className="font-mono-num text-[9px] font-bold text-sky-300 w-4">KI</span>
+            <span className="font-mono-num text-[9px] font-bold text-sky-300 w-6">KI</span>
             <div className="relative h-2 flex-1 overflow-hidden rounded-[2px] bg-slate-950 border border-slate-600">
               <div
                 className={`absolute inset-y-0 left-0 origin-left ${hud.transformed ? 'bg-emerald-400' : 'bg-sky-400'}`}
@@ -91,12 +91,25 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
             </span>
           </div>
 
-          {/* Active Objective one-liner */}
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-amber-200/95 truncate border-t border-slate-700/80 pt-1">
-            <span className="truncate">{hud.activeQuestObjective}</span>
-            {hud.skillPoints > 0 && (
-              <span className="font-mono-num shrink-0 font-bold text-amber-300">+{hud.skillPoints}SP</span>
-            )}
+          {/* Active Quest Tracker */}
+          <div className="mt-1.5 border-t border-slate-700/80 pt-1 space-y-0.5">
+            <div className="flex items-center justify-between gap-2 text-[9px] font-bold tracking-wide">
+              <span className={hud.activeQuestKind === 'side' ? 'text-sky-300' : 'text-amber-300'}>
+                {hud.activeQuestKind === 'side' ? '[SECUNDÁRIA]' : '[PRINCIPAL]'}
+                {hud.activeQuestProgress ? ` · ${hud.activeQuestProgress.current}/${hud.activeQuestProgress.target}` : ''}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {hud.activeQuestLocation && (
+                  <span className="text-slate-400 truncate max-w-[115px]">{hud.activeQuestLocation}</span>
+                )}
+                {hud.skillPoints > 0 && (
+                  <span className="font-mono-num text-amber-300">+{hud.skillPoints}PH</span>
+                )}
+              </div>
+            </div>
+            <div className="text-[10px] text-amber-100/95 truncate" title={hud.activeQuestNextStep || hud.activeQuestObjective}>
+              {hud.activeQuestNextStep || hud.activeQuestObjective}
+            </div>
           </div>
         </div>
 
@@ -108,8 +121,8 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
                 {hud.boss.name}
               </span>
               <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
-                P{hud.boss.phase}/{hud.boss.phases}
-                {hud.boss.powerLevel ? ` · PL ${hud.boss.powerLevel.toLocaleString()}` : ''}
+                F{hud.boss.phase}/{hud.boss.phases}
+                {hud.boss.powerLevel ? ` · PL ${hud.boss.powerLevel.toLocaleString('pt-BR')}` : ''}
               </span>
             </div>
             <div className="relative mt-1 h-2.5 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
@@ -129,13 +142,13 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
         <div className={`pointer-events-auto flex items-center gap-1.5 shrink-0 transition-opacity ${hud.letterbox ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           {hud.comboCount >= 2 && (
             <div className="pointer-events-none mr-1 font-display text-2xl font-extrabold italic text-amber-300 stroke-text">
-              {hud.comboCount} HIT
+              {hud.comboCount} ACERTOS
             </div>
           )}
           <button
             type="button"
             tabIndex={-1}
-            aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+            aria-label={hud.muted ? 'Ativar áudio' : 'Silenciar áudio'}
             onClick={(e) => {
               e.currentTarget.blur();
               onToggleMute();
@@ -147,7 +160,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
           <button
             type="button"
             tabIndex={-1}
-            aria-label="Quick save"
+            aria-label="Salvamento rápido"
             onClick={(e) => {
               e.currentTarget.blur();
               onQuickSave();
@@ -161,7 +174,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
           <button
             type="button"
             tabIndex={-1}
-            aria-label="Open game menu"
+            aria-label="Abrir menu do jogo"
             onClick={(e) => {
               e.currentTarget.blur();
               onPause();
@@ -178,7 +191,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
         <div className="sm:hidden mt-1.5 mx-auto w-full max-w-[320px] rpg-panel-amber rounded-md px-3 py-1.5">
           <div className="flex justify-between text-[11px] font-bold">
             <span className="font-display text-sm text-amber-300 truncate">{hud.boss.name}</span>
-            <span className="font-mono-num text-slate-300">P{hud.boss.phase}/{hud.boss.phases}</span>
+            <span className="font-mono-num text-slate-300">F{hud.boss.phase}/{hud.boss.phases}</span>
           </div>
           <div className="relative mt-1 h-2 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
             <div
@@ -235,12 +248,12 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUD
 
         {/* Right Desktop Hotbar (hidden on narrow mobile where TouchControls take over) */}
         <div className={`hidden md:flex items-center gap-1.5 ${hud.letterbox || hud.dialogue ? 'opacity-0' : 'opacity-100'}`}>
-          <HotbarSlot keyLabel="J" label="Melee" color="border-slate-300" />
+          <HotbarSlot keyLabel="J" label="Golpe" color="border-slate-300" />
           <HotbarSlot keyLabel="K" label="Ki" color="border-sky-400" cooldown={hud.blastCooldown} maxCd={0.24} />
-          <HotbarSlot keyLabel="U" label="Dash" color="border-amber-400" locked={hud.level < 2} />
+          <HotbarSlot keyLabel="U" label="Investida" color="border-amber-400" locked={hud.level < 2} />
           <HotbarSlot
             keyLabel="I"
-            label={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? special.name : 'Special'}
+            label={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? special.name : 'Especial'}
             color={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? 'border-amber-300' : 'border-slate-500'}
             cooldown={hud.specialCooldown}
             maxCd={hud.specialMaxCooldown}

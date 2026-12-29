@@ -1,0 +1,393 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ENEMY_ARCHETYPES, ITEMS, SKILLS } from './data/characters';
+import { WORLD_MAPS } from './data/maps';
+import { QUESTS } from './data/quests';
+import { CUTSCENES, DIALOGUES } from './data/story';
+import { calculateDamage, getDifficultyMultiplier } from './rules';
+import {
+  canSpawnRespawn,
+  findNextPortalToMap,
+  getRespawnCooldownSec,
+  getSpawnLifecycleStatus,
+  makeSpawnKey,
+  markSpawnAlive,
+  markSpawnDefeated,
+  MAX_ACTIVE_ENEMIES_PER_MAP,
+  releaseStaleAliveSpawns,
+  sanitizeSpawnRegistry,
+  shouldSpawnEnemy,
+  tickRespawnTimers,
+} from './spawns';
+import type { MapEnemySpawn, SpawnRecord } from './types';
+
+test('enemy spawn lifecycle enforces respawn cooldowns and permanent defeat for non-respawners and bosses', () => {
+  const wolf: MapEnemySpawn = {
+    id: 'w1',
+    kind: 'forest_wolf',
+    x: 100,
+    y: 100,
+    respawns: true,
+    respawnCooldownSec: 50,
+  };
+  const boss: MapEnemySpawn = {
+    id: 'boss_raditz',
+    kind: 'raditz_boss',
+    x: 200,
+    y: 200,
+    isBoss: true,
+    respawns: false,
+    bossTriggerFlag: 'raditz_battle',
+    onDefeatFlag: 'raditz_defeated',
+  };
+  const dummy: MapEnemySpawn = {
+    id: 'd1',
+    kind: 'training_dummy',
+    x: 50,
+    y: 50,
+    respawns: true,
+    respawnCooldownSec: 12,
+  };
+
+  assert.equal(canSpawnRespawn(wolf), true);
+  assert.equal(canSpawnRespawn(boss), false);
+  assert.equal(getRespawnCooldownSec(dummy), 12);
+
+  let reg: Record<string, SpawnRecord> = {};
+  const flags: Record<string, boolean> = { raditz_battle: true };
+  const active = new Set<string>();
+
+  // Eligible initially
+  assert.equal(shouldSpawnEnemy(wolf, 'forest_trail', reg, flags, active, 10), true);
+  reg = markSpawnAlive(reg, 'forest_trail', wolf.id, 10);
+  active.add(makeSpawnKey('forest_trail', wolf.id));
+  assert.equal(shouldSpawnEnemy(wolf, 'forest_trail', reg, flags, active, 11), false);
+
+  // Simulate KO: active still contains fading KO entity, registry is waiting_respawn
+  reg = markSpawnDefeated(reg, 'forest_trail', wolf, 20);
+  assert.equal(getSpawnLifecycleStatus(reg, 'forest_trail', wolf, flags, 20), 'waiting_respawn');
+  active.delete(makeSpawnKey('forest_trail', wolf.id));
+  // Even after KO body fades, wolf MUST NOT respawn immediately
+  assert.equal(shouldSpawnEnemy(wolf, 'forest_trail', reg, flags, active, 21), false);
+  assert.equal(shouldSpawnEnemy(wolf, 'forest_trail', reg, flags, active, 69.5), false);
+  // After cooldown passes, wolf becomes eligible again
+  reg = tickRespawnTimers(reg, 70);
+  assert.equal(getSpawnLifecycleStatus(reg, 'forest_trail', wolf, flags, 70), 'eligible');
+  assert.equal(shouldSpawnEnemy(wolf, 'forest_trail', reg, flags, active, 70), true);
+
+  // Boss never respawns even after long time
+  reg = markSpawnAlive(reg, 'raditz_plains', boss.id, 100);
+  reg = markSpawnDefeated(reg, 'raditz_plains', boss, 120);
+  assert.equal(shouldSpawnEnemy(boss, 'raditz_plains', reg, flags, new Set(), 99999), false);
+  // And story defeat flag also blocks boss
+  assert.equal(
+    shouldSpawnEnemy(boss, 'raditz_plains', {}, { raditz_battle: true, raditz_defeated: true }, new Set(), 1000),
+    false
+  );
+});
+
+test('releaseStaleAliveSpawns and sanitizeSpawnRegistry recover safely across reloads', () => {
+  const dirty = {
+    'forest_trail:w1': { status: 'alive', defeatedAtSec: 0, respawnAtSec: 0, lastSeenAtSec: 12 },
+    'forest_trail:w2': { status: 'waiting_respawn', defeatedAtSec: 10, respawnAtSec: 60, lastSeenAtSec: 10 },
+    'bad_entry': { status: 'bogus', defeatedAtSec: -5, respawnAtSec: NaN },
+  };
+  const clean = sanitizeSpawnRegistry(dirty);
+  assert.equal(clean['forest_trail:w1']?.status, 'eligible');
+  assert.equal(clean['forest_trail:w2']?.status, 'waiting_respawn');
+  assert.equal(clean['bad_entry'], undefined);
+
+  const live = markSpawnAlive(clean, 'forest_trail', 'w1', 20);
+  const released = releaseStaleAliveSpawns(live, 'forest_trail', new Set());
+  assert.equal(released['forest_trail:w1']?.status, 'eligible');
+});
+
+test('stress test: 25 consecutive map transitions isolate maps with zero duplicate or leaked enemies', () => {
+  const route = [
+    'yoru_home', 'bamboo_forest', 'crater_ridge', 'bamboo_forest', 'mountain_trail',
+    'tournament_grounds', 'tournament_arena', 'tournament_grounds', 'mountain_trail', 'yoru_home',
+    'mountain_trail', 'raditz_plains', 'mountain_trail', 'west_city_outskirts', 'lookout_training',
+    'west_city_outskirts', 'wasteland_battlefield', 'west_city_outskirts', 'mountain_trail', 'bamboo_forest',
+    'crater_ridge', 'bamboo_forest', 'yoru_home', 'mountain_trail', 'raditz_plains',
+  ];
+  assert.ok(route.length >= 20, 'stress route should exercise 20+ transitions');
+
+  let reg: Record<string, SpawnRecord> = {};
+  const flags: Record<string, boolean> = {
+    prologue_done: true,
+    arc1_done: true,
+    arc2_done: true,
+  };
+  let now = 1;
+  let active: Array<{ spawnKey: string; mapId: string }> = [];
+
+  for (const mapId of route) {
+    const def = WORLD_MAPS[mapId];
+    assert.ok(def, `missing map ${mapId}`);
+
+    // Simulate loadMap isolation
+    active = [];
+    const activeKeys = new Set<string>();
+    reg = releaseStaleAliveSpawns(reg, mapId, activeKeys);
+    reg = tickRespawnTimers(reg, now);
+
+    for (const sp of def.spawns) {
+      if (active.length >= MAX_ACTIVE_ENEMIES_PER_MAP) break;
+      const key = makeSpawnKey(mapId, sp.id);
+      if (shouldSpawnEnemy(sp, mapId, reg, flags, activeKeys, now)) {
+        active.push({ spawnKey: key, mapId });
+        activeKeys.add(key);
+        reg = markSpawnAlive(reg, mapId, sp.id, now);
+      }
+    }
+
+    // Verify isolation, uniqueness, and cap
+    assert.ok(active.length <= MAX_ACTIVE_ENEMIES_PER_MAP, `${mapId} exceeded cap`);
+    assert.equal(new Set(active.map((e) => e.spawnKey)).size, active.length, `duplicate spawn on ${mapId}`);
+    for (const e of active) {
+      assert.equal(e.mapId, mapId, `enemy leaked into ${mapId} from ${e.mapId}`);
+    }
+
+    // Defeat first enemy on the map and verify immediate refresh never replaces it
+    const first = def.spawns.find((sp) => activeKeys.has(makeSpawnKey(mapId, sp.id)));
+    if (first) {
+      reg = markSpawnDefeated(reg, mapId, first, now);
+      activeKeys.delete(makeSpawnKey(mapId, first.id));
+      assert.equal(
+        shouldSpawnEnemy(first, mapId, reg, flags, activeKeys, now + 0.1),
+        false,
+        `defeated enemy ${mapId}:${first.id} must not immediately respawn`
+      );
+    }
+
+    now += 2;
+  }
+});
+
+test('all maps have unique spawn IDs and valid boss/respawn flags', () => {
+  for (const [mapId, def] of Object.entries(WORLD_MAPS)) {
+    const ids = new Set<string>();
+    for (const sp of def.spawns) {
+      assert.equal(ids.has(sp.id), false, `duplicate spawn id ${sp.id} in ${mapId}`);
+      ids.add(sp.id);
+      assert.ok(ENEMY_ARCHETYPES[sp.kind], `unknown enemy kind ${sp.kind} in ${mapId}`);
+      if (sp.isBoss) {
+        assert.equal(sp.respawns, false, `boss ${mapId}:${sp.id} must have respawns: false`);
+      }
+    }
+    for (const p of def.portals) {
+      assert.ok(WORLD_MAPS[p.targetMap], `portal in ${mapId} points to missing map ${p.targetMap}`);
+    }
+  }
+});
+
+test('quest audit: all 24 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
+  assert.equal(QUESTS.length, 24);
+
+  const allSpawnIds = new Set<string>();
+  const allNpcIds = new Set<string>();
+  const allChestIds = new Set<string>();
+  for (const def of Object.values(WORLD_MAPS)) {
+    def.spawns.forEach((e) => allSpawnIds.add(e.id));
+    def.npcs.forEach((n) => allNpcIds.add(n.id));
+    def.chests.forEach((c) => allChestIds.add(c.id));
+  }
+
+  for (const q of QUESTS) {
+    assert.ok(q.title.length > 0 && q.objective.length > 0, `empty copy in quest ${q.id}`);
+    assert.ok(q.locationName && q.nextStep, `missing clarity metadata in quest ${q.id}`);
+    if (q.targetMap) {
+      assert.ok(WORLD_MAPS[q.targetMap], `quest ${q.id} targetMap ${q.targetMap} missing`);
+    }
+    if (q.targetNpc) {
+      assert.ok(allNpcIds.has(q.targetNpc), `quest ${q.id} targetNpc ${q.targetNpc} missing`);
+    }
+    if (q.targetChestId) {
+      assert.ok(allChestIds.has(q.targetChestId), `quest ${q.id} targetChestId ${q.targetChestId} missing`);
+    }
+    if (q.targetSpawnId) {
+      assert.ok(allSpawnIds.has(q.targetSpawnId), `quest ${q.id} targetSpawnId ${q.targetSpawnId} missing`);
+    }
+    if (q.rewardItem) {
+      assert.ok(ITEMS[q.rewardItem], `quest ${q.id} rewardItem ${q.rewardItem} missing`);
+    }
+    if (q.progressFlags) {
+      assert.ok(q.progressFlags.length > 0, `quest ${q.id} progressFlags empty`);
+    }
+  }
+
+  // Verify previously broken flags are now wired
+  const raditzTrigger = WORLD_MAPS.raditz_plains.storyTriggers?.find((t) => t.id === 'trig_raditz_intro');
+  assert.equal(raditzTrigger?.setFlag, 'arrived_raditz_plains');
+  const raditzCutsceneSetsFlag = CUTSCENES.cs_arc2_raditz_intro.actions.some(
+    (s) => s.type === 'setFlag' && s.flag === 'arrived_raditz_plains'
+  );
+  assert.equal(raditzCutsceneSetsFlag, true);
+
+  // Verify s_dojo matches dojo_1 spawn flag
+  const sDojo = QUESTS.find((q) => q.id === 's_dojo');
+  const dojo1 = WORLD_MAPS.lookout_training.spawns.find((e) => e.id === 'dojo_1');
+  assert.equal(sDojo?.visibleWhenFlag, dojo1?.visibleWhenFlag);
+
+  // Verify idempotent single-grant reward pattern
+  const rewarded = new Set<string>();
+  const flags: Record<string, boolean> = { [QUESTS[0].completedWhenFlag]: true };
+  let grantedCount = 0;
+  for (let tick = 0; tick < 5; tick++) {
+    for (const q of QUESTS) {
+      if (flags[q.completedWhenFlag] && !rewarded.has(q.id)) {
+        rewarded.add(q.id);
+        grantedCount += 1;
+      }
+    }
+  }
+  assert.equal(grantedCount, 1);
+});
+
+test('portal BFS navigation finds valid first hops across connected zones', () => {
+  const hop = findNextPortalToMap(WORLD_MAPS, 'yoru_home', 'tournament_arena');
+  assert.ok(hop !== null, 'should resolve path from yoru_home to tournament_arena');
+  assert.equal(hop.targetMap, 'mountain_trail');
+  assert.equal(findNextPortalToMap(WORLD_MAPS, 'yoru_home', 'yoru_home'), null);
+});
+
+test('combat balance keeps balanced challenging without nerfing Liam power fantasy', () => {
+  const raditz = ENEMY_ARCHETYPES.raditz_boss;
+  const vegeta = ENEMY_ARCHETYPES.great_ape_vegeta_boss;
+  assert.ok(raditz.maxHp >= 750 && raditz.maxHp <= 1050, 'Raditz HP should feel like a real multi-phase fight');
+  assert.ok(vegeta.maxHp >= 2000 && vegeta.maxHp <= 2800, 'Oozaru Vegeta should be the peak boss');
+
+  const dragonPulse = SKILLS.dragon_pulse;
+  const tempest = SKILLS.tempest_blast;
+  assert.ok(dragonPulse.powerMult >= 2.3, 'Dragon Pulse retains strong power fantasy');
+  assert.ok(tempest.powerMult >= 3.0, 'Tempest Blast retains strong power fantasy');
+
+  const storyTaken = calculateDamage({
+    attackerPower: raditz.damage,
+    defenderDefense: 25,
+    multiplier: 1,
+    difficultyScale: getDifficultyMultiplier('story', 'enemy'),
+  });
+  const balancedTaken = calculateDamage({
+    attackerPower: raditz.damage,
+    defenderDefense: 25,
+    multiplier: 1,
+    difficultyScale: getDifficultyMultiplier('balanced', 'enemy'),
+  });
+  const saiyanTaken = calculateDamage({
+    attackerPower: raditz.damage,
+    defenderDefense: 25,
+    multiplier: 1,
+    difficultyScale: getDifficultyMultiplier('saiyan', 'enemy'),
+  });
+  assert.ok(storyTaken < balancedTaken && balancedTaken < saiyanTaken);
+});
+
+test('story expansion integrity: cutscenes, triggers, dialogues, and NPC links resolve cleanly', () => {
+  const allSpawnIds = new Set<string>();
+  for (const [mapId, def] of Object.entries(WORLD_MAPS)) {
+    for (const sp of def.spawns) allSpawnIds.add(sp.id);
+    for (const npc of def.npcs) {
+      if (npc.dialogueId) {
+        assert.ok(DIALOGUES[npc.dialogueId], `NPC ${mapId}:${npc.id} references missing dialogue ${npc.dialogueId}`);
+      }
+    }
+    for (const trig of def.storyTriggers ?? []) {
+      assert.ok(
+        CUTSCENES[trig.cutsceneId],
+        `storyTrigger ${mapId}:${trig.id} references missing cutscene ${trig.cutsceneId}`
+      );
+    }
+  }
+
+  const sampleFlagSets: Record<string, boolean>[] = [
+    {},
+    { dummy_defeated: true },
+    { prologue_done: true },
+    { prologue_done: true, yoru_spar_done: true, bulma_child_met: true, goku_child_done: true, childhood_done: true },
+    { prologue_done: true, arrived_tournament: true, arc1_done: true, raditz_defeated: true, arc2_done: true },
+    { taro_charm_found: true, yoru_meal_done: true },
+  ];
+  for (const [dlgId, factory] of Object.entries(DIALOGUES)) {
+    for (const sampleFlags of sampleFlagSets) {
+      const lines = factory(sampleFlags, {});
+      assert.ok(lines.length > 0, `dialogue ${dlgId} returned no lines`);
+      for (const line of lines) {
+        for (const ch of line.choices ?? []) {
+          if (ch.giveItem) assert.ok(ITEMS[ch.giveItem], `dialogue ${dlgId} gives missing item ${ch.giveItem}`);
+          if (ch.startCutscene) assert.ok(CUTSCENES[ch.startCutscene], `dialogue ${dlgId} starts missing cutscene ${ch.startCutscene}`);
+        }
+      }
+    }
+  }
+
+  for (const [csId, cs] of Object.entries(CUTSCENES)) {
+    assert.ok(cs.actions.length > 0, `cutscene ${csId} has no actions`);
+    if (cs.onCompleteCutscene) {
+      assert.ok(CUTSCENES[cs.onCompleteCutscene], `cutscene ${csId} chains to missing cutscene ${cs.onCompleteCutscene}`);
+    }
+    if (cs.onCompleteMap) {
+      assert.ok(WORLD_MAPS[cs.onCompleteMap.mapId], `cutscene ${csId} onCompleteMap ${cs.onCompleteMap.mapId} missing`);
+    }
+    for (const action of cs.actions) {
+      if (action.type === 'unlockSkill') {
+        assert.ok(SKILLS[action.skillId], `cutscene ${csId} unlocks missing skill ${action.skillId}`);
+      }
+      if (action.type === 'startBoss') {
+        assert.ok(allSpawnIds.has(action.spawnId), `cutscene ${csId} startBoss ${action.spawnId} missing`);
+      }
+      if (action.type === 'teleport') {
+        assert.ok(WORLD_MAPS[action.mapId], `cutscene ${csId} teleports to missing map ${action.mapId}`);
+      }
+    }
+  }
+
+  // Childhood -> tournament 5-bout bracket -> Abel finale chain
+  const tourneyQuest = QUESTS.find((q) => q.id === 'm_arc1_final');
+  assert.ok(tourneyQuest, 'missing m_arc1_final quest');
+  assert.equal(tourneyQuest.targetCount, 5);
+  assert.deepEqual(tourneyQuest.progressFlags, [
+    'tourney_r0_done',
+    'tourney_r1b_done',
+    'tourney_r1_done',
+    'tourney_r2_done',
+    'arc1_done',
+  ]);
+  const arc1Travel = QUESTS.find((q) => q.id === 'm_arc1_travel');
+  assert.equal(arc1Travel?.visibleWhenFlag, 'childhood_done');
+});
+
+test('boss pacing progression: all bosses are multi-phase with escalating stamina', () => {
+  const bossKeys = [
+    'yoru_spar',
+    'goku_child_spar',
+    'tourney_speedster',
+    'tourney_monk',
+    'tournament_f1',
+    'tournament_f2',
+    'abel_tournament',
+    'raditz_boss',
+    'gohan_spar',
+    'nappa_boss',
+    'abel_return_boss',
+    'great_ape_vegeta_boss',
+  ] as const;
+
+  for (const key of bossKeys) {
+    const arch = ENEMY_ARCHETYPES[key];
+    assert.ok(arch, `missing boss archetype ${key}`);
+    assert.ok((arch.phases ?? 0) >= 2, `boss ${key} should have at least 2 phases`);
+    assert.ok(arch.maxHp > 0 && arch.defense > 0 && arch.attackCooldown > 0, `boss ${key} invalid stats`);
+  }
+
+  assert.ok(ENEMY_ARCHETYPES.yoru_spar.maxHp < ENEMY_ARCHETYPES.goku_child_spar.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.goku_child_spar.maxHp < ENEMY_ARCHETYPES.tourney_speedster.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.tourney_speedster.maxHp < ENEMY_ARCHETYPES.tourney_monk.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.tournament_f1.maxHp < ENEMY_ARCHETYPES.tournament_f2.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.tournament_f2.maxHp < ENEMY_ARCHETYPES.abel_tournament.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.abel_tournament.maxHp < ENEMY_ARCHETYPES.raditz_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.raditz_boss.maxHp < ENEMY_ARCHETYPES.nappa_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.nappa_boss.maxHp < ENEMY_ARCHETYPES.abel_return_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.abel_return_boss.maxHp < ENEMY_ARCHETYPES.great_ape_vegeta_boss.maxHp);
+});
+

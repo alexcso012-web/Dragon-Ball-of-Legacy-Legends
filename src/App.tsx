@@ -151,6 +151,7 @@ export default function App() {
           onUseItem={(id) => engine?.useItem(id)}
           onEquipItem={(id) => engine?.equipItem(id)}
           onEquipSpecial={(id) => engine?.equipSpecial(id)}
+          onTrackQuest={(id) => engine?.trackQuest(id)}
           onSaveSlot={(slot) => {
             engine?.saveGame(slot, true);
             refreshRecent();
@@ -175,6 +176,7 @@ export default function App() {
           onUseItem={() => {}}
           onEquipItem={() => {}}
           onEquipSpecial={() => {}}
+          onTrackQuest={() => {}}
           onSaveSlot={() => {}}
           onLoadSlot={(data) => {
             setLoadModalOpen(false);

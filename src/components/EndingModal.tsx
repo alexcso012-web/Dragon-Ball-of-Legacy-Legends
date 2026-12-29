@@ -15,7 +15,7 @@ export function EndingModal({ hud, onFreeRoam, onTitle }: EndingModalProps) {
       <div
         className="rpg-panel-amber w-full max-w-lg rounded-md p-6 sm:p-8 text-center space-y-5"
         role="dialog"
-        aria-label="Rebirth Ending"
+        aria-label="Final Renascimento"
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-md border-2 border-amber-300 bg-red-900 font-serif text-2xl font-bold text-amber-100 leading-none">
           再<br />生
@@ -23,28 +23,28 @@ export function EndingModal({ hud, onFreeRoam, onTitle }: EndingModalProps) {
 
         <div className="space-y-1.5">
           <h2 className="font-display text-4xl font-extrabold tracking-widest text-amber-300">
-            REBIRTH
+            RENASCIMENTO
           </h2>
           <p className="text-sm leading-relaxed text-slate-200 max-w-md mx-auto">
-            Looking toward the Z Fighters, Bulma, Gohan, and his reconciled brother Abel,
-            Liam closes his eyes smiling beneath the golden dawn.
+            Observando os Guerreiros Z, Bulma, Gohan e seu irmão reconciliado Abel,
+            Liam fecha os olhos sorrindo sob o amanhecer dourado.
           </p>
           <p className="text-xs italic text-amber-200/90">
-            “Strength does not determine who you are. Your choices do.”
+            “A força não determina quem você é. As suas escolhas determinam.”
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2 border-y border-slate-700 py-3 font-mono-num text-xs">
           <div>
-            <div className="text-slate-400 text-[10px]">FINAL LV</div>
+            <div className="text-slate-400 text-[10px]">NV FINAL</div>
             <div className="text-lg font-bold text-white">{hud.level}</div>
           </div>
           <div>
-            <div className="text-slate-400 text-[10px]">POWER</div>
-            <div className="text-lg font-bold text-sky-300">{hud.powerLevel.toLocaleString()}</div>
+            <div className="text-slate-400 text-[10px]">PODER</div>
+            <div className="text-lg font-bold text-sky-300">{hud.powerLevel.toLocaleString('pt-BR')}</div>
           </div>
           <div>
-            <div className="text-slate-400 text-[10px]">CLEAR TIME</div>
+            <div className="text-slate-400 text-[10px]">TEMPO</div>
             <div className="text-lg font-bold text-amber-300">
               {mins}:{String(secs).padStart(2, '0')}
             </div>
@@ -58,14 +58,14 @@ export function EndingModal({ hud, onFreeRoam, onTitle }: EndingModalProps) {
             onClick={onFreeRoam}
             className="rpg-btn rounded border-2 border-amber-300 bg-amber-500 px-6 py-2.5 font-display text-xl font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
           >
-            Continue Free-Roam
+            Continuar Livre
           </button>
           <button
             type="button"
             onClick={onTitle}
             className="rpg-btn rounded border border-slate-400 bg-slate-900 px-5 py-2.5 font-display text-xl font-bold text-slate-100 hover:border-amber-300 cursor-pointer"
           >
-            Title Screen
+            Tela Inicial
           </button>
         </div>
       </div>

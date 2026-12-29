@@ -22,6 +22,10 @@ interface Palette {
   longHair?: boolean;
   ikariAura?: boolean;
   mustache?: boolean;
+  hasTail?: boolean;
+  hasPowerPole?: boolean;
+  hasHeadband?: boolean;
+  hasBeads?: boolean;
 }
 
 const CHAR_PALETTES: Record<CharacterId, Palette> = {
@@ -123,6 +127,21 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     accent: '#1d4ed8',
     scale: 1.03,
   },
+  goku_child: {
+    hair: '#0f172a',
+    hairHi: '#334155',
+    skin: '#f7cfb0',
+    skinShade: '#d6a17a',
+    top: '#1d4ed8',
+    topShade: '#1e3a8a',
+    belt: '#f8fafc',
+    pants: '#1d4ed8',
+    boots: '#1e293b',
+    accent: '#f97316',
+    hasTail: true,
+    hasPowerPole: true,
+    scale: 0.84,
+  },
   piccolo: {
     hair: '#f8fafc',
     hairHi: '#e2e8f0',
@@ -163,6 +182,19 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     pants: '#2563eb',
     boots: '#1e293b',
     accent: '#ef4444',
+  },
+  bulma_teen: {
+    hair: '#14b8a6',
+    hairHi: '#5eead4',
+    skin: '#fae0c8',
+    skinShade: '#dda985',
+    top: '#fb7185',
+    topShade: '#e11d48',
+    belt: '#fef08a',
+    pants: '#1e293b',
+    boots: '#7c2d12',
+    accent: '#fef08a',
+    scale: 0.94,
   },
   kuririn: {
     hair: '#f4c7a1',
@@ -296,6 +328,48 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     pants: '#334155',
     boots: '#0f172a',
   },
+  fighter_c: {
+    hair: '#0c4a6e',
+    hairHi: '#38bdf8',
+    skin: '#f4c7a1',
+    skinShade: '#cb9062',
+    top: '#0284c7',
+    topShade: '#0369a1',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#38bdf8',
+    accent: '#f8fafc',
+    hasHeadband: true,
+    scale: 0.97,
+  },
+  fighter_d: {
+    hair: '#f1c29a',
+    hairHi: '#f8d7be',
+    skin: '#e8b994',
+    skinShade: '#be8962',
+    top: '#b45309',
+    topShade: '#78350f',
+    belt: '#fde047',
+    pants: '#92400e',
+    boots: '#451a03',
+    accent: '#fde047',
+    bald: true,
+    hasBeads: true,
+    scale: 1.07,
+  },
+  villager_kid: {
+    hair: '#451a03',
+    hairHi: '#92400e',
+    skin: '#f7cfb0',
+    skinShade: '#d6a17a',
+    top: '#15803d',
+    topShade: '#166534',
+    belt: '#fef08a',
+    pants: '#334155',
+    boots: '#7c2d12',
+    accent: '#fef08a',
+    scale: 0.8,
+  },
   civilian_a: {
     hair: '#78350f',
     hairHi: '#b45309',
@@ -344,6 +418,8 @@ export function drawCharacterSprite(
     hurtFlash?: boolean;
     blocking?: boolean;
     kneeling?: boolean;
+    leaping?: boolean;
+    smiling?: boolean;
     time?: number;
   }
 ) {
@@ -356,7 +432,10 @@ export function drawCharacterSprite(
   }
 
   const sc = pal.scale ?? 1;
-  const bob = opts?.kneeling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2;
+  const breathe = Math.sin(t * 2.8 + x * 0.05) * 0.7;
+  const leapLift = opts?.leaping ? Math.abs(Math.sin(t * 14)) * 18 + 6 : 0;
+  const smileHop = opts?.smiling ? Math.abs(Math.sin(t * 7)) * 2.5 : 0;
+  const bob = (opts?.kneeling ? 5 : Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 2.2) - breathe * 0.4 + leapLift + smileHop;
   const stride = Math.sin(walkPhase * Math.PI * 2) * 3.5;
 
   ctx.save();
@@ -405,6 +484,23 @@ export function drawCharacterSprite(
     px(ctx, -9, -13, 18, 14, capeCol);
   }
 
+  // Saiyan Tail (Kid Goku)
+  if (pal.hasTail) {
+    const wag = Math.sin(t * 5.2 + x * 0.04) * 2.5;
+    const tx = dir === 'left' ? 7 : -12;
+    px(ctx, tx, -6 + wag * 0.3, 6, 3, '#78350f');
+    px(ctx, tx + (dir === 'left' ? 4 : -3), -9 + wag, 4, 4, '#92400e');
+  }
+
+  // Power Pole (Kid Goku)
+  if (pal.hasPowerPole) {
+    ctx.save();
+    ctx.rotate(-0.55);
+    px(ctx, -2, -28, 4, 30, '#0a0f1a');
+    px(ctx, -1, -27, 2, 28, '#dc2626');
+    ctx.restore();
+  }
+
   // Legs / boots
   const leftLegY = dir === 'up' || dir === 'down' ? stride * 0.5 : stride * 0.7;
   const rightLegY = -leftLegY;
@@ -450,6 +546,12 @@ export function drawCharacterSprite(
   if (dir === 'down' && !pal.hasArmor) {
     px(ctx, -2, -4, 4, 4, pal.belt);
   }
+  // Monk prayer beads (Baku)
+  if (pal.hasBeads && dir !== 'up') {
+    for (let i = -4; i <= 4; i += 2) {
+      px(ctx, i, -15 + Math.abs(i) * 0.4, 2, 2, '#fde047');
+    }
+  }
 
   // Cape on back when facing up
   if (pal.hasCape && dir === 'up') {
@@ -485,7 +587,15 @@ export function drawCharacterSprite(
     px(ctx, -7, -29, 14, 5, pal.hair);
     px(ctx, -4, -29, 6, 2, pal.hairHi);
 
-    if (id === 'liam' || id === 'liam_teen' || id === 'liam_child' || id === 'liam_ikari' || id === 'goku' || id === 'abel') {
+    if (
+      id === 'liam' ||
+      id === 'liam_teen' ||
+      id === 'liam_child' ||
+      id === 'liam_ikari' ||
+      id === 'goku' ||
+      id === 'goku_child' ||
+      id === 'abel'
+    ) {
       // Dynamic angled Saiyan spike silhouette
       const spikeH = pal.tallHair ? 7 : 5;
       ctx.fillStyle = pal.hair;
@@ -517,11 +627,18 @@ export function drawCharacterSprite(
       ctx.beginPath();
       ctx.moveTo(-7, -28); ctx.lineTo(-5, -39); ctx.lineTo(0, -34); ctx.lineTo(5, -39); ctx.lineTo(7, -28); ctx.fill();
       px(ctx, -3, -36, 4, 3, pal.hairHi);
-    } else if (id === 'bulma') {
+    } else if (id === 'bulma' || id === 'bulma_teen') {
       px(ctx, -9, -28, 4, 10, pal.hair);
       px(ctx, 5, -28, 4, 10, pal.hair);
-      px(ctx, -7, -29, 14, 2, '#ef4444'); // red hairband
+      px(ctx, -7, -29, 14, 2, id === 'bulma_teen' ? '#fb7185' : '#ef4444');
       px(ctx, -5, -27, 10, 2, pal.hairHi);
+      if (id === 'bulma_teen') {
+        px(ctx, -2, -32, 4, 3, '#fef08a'); // ribbon bow
+      }
+    } else if (pal.hasHeadband) {
+      px(ctx, -7, -26, 14, 2, '#f8fafc');
+      const tailWave = Math.sin(t * 9) * 2;
+      px(ctx, dir === 'left' ? 7 : -12, -26 + tailWave, 5, 2, '#38bdf8');
     } else if (id === 'yoru') {
       px(ctx, -4, -34, 8, 5, pal.hair);
       px(ctx, -4, -30, 8, 2, '#fef3c7'); // bun cloth ribbon
@@ -536,10 +653,19 @@ export function drawCharacterSprite(
     px(ctx, 2, -25, 1, 1, '#7c2d12');
   }
 
-  // Expressive Eyes with white sclera
+  // Expressive Eyes with white sclera + gentle natural blinking
+  const isBlinking = !opts?.attacking && !opts?.hurtFlash && Math.sin(t * 0.9 + x * 0.13) > 0.985;
   if (dir !== 'up') {
     const eyeCol = pal.ikariAura ? '#22c55e' : '#0f172a';
-    if (dir === 'down') {
+    if (isBlinking) {
+      if (dir === 'down') {
+        px(ctx, -4, -21, 3, 1, pal.hair);
+        px(ctx, 1, -21, 3, 1, pal.hair);
+      } else {
+        const ex = dir === 'left' ? -5 : 2;
+        px(ctx, ex, -21, 3, 1, pal.hair);
+      }
+    } else if (dir === 'down') {
       px(ctx, -4, -22, 3, 3, '#ffffff');
       px(ctx, 1, -22, 3, 3, '#ffffff');
       px(ctx, -3, -22, 2, 3, eyeCol);
@@ -577,6 +703,45 @@ export function drawCharacterSprite(
     ctx.fillRect(-11, -34, 22, 39);
   }
 
+  ctx.restore();
+}
+
+export function drawEmoteBubble(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  emote: string,
+  time: number
+) {
+  const bob = Math.sin(time * 8) * 1.5;
+  const cx = Math.round(x);
+  const cy = Math.round(y - 44 + bob);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(cx - 10, cy - 10, 20, 16, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  let sym = emote;
+  let col = '#0f172a';
+  if (emote === '!') col = '#dc2626';
+  else if (emote === '?') col = '#2563eb';
+  else if (emote === 'heart') { sym = '♥'; col = '#e11d48'; }
+  else if (emote === 'music') { sym = '♪'; col = '#0284c7'; }
+  else if (emote === 'anger') { sym = '✦'; col = '#ea580c'; }
+  else if (emote === 'dots') { sym = '…'; col = '#475569'; }
+  else if (emote === 'spark') { sym = '⚡'; col = '#d97706'; }
+  else if (emote === 'sweat') { sym = '💧'; col = '#0ea5e9'; }
+
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = col;
+  ctx.fillText(sym, cx, cy - 1.5);
   ctx.restore();
 }
 

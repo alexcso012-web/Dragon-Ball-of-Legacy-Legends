@@ -24,9 +24,11 @@ const PORTRAITS: Record<string, PortraitPalette> = {
   yoru: { bg: '#365314', bg2: '#84cc16', hair: '#334155', skin: '#f2caa8', skinShade: '#ce9c74', clothes: '#52796f', accent: '#fef3c7' },
   abel: { bg: '#1e1b4b', bg2: '#475569', hair: '#0f172a', skin: '#ebc09c', skinShade: '#c48f66', clothes: '#334155', accent: '#b91c1c', armor: true },
   goku: { bg: '#7c2d12', bg2: '#f97316', hair: '#0f172a', skin: '#f4c7a1', skinShade: '#d2976c', clothes: '#ea580c', accent: '#1d4ed8' },
+  goku_child: { bg: '#9a3412', bg2: '#fb923c', hair: '#0f172a', skin: '#f7cfb0', skinShade: '#d6a17a', clothes: '#1d4ed8', accent: '#f97316' },
   piccolo: { bg: '#3b0764', bg2: '#9333ea', hair: '#f8fafc', skin: '#4ade80', skinShade: '#16a34a', clothes: '#6b21a8', accent: '#f8fafc', bald: true, green: true },
   gohan: { bg: '#92400e', bg2: '#fbbf24', hair: '#1e1b4b', skin: '#f7cfb0', skinShade: '#d6a17a', clothes: '#f59e0b', accent: '#1d4ed8' },
   bulma: { bg: '#0c4a6e', bg2: '#38bdf8', hair: '#14b8a6', skin: '#f8d2b6', skinShade: '#daa37f', clothes: '#f8fafc', accent: '#ef4444' },
+  bulma_teen: { bg: '#831843', bg2: '#f472b6', hair: '#14b8a6', skin: '#fae0c8', skinShade: '#dda985', clothes: '#fb7185', accent: '#fef08a' },
   kuririn: { bg: '#9a3412', bg2: '#fb923c', hair: '#f4c7a1', skin: '#f4c7a1', skinShade: '#d0956a', clothes: '#ea580c', accent: '#1d4ed8', bald: true },
   raditz: { bg: '#450a0a', bg2: '#991b1b', hair: '#0f172a', skin: '#e8b994', skinShade: '#be8962', clothes: '#1f2937', accent: '#d4a373', armor: true, scouter: true },
   nappa: { bg: '#451a03', bg2: '#b45309', hair: '#111827', skin: '#e8b994', skinShade: '#b8835c', clothes: '#78350f', accent: '#fbbf24', bald: true, armor: true, mustache: true },
@@ -37,6 +39,9 @@ const PORTRAITS: Record<string, PortraitPalette> = {
   elder: { bg: '#14532d', bg2: '#22c55e', hair: '#e2e8f0', skin: '#e8c19e', skinShade: '#c29268', clothes: '#3f6212', accent: '#fde047' },
   fighter_a: { bg: '#7f1d1d', bg2: '#dc2626', hair: '#292524', skin: '#e8b994', skinShade: '#bf8f69', clothes: '#b91c1c', accent: '#fef08a' },
   fighter_b: { bg: '#115e59', bg2: '#2dd4bf', hair: '#0f766e', skin: '#f1c6a4', skinShade: '#cc9b76', clothes: '#f8fafc', accent: '#0f766e' },
+  fighter_c: { bg: '#1e3a8a', bg2: '#38bdf8', hair: '#0c4a6e', skin: '#f4c7a1', skinShade: '#cb9062', clothes: '#0284c7', accent: '#f8fafc' },
+  fighter_d: { bg: '#78350f', bg2: '#d97706', hair: '#f1c29a', skin: '#e8b994', skinShade: '#be8962', clothes: '#b45309', accent: '#fde047', bald: true },
+  villager_kid: { bg: '#166534', bg2: '#86efac', hair: '#451a03', skin: '#f7cfb0', skinShade: '#d6a17a', clothes: '#15803d', accent: '#fef08a' },
 };
 
 export function renderPixelPortrait(
@@ -114,7 +119,15 @@ export function renderPixelPortrait(
     ctx.fillRect(16, 10, 32, 11);
     ctx.fillRect(12, 16, 7, 10);
     ctx.fillRect(45, 16, 7, 10);
-    if (character === 'liam' || character === 'liam_teen' || character === 'liam_child' || character === 'liam_ikari' || character === 'abel' || character === 'goku') {
+    if (
+      character === 'liam' ||
+      character === 'liam_teen' ||
+      character === 'liam_child' ||
+      character === 'liam_ikari' ||
+      character === 'abel' ||
+      character === 'goku' ||
+      character === 'goku_child'
+    ) {
       ctx.fillRect(18, 2, 8, 10);
       ctx.fillRect(36, 2, 8, 10);
       ctx.fillRect(27, 0, 10, 12);
@@ -124,11 +137,24 @@ export function renderPixelPortrait(
         ctx.fillRect(22, 4, 4, 6);
         ctx.fillRect(38, 4, 4, 6);
       }
-    } else if (character === 'bulma') {
+      if (character === 'goku_child') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(46, 36, 4, 16); // Power Pole tip peeking over shoulder
+      }
+    } else if (character === 'bulma' || character === 'bulma_teen') {
       ctx.fillRect(12, 18, 8, 22);
       ctx.fillRect(44, 18, 8, 22);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = character === 'bulma_teen' ? '#fb7185' : '#ef4444';
       ctx.fillRect(16, 14, 32, 4);
+      if (character === 'bulma_teen') {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(28, 11, 8, 4); // playful ribbon bow
+      }
+    } else if (character === 'fighter_c') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(16, 16, 32, 3); // wind headband
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(46, 16, 6, 4);
     } else if (character === 'yoru') {
       ctx.fillRect(22, 3, 20, 9);
       ctx.fillStyle = '#fef3c7';

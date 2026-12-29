@@ -45,7 +45,7 @@ export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBox
           if (!dialogue.choices?.length) onAdvance();
         }}
         role="dialog"
-        aria-label={`Dialogue from ${dialogue.speaker}`}
+        aria-label={`Diálogo de ${dialogue.speaker}`}
       >
         <div className="flex items-start gap-3 sm:gap-4">
           {/* Expressive Character Portrait */}
@@ -76,7 +76,7 @@ export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBox
               </span>
               {!dialogue.choices?.length && isDoneTyping && (
                 <span className="font-mono-num text-[10px] font-bold text-amber-300">
-                  ▼ NEXT
+                  ▼ PRÓXIMO
                 </span>
               )}
             </div>

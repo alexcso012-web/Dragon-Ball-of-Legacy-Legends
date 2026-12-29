@@ -14,7 +14,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
       {/* Illustrated Key-Art Backdrop */}
       <img
         src={GAME_ASSETS.titleBg}
-        alt="Sunlit mountain valley overlooking a traditional dojo house and landing crater"
+        alt="Vale montanhoso ensolarado com vista para um dojo tradicional e a cratera da aterrissagem"
         referrerPolicy="no-referrer"
         className="absolute inset-0 h-full w-full object-cover object-right"
       />
@@ -42,7 +42,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
               viewBox="0 0 460 132"
               className="w-[300px] sm:w-[410px] lg:w-[460px] h-auto"
               role="img"
-              aria-label="Dragon Ball Legends — The Saiyan Legacy"
+              aria-label="Dragon Ball Legends — O Legado Saiyajin"
             >
               {/* Rebirth Kanji Crest Seal */}
               <g transform="translate(0, 8)">
@@ -100,7 +100,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 fontSize="28"
                 letterSpacing="4"
               >
-                THE SAIYAN LEGACY
+                O LEGADO SAIYAJIN
               </text>
             </svg>
           </div>
@@ -114,7 +114,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 onClick={onContinue}
                 className="rpg-btn rounded-md border-2 border-amber-300 bg-amber-500 px-7 py-3 font-display text-xl font-extrabold tracking-wide text-slate-950 shadow-lg hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 whitespace-nowrap cursor-pointer"
               >
-                Continue Game
+                Continuar Jogo
               </button>
             ) : (
               <button
@@ -123,7 +123,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 onClick={onNewGame}
                 className="rpg-btn rounded-md border-2 border-amber-300 bg-amber-500 px-8 py-3 font-display text-xl font-extrabold tracking-wide text-slate-950 shadow-lg hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 whitespace-nowrap cursor-pointer"
               >
-                New Game
+                Novo Jogo
               </button>
             )}
 
@@ -133,7 +133,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 onClick={onNewGame}
                 className="rpg-btn rounded-md border-2 border-slate-300/80 bg-[#0d1526]/90 px-6 py-3 font-display text-xl font-bold tracking-wide text-slate-100 hover:border-amber-300 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 whitespace-nowrap cursor-pointer"
               >
-                New Game
+                Novo Jogo
               </button>
             )}
 
@@ -142,7 +142,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
               onClick={onOpenLoad}
               className="rpg-btn rounded-md border-2 border-slate-400/70 bg-[#0d1526]/85 px-6 py-3 font-display text-xl font-bold tracking-wide text-slate-200 hover:border-amber-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 whitespace-nowrap cursor-pointer"
             >
-              Load Save
+              Carregar Jogo
             </button>
           </div>
         </div>
@@ -151,7 +151,7 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
       {/* Flat borderless bottom control hint */}
       <footer className="relative z-10 px-6 pb-5 sm:px-12 lg:px-16 text-xs sm:text-sm font-medium text-slate-200/85">
         <p className="stroke-text-sm">
-          WASD / Arrows Move · J / Space Attack · K Ki · Shift Dodge · B Block · C Charge · I Special · T Ikari · E Interact · Esc Menu
+          WASD / Setas Mover · J / Espaço Atacar · K Ki · Shift Esquivar · B Defender · C Carregar · I Especial · T Ikari · E Interagir · Esc Menu
         </p>
       </footer>
     </div>

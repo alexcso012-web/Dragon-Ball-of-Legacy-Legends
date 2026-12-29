@@ -7,8 +7,11 @@ import type {
   TileType,
 } from './types';
 
+import { sanitizeSpawnRegistry } from './spawns';
+
 export const TILE_SIZE = 32;
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+export const LEGACY_SAVE_VERSION = 1;
 
 export interface Rect {
   x: number;
@@ -111,12 +114,12 @@ export function calculateDamage(input: DamageInput): number {
     variance = 1,
   } = input;
 
-  const comboBonus = comboStep === 3 ? 1.38 : comboStep === 2 ? 1.12 : 1.0;
-  const raw = Math.max(4, attackerPower * multiplier * comboBonus - defenderDefense * 0.42);
+  const comboBonus = comboStep === 3 ? 1.4 : comboStep === 2 ? 1.14 : 1.0;
+  const raw = Math.max(5, attackerPower * multiplier * comboBonus - defenderDefense * 0.36);
   let total = raw * difficultyScale * variance;
   if (isCrit) total *= 1.45;
-  if (isCounter) total *= 1.6;
-  if (isBlocking) total *= 0.22;
+  if (isCounter) total *= 1.65;
+  if (isBlocking) total *= 0.24;
   return Math.max(1, Math.round(total));
 }
 
@@ -256,43 +259,54 @@ export function computeSaveChecksum(data: Omit<SaveData, 'checksum'>): number {
 export function validateSaveData(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as SaveData;
-  if (s.version !== SAVE_VERSION) return null;
+  if (s.version !== SAVE_VERSION && s.version !== LEGACY_SAVE_VERSION) return null;
   if (!s.mapId || !s.stats || typeof s.stats.level !== 'number') return null;
   if (!s.checkpoint || !s.checkpoint.mapId) return null;
 
   const { checksum, ...rest } = s;
   if (computeSaveChecksum(rest) !== checksum) return null;
 
-  // Clamp sensible ranges to guard against corrupted saves while preserving equipment HP bonuses
+  // Clamp sensible ranges while preserving equipment HP bonuses and migrating v1 saves safely
   const stats = {
     ...s.stats,
     level: Math.max(1, Math.min(50, Math.floor(s.stats.level))),
-    hp: Math.max(1, Math.min(s.stats.maxHp + 250, s.stats.hp)),
-    ki: Math.max(0, Math.min(s.stats.maxKi + 120, s.stats.ki)),
+    hp: Math.max(1, Math.min(s.stats.maxHp + 350, s.stats.hp)),
+    ki: Math.max(0, Math.min(s.stats.maxKi + 160, s.stats.ki)),
     zeni: Math.max(0, Math.floor(s.stats.zeni)),
   };
 
-  return { ...s, stats };
+  return {
+    ...s,
+    version: SAVE_VERSION,
+    stats,
+    openedChests: Array.isArray(s.openedChests) ? s.openedChests : [],
+    collectibles: Array.isArray(s.collectibles) ? s.collectibles : [],
+    discoveredMaps: Array.isArray(s.discoveredMaps) && s.discoveredMaps.length > 0 ? s.discoveredMaps : [s.mapId],
+    spawnRegistry: sanitizeSpawnRegistry(s.spawnRegistry),
+    brokenDestructibles: Array.isArray(s.brokenDestructibles) ? s.brokenDestructibles : [],
+    rewardedQuests: Array.isArray(s.rewardedQuests) ? s.rewardedQuests : [],
+    trackedQuestId: typeof s.trackedQuestId === 'string' ? s.trackedQuestId : null,
+  };
 }
 
 export function getArcLabel(arc: StoryArc): string {
   switch (arc) {
     case 'prologue':
-      return 'Prologue · The Child Who Fell to Earth';
+      return 'Prólogo · A Criança que Caiu na Terra';
     case 'arc1_tournament':
-      return 'Arc 1 · The Tournament';
+      return 'Arco 1 · O Torneio';
     case 'timeskip':
-      return 'Nine Years Later';
+      return 'Nove Anos Depois';
     case 'arc2_raditz':
-      return 'Arc 2 · Raditz';
+      return 'Arco 2 · Raditz';
     case 'arc3_invasion':
-      return 'Arc 3 · The Saiyan Invasion';
+      return 'Arco 3 · A Invasão Saiyajin';
     case 'arc4_brothers':
-      return 'Arc 4 · The Brothers’ Return';
+      return 'Arco 4 · O Retorno dos Irmãos';
     case 'arc5_great_ape':
-      return 'Arc 5 · The Great Ape';
+      return 'Arco 5 · O Oozaru';
     case 'final_rebirth':
-      return 'Final Arc · Rebirth';
+      return 'Arco Final · Renascimento';
   }
 }
 
@@ -310,12 +324,13 @@ export function getDifficultyMultiplier(
   side: 'player' | 'enemy'
 ): number {
   if (difficulty === 'story') {
-    return side === 'player' ? 1.25 : 0.72;
+    return side === 'player' ? 1.28 : 0.68;
   }
   if (difficulty === 'saiyan') {
-    return side === 'player' ? 0.92 : 1.28;
+    return side === 'player' ? 0.9 : 1.42;
   }
-  return 1.0;
+  // Balanced: noticeably more engaging and tactical without unfair grinding
+  return side === 'player' ? 1.0 : 1.12;
 }
 
 export function clampDt(rawDt: number): number {
@@ -330,18 +345,28 @@ export function pickEnemyPolicy(
 ): 'idle' | 'approach' | 'retreat' | 'strafe' | 'windup' | 'charge' {
   if (kind === 'training_dummy') return 'idle';
   if (kind === 'bandit_blaster') {
-    if (dist < attackRange * 0.48) return 'retreat';
+    if (dist < attackRange * 0.45) return 'retreat';
     if (dist <= attackRange) return 'windup';
     return 'approach';
   }
-  if (kind === 'crater_charger' || kind === 'nappa_boss') {
+  if (kind === 'crater_charger' || kind === 'nappa_boss' || kind === 'tournament_f1') {
     if (dist <= attackRange * 1.45 && dist >= attackRange * 0.55) return 'charge';
     if (dist < attackRange * 0.55) return 'windup';
     return 'approach';
   }
-  if (kind === 'saibaman' || kind === 'forest_wolf') {
+  if (kind === 'saibaman' || kind === 'forest_wolf' || kind === 'dojo_challenger_2' || kind === 'tournament_f2') {
     if (dist <= attackRange) return 'windup';
-    if (dist < attackRange * 2.1 && hpRatio < 0.7) return 'strafe';
+    if (dist < attackRange * 2.25 && hpRatio < 0.78) return 'strafe';
+    return 'approach';
+  }
+  if (kind === 'abel_tournament' || kind === 'abel_return_boss' || kind === 'raditz_boss') {
+    if (dist <= attackRange * 0.48) return 'windup';
+    if (dist <= attackRange * 1.25 && dist >= attackRange * 0.65 && hpRatio < 0.75) return 'charge';
+    if (dist <= attackRange) return 'windup';
+    return 'approach';
+  }
+  if (kind === 'great_ape_vegeta_boss') {
+    if (dist <= attackRange) return 'windup';
     return 'approach';
   }
   if (dist <= attackRange) return 'windup';
