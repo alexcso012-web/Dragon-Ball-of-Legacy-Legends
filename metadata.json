@@ -1,0 +1,6 @@
+{
+  "name": "Dragon Ball Legends — The Saiyan Legacy",
+  "description": "A GBA-inspired 2D action RPG following Liam's Saiyan legacy across interconnected zones, real-time combat, original techniques, transformations, and a full story arc.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

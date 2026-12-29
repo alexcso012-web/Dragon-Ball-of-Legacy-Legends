@@ -1,0 +1,298 @@
+import { Menu, Save, Volume2, VolumeX } from 'lucide-react';
+import { SKILLS } from '../game/data/characters';
+import type { HudSnapshot } from '../game/types';
+
+interface HUDProps {
+  hud: HudSnapshot;
+  onPause: () => void;
+  onToggleMute: () => void;
+  onQuickSave: () => void;
+  onInteract: () => void;
+}
+
+export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract }: HUDProps) {
+  const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
+  const ghostPct = Math.max(0, Math.min(100, (hud.ghostHp / Math.max(1, hud.maxHp)) * 100));
+  const kiPct = Math.max(0, Math.min(100, (hud.ki / Math.max(1, hud.maxKi)) * 100));
+  const special = SKILLS[hud.equippedSpecial] ?? SKILLS.ki_blast;
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 safe-pad flex flex-col justify-between overflow-hidden">
+      {/* Low HP subtle screen-edge vignette */}
+      {hud.isLowHp && (
+        <div
+          className="pointer-events-none fixed inset-0"
+          style={{
+            boxShadow: 'inset 0 0 90px rgba(220, 38, 38, 0.55)',
+          }}
+        />
+      )}
+
+      {/* Cinematic letterbox bars during cutscenes */}
+      {hud.letterbox && (
+        <>
+          <div className="pointer-events-none fixed top-0 left-0 right-0 h-10 bg-black/95" />
+          <div className="pointer-events-none fixed bottom-0 left-0 right-0 h-10 bg-black/95" />
+        </>
+      )}
+
+      {/* Top row: Compact corner status + utility controls */}
+      <div className="flex items-start justify-between gap-2">
+        {/* Top-left: Liam Vitality & Power Level */}
+        <div className={`rpg-panel rounded-md px-3 py-2 min-w-[205px] max-w-[260px] transition-opacity ${hud.letterbox ? 'opacity-0' : 'opacity-100'}`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-none">
+                LIAM
+              </span>
+              <span className="font-mono-num text-[11px] font-bold text-slate-300">
+                LV.{hud.level}
+              </span>
+              {hud.transformed && (
+                <span className="font-display text-xs font-extrabold tracking-wider text-emerald-400">
+                  IKARI
+                </span>
+              )}
+            </div>
+            <span className="font-mono-num text-[10px] font-bold text-sky-300">
+              PL {hud.powerLevel.toLocaleString()}
+            </span>
+          </div>
+
+          {/* HP Bar with delayed trailing ghost bar */}
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <span className="font-mono-num text-[9px] font-bold text-emerald-300 w-4">HP</span>
+            <div className="relative h-2.5 flex-1 overflow-hidden rounded-[2px] bg-slate-950 border border-slate-600">
+              <div
+                className="absolute inset-y-0 left-0 bg-amber-300/80 transition-transform duration-150 origin-left"
+                style={{ transform: `scaleX(${ghostPct / 100})`, width: '100%' }}
+              />
+              <div
+                className={`absolute inset-y-0 left-0 origin-left ${hud.isLowHp ? 'bg-red-500' : 'bg-emerald-500'}`}
+                style={{ transform: `scaleX(${hpPct / 100})`, width: '100%' }}
+              />
+            </div>
+            <span className="font-mono-num text-[10px] font-bold text-slate-100 w-14 text-right">
+              {hud.hp}/{hud.maxHp}
+            </span>
+          </div>
+
+          {/* KI Bar */}
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="font-mono-num text-[9px] font-bold text-sky-300 w-4">KI</span>
+            <div className="relative h-2 flex-1 overflow-hidden rounded-[2px] bg-slate-950 border border-slate-600">
+              <div
+                className={`absolute inset-y-0 left-0 origin-left ${hud.transformed ? 'bg-emerald-400' : 'bg-sky-400'}`}
+                style={{ transform: `scaleX(${kiPct / 100})`, width: '100%' }}
+              />
+            </div>
+            <span className="font-mono-num text-[10px] font-bold text-slate-200 w-14 text-right">
+              {hud.ki}/{hud.maxKi}
+            </span>
+          </div>
+
+          {/* Active Objective one-liner */}
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-amber-200/95 truncate border-t border-slate-700/80 pt-1">
+            <span className="truncate">{hud.activeQuestObjective}</span>
+            {hud.skillPoints > 0 && (
+              <span className="font-mono-num shrink-0 font-bold text-amber-300">+{hud.skillPoints}SP</span>
+            )}
+          </div>
+        </div>
+
+        {/* Top-center: Boss bar when fighting a boss */}
+        {hud.boss && !hud.letterbox && (
+          <div className="rpg-panel-amber rounded-md px-3.5 py-2 w-full max-w-[340px] hidden sm:block">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-display text-base font-extrabold tracking-wide text-amber-300 truncate">
+                {hud.boss.name}
+              </span>
+              <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
+                P{hud.boss.phase}/{hud.boss.phases}
+                {hud.boss.powerLevel ? ` · PL ${hud.boss.powerLevel.toLocaleString()}` : ''}
+              </span>
+            </div>
+            <div className="relative mt-1 h-2.5 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
+              <div
+                className="absolute inset-y-0 left-0 bg-amber-200/80 origin-left"
+                style={{ transform: `scaleX(${hud.boss.ghostHp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+              />
+              <div
+                className="absolute inset-y-0 left-0 bg-red-600 origin-left"
+                style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Top-right: Utility Icon Buttons */}
+        <div className={`pointer-events-auto flex items-center gap-1.5 shrink-0 transition-opacity ${hud.letterbox ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+          {hud.comboCount >= 2 && (
+            <div className="pointer-events-none mr-1 font-display text-2xl font-extrabold italic text-amber-300 stroke-text">
+              {hud.comboCount} HIT
+            </div>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleMute();
+            }}
+            className="rpg-btn flex h-9 w-9 items-center justify-center rounded-md border-2 border-slate-300/80 bg-[#0d1526]/90 text-slate-100 hover:border-amber-300 cursor-pointer"
+          >
+            {hud.muted ? <VolumeX className="h-4 w-4 text-red-400" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Quick save"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onQuickSave();
+            }}
+            className={`rpg-btn flex h-9 w-9 items-center justify-center rounded-md border-2 bg-[#0d1526]/90 text-slate-100 hover:border-amber-300 cursor-pointer ${
+              hud.saveFlash ? 'border-emerald-400 text-emerald-300' : 'border-slate-300/80'
+            }`}
+          >
+            <Save className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Open game menu"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onPause();
+            }}
+            className="rpg-btn flex h-9 w-9 items-center justify-center rounded-md border-2 border-slate-300/80 bg-[#0d1526]/90 text-slate-100 hover:border-amber-300 cursor-pointer"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Boss Bar */}
+      {hud.boss && !hud.letterbox && (
+        <div className="sm:hidden mt-1.5 mx-auto w-full max-w-[320px] rpg-panel-amber rounded-md px-3 py-1.5">
+          <div className="flex justify-between text-[11px] font-bold">
+            <span className="font-display text-sm text-amber-300 truncate">{hud.boss.name}</span>
+            <span className="font-mono-num text-slate-300">P{hud.boss.phase}/{hud.boss.phases}</span>
+          </div>
+          <div className="relative mt-1 h-2 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
+            <div
+              className="absolute inset-y-0 left-0 bg-red-600 origin-left"
+              style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Center Area Banner */}
+      {hud.areaBanner && (
+        <div
+          className="pointer-events-none fixed left-1/2 top-20 sm:top-24 -translate-x-1/2 flex flex-col items-center text-center px-6 py-2 transition-opacity"
+          style={{ opacity: hud.areaBanner.alpha }}
+        >
+          <span className="font-display text-2xl sm:text-4xl font-extrabold tracking-widest text-amber-300 stroke-text whitespace-nowrap">
+            {hud.areaBanner.title}
+          </span>
+          {hud.areaBanner.subtitle && (
+            <span className="font-medium text-xs sm:text-sm text-slate-100 stroke-text-sm whitespace-nowrap">
+              {hud.areaBanner.subtitle}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Toast message */}
+      {hud.toast && !hud.dialogue && (
+        <div className="pointer-events-none fixed left-1/2 bottom-20 sm:bottom-16 -translate-x-1/2 rpg-panel rounded-md px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 whitespace-nowrap max-w-[92vw] truncate">
+          {hud.toast}
+        </div>
+      )}
+
+      {/* Bottom Desktop Technique Strip & Interact Prompt */}
+      <div className="flex items-end justify-between gap-2">
+        {/* Subtle map name */}
+        <div className={`hidden sm:flex items-center gap-2 text-xs font-medium text-slate-200/90 stroke-text-sm ${hud.letterbox ? 'opacity-0' : ''}`}>
+          <span>{hud.mapName}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono-num text-amber-300">{hud.zeni} Z</span>
+        </div>
+
+        {/* Center Interact button/prompt */}
+        {hud.interactPrompt && !hud.dialogue && (
+          <button
+            type="button"
+            onClick={onInteract}
+            className="pointer-events-auto rpg-btn mx-auto rounded-md border-2 border-amber-300 bg-[#0d1526]/95 px-4 py-1.5 text-xs font-bold text-amber-200 shadow-lg hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
+          >
+            {hud.interactPrompt}
+          </button>
+        )}
+
+        {/* Right Desktop Hotbar (hidden on narrow mobile where TouchControls take over) */}
+        <div className={`hidden md:flex items-center gap-1.5 ${hud.letterbox || hud.dialogue ? 'opacity-0' : 'opacity-100'}`}>
+          <HotbarSlot keyLabel="J" label="Melee" color="border-slate-300" />
+          <HotbarSlot keyLabel="K" label="Ki" color="border-sky-400" cooldown={hud.blastCooldown} maxCd={0.24} />
+          <HotbarSlot keyLabel="U" label="Dash" color="border-amber-400" locked={hud.level < 2} />
+          <HotbarSlot
+            keyLabel="I"
+            label={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? special.name : 'Special'}
+            color={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? 'border-amber-300' : 'border-slate-500'}
+            cooldown={hud.specialCooldown}
+            maxCd={hud.specialMaxCooldown}
+            locked={!hud.unlockedSkills.includes('dragon_pulse') && !hud.unlockedSkills.includes('tempest_blast')}
+          />
+          <HotbarSlot
+            keyLabel="T"
+            label="Ikari"
+            color={hud.transformed ? 'border-emerald-400' : 'border-slate-500'}
+            active={hud.transformed}
+            locked={!hud.ikariUnlocked}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HotbarSlot({
+  keyLabel,
+  label,
+  color,
+  cooldown = 0,
+  maxCd = 1,
+  active = false,
+  locked = false,
+}: {
+  keyLabel: string;
+  label: string;
+  color: string;
+  cooldown?: number;
+  maxCd?: number;
+  active?: boolean;
+  locked?: boolean;
+}) {
+  const pct = cooldown > 0 ? Math.min(100, (cooldown / maxCd) * 100) : 0;
+  return (
+    <div
+      className={`relative overflow-hidden rounded border-2 ${color} ${
+        active ? 'bg-emerald-950/90' : 'bg-[#0d1526]/90'
+      } ${locked ? 'opacity-45' : ''} px-2.5 py-1 min-w-[60px] text-center`}
+    >
+      {pct > 0 && (
+        <div
+          className="absolute inset-0 bg-black/65 origin-bottom"
+          style={{ transform: `scaleY(${pct / 100})` }}
+        />
+      )}
+      <div className="relative z-10 font-mono-num text-[9px] font-bold text-amber-300">[{keyLabel}]</div>
+      <div className="relative z-10 text-[10px] font-semibold text-slate-100 whitespace-nowrap leading-tight">
+        {label}
+      </div>
+    </div>
+  );
+}

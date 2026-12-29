@@ -1,0 +1,443 @@
+export type GameScreen = 'title' | 'playing' | 'paused' | 'gameover' | 'ending';
+
+export type Direction = 'down' | 'up' | 'left' | 'right';
+
+export type CharacterId =
+  | 'liam'
+  | 'liam_child'
+  | 'liam_teen'
+  | 'liam_ikari'
+  | 'yoru'
+  | 'abel'
+  | 'goku'
+  | 'piccolo'
+  | 'gohan'
+  | 'bulma'
+  | 'kuririn'
+  | 'raditz'
+  | 'nappa'
+  | 'vegeta'
+  | 'great_ape_vegeta'
+  | 'announcer'
+  | 'merchant'
+  | 'elder'
+  | 'fighter_a'
+  | 'fighter_b'
+  | 'civilian_a'
+  | 'civilian_b';
+
+export type Expression =
+  | 'neutral'
+  | 'happy'
+  | 'angry'
+  | 'determined'
+  | 'shocked'
+  | 'sad'
+  | 'injured'
+  | 'smiling';
+
+export type StoryArc =
+  | 'prologue'
+  | 'arc1_tournament'
+  | 'timeskip'
+  | 'arc2_raditz'
+  | 'arc3_invasion'
+  | 'arc4_brothers'
+  | 'arc5_great_ape'
+  | 'final_rebirth';
+
+export type TileType =
+  | 'grass'
+  | 'grass_flower'
+  | 'tall_grass'
+  | 'dirt'
+  | 'sand'
+  | 'stone_floor'
+  | 'wood_floor'
+  | 'tatami'
+  | 'water'
+  | 'deep_water'
+  | 'cliff'
+  | 'wall_wood'
+  | 'wall_stone'
+  | 'roof_red'
+  | 'roof_blue'
+  | 'tree'
+  | 'bamboo'
+  | 'rock'
+  | 'arena_floor'
+  | 'arena_edge'
+  | 'arena_crowd'
+  | 'canyon_ground'
+  | 'canyon_wall'
+  | 'crater'
+  | 'bridge'
+  | 'shrine'
+  | 'fence'
+  | 'lamp'
+  | 'lab_floor'
+  | 'lab_wall';
+
+export interface MapPortal {
+  id: string;
+  x: number; // tile col
+  y: number; // tile row
+  w: number;
+  h: number;
+  targetMap: string;
+  targetX: number; // tile col
+  targetY: number; // tile row
+  direction: Direction;
+  label?: string;
+  requiredFlag?: string;
+  blockedMessage?: string;
+}
+
+export interface MapChest {
+  id: string;
+  x: number; // tile col
+  y: number; // tile row
+  itemId?: string;
+  itemQty?: number;
+  zeni?: number;
+  collectibleId?: string;
+  requiredFlag?: string;
+}
+
+export interface MapDestructible {
+  id: string;
+  x: number; // tile col
+  y: number; // tile row
+  kind: 'crate' | 'pot' | 'boulder' | 'bush';
+  dropType?: 'hp' | 'ki' | 'zeni' | 'herb' | 'part';
+}
+
+export interface MapNpcDef {
+  id: string;
+  character: CharacterId;
+  name: string;
+  x: number; // tile col
+  y: number; // tile row
+  dir: Direction;
+  visibleWhenFlag?: string;
+  hiddenWhenFlag?: string;
+  patrol?: { x: number; y: number }[];
+  dialogueId?: string;
+  shop?: boolean;
+  isTrainer?: boolean;
+  isTravelShrine?: boolean;
+  label?: string;
+}
+
+export interface MapEnemySpawn {
+  id: string;
+  kind: EnemyKind;
+  x: number; // tile col
+  y: number; // tile row
+  respawns?: boolean;
+  visibleWhenFlag?: string;
+  hiddenWhenFlag?: string;
+  isBoss?: boolean;
+  bossTriggerFlag?: string;
+  onDefeatFlag?: string;
+  onDefeatCutscene?: string;
+}
+
+export type EnemyKind =
+  | 'training_dummy'
+  | 'forest_wolf'
+  | 'bandit_brawler'
+  | 'bandit_blaster'
+  | 'crater_charger'
+  | 'saibaman'
+  | 'dojo_challenger_1'
+  | 'dojo_challenger_2'
+  | 'tournament_f1'
+  | 'tournament_f2'
+  | 'abel_tournament'
+  | 'raditz_boss'
+  | 'gohan_spar'
+  | 'nappa_boss'
+  | 'abel_return_boss'
+  | 'great_ape_vegeta_boss';
+
+export interface EnemyArchetype {
+  kind: EnemyKind;
+  name: string;
+  sprite: CharacterId | 'wolf' | 'bandit_brawler' | 'bandit_blaster' | 'crater_charger' | 'saibaman' | 'dummy';
+  behavior: 'dummy' | 'chaser' | 'ranged' | 'charger' | 'flanker' | 'boss';
+  maxHp: number;
+  damage: number;
+  defense: number;
+  speed: number;
+  xp: number;
+  zeni: number;
+  radius: number;
+  attackRange: number;
+  aggroRange: number;
+  attackCooldown: number;
+  telegraphTime: number;
+  isBoss?: boolean;
+  powerLevel?: number;
+  phases?: number;
+  colorTint?: string;
+}
+
+export interface WorldMapDef {
+  id: string;
+  name: string;
+  subtitle: string;
+  width: number; // tiles
+  height: number; // tiles
+  music: string;
+  ambient: 'leaves' | 'dust' | 'embers' | 'petals' | 'none';
+  timeTint?: 'dawn' | 'day' | 'dusk' | 'storm' | 'night';
+  fastTravel?: boolean;
+  fastTravelFlag?: string;
+  tiles: string[]; // row strings mapped to TileType
+  portals: MapPortal[];
+  npcs: MapNpcDef[];
+  chests: MapChest[];
+  destructibles: MapDestructible[];
+  spawns: MapEnemySpawn[];
+  storyTriggers?: StoryTrigger[];
+}
+
+export interface StoryTrigger {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  requiredFlag?: string;
+  unlessFlag?: string;
+  cutsceneId: string;
+  setFlag?: string;
+}
+
+export type ItemCategory = 'consumable' | 'equipment' | 'key';
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: ItemCategory;
+  desc: string;
+  price: number;
+  healHp?: number;
+  healKi?: number;
+  buffStr?: number;
+  slot?: 'uniform' | 'wrist' | 'charm';
+  strBonus?: number;
+  defBonus?: number;
+  kiBonus?: number;
+  spdBonus?: number;
+  hpBonus?: number;
+}
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  jpSub?: string;
+  keyLabel: string;
+  kiCost: number;
+  cooldown: number;
+  powerMult: number;
+  desc: string;
+  unlockFlag?: string;
+  unlockLevel?: number;
+  type: 'projectile' | 'beam' | 'dash' | 'transform' | 'nova';
+  color: string;
+}
+
+export interface QuestDef {
+  id: string;
+  title: string;
+  kind: 'main' | 'side';
+  arc: StoryArc;
+  summary: string;
+  objective: string;
+  targetMap?: string;
+  targetCount?: number;
+  progressKey?: string;
+  rewardXp: number;
+  rewardZeni: number;
+  rewardItem?: string;
+  visibleWhenFlag?: string;
+  completedWhenFlag: string;
+}
+
+export interface DialogueChoice {
+  label: string;
+  next?: string;
+  setFlag?: string;
+  giveItem?: string;
+  startCutscene?: string;
+  affection?: number;
+  action?: 'shop' | 'heal' | 'register_tournament' | 'start_spar' | 'travel';
+}
+
+export interface DialogueLine {
+  speaker: string;
+  character?: CharacterId;
+  expression?: Expression;
+  text: string;
+  useKeyPortrait?: boolean;
+  choices?: DialogueChoice[];
+}
+
+export type CutsceneAction =
+  | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
+  | { type: 'move'; actor: string; x: number; y: number; duration: number; dir?: Direction }
+  | { type: 'spawn'; actor: string; character: CharacterId; x: number; y: number; dir?: Direction; name?: string }
+  | { type: 'remove'; actor: string }
+  | { type: 'anim'; actor: string; anim: 'attack' | 'charge' | 'blast' | 'hit' | 'kneel' | 'transform' | 'smile' | 'idle' | 'leap'; duration: number }
+  | { type: 'camera'; x: number; y: number; duration: number; reset?: boolean }
+  | { type: 'effect'; kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land'; x?: number; y?: number; tx?: number; ty?: number; color?: string; duration: number }
+  | { type: 'banner'; title: string; subtitle?: string; duration: number }
+  | { type: 'music'; track: string }
+  | { type: 'setFlag'; flag: string; value?: boolean }
+  | { type: 'unlockSkill'; skillId: string }
+  | { type: 'healFull' }
+  | { type: 'timeskip'; stage: 'child' | 'teen' | 'adult'; powerLevel: number; levelBoost?: number }
+  | { type: 'teleport'; mapId: string; x: number; y: number; dir?: Direction }
+  | { type: 'startBoss'; spawnId: string }
+  | { type: 'ending' }
+  | { type: 'wait'; duration: number }
+  | { type: 'sfx'; id: string };
+
+export interface CutsceneDef {
+  id: string;
+  title?: string;
+  actions: CutsceneAction[];
+  onCompleteFlag?: string;
+  onCompleteCutscene?: string;
+  onCompleteMap?: { mapId: string; x: number; y: number; dir?: Direction };
+  noLetterbox?: boolean;
+}
+
+export interface PlayerStats {
+  level: number;
+  xp: number;
+  xpToNext: number;
+  hp: number;
+  maxHp: number;
+  ki: number;
+  maxKi: number;
+  str: number;
+  def: number;
+  kiPow: number;
+  spd: number;
+  skillPoints: number;
+  powerLevelNarrative: number;
+  zeni: number;
+  bulmaBond: number;
+  gohanBond: number;
+  abelBond: number;
+}
+
+export interface EquipmentState {
+  uniform: string | null;
+  wrist: string | null;
+  charm: string | null;
+}
+
+export interface GameSettings {
+  musicVolume: number;
+  sfxVolume: number;
+  muted: boolean;
+  touchOpacity: number;
+  touchScale: number;
+  touchSwap: boolean;
+  showTouchControls: 'auto' | 'always' | 'off';
+  difficulty: 'story' | 'balanced' | 'saiyan';
+}
+
+export interface SaveData {
+  version: number;
+  checksum: number;
+  slotId: string;
+  savedAt: string;
+  playTimeSec: number;
+  arc: StoryArc;
+  lifeStage: 'child' | 'teen' | 'adult';
+  mapId: string;
+  x: number;
+  y: number;
+  dir: Direction;
+  checkpoint: { mapId: string; x: number; y: number; dir: Direction };
+  stats: PlayerStats;
+  inventory: Record<string, number>;
+  equipment: EquipmentState;
+  unlockedSkills: string[];
+  equippedSpecial: string;
+  flags: Record<string, boolean>;
+  counters: Record<string, number>;
+  openedChests: string[];
+  collectibles: string[];
+  discoveredMaps: string[];
+  settings: GameSettings;
+}
+
+export interface HudSnapshot {
+  screen: GameScreen;
+  mapId: string;
+  mapName: string;
+  arc: StoryArc;
+  arcLabel: string;
+  lifeStage: 'child' | 'teen' | 'adult';
+  hp: number;
+  maxHp: number;
+  ghostHp: number;
+  ki: number;
+  maxKi: number;
+  level: number;
+  xp: number;
+  xpToNext: number;
+  powerLevel: number;
+  zeni: number;
+  skillPoints: number;
+  transformed: boolean;
+  ikariUnlocked: boolean;
+  comboCount: number;
+  equippedSpecial: string;
+  specialCooldown: number;
+  specialMaxCooldown: number;
+  dodgeCooldown: number;
+  blastCooldown: number;
+  unlockedSkills: string[];
+  activeQuestTitle: string;
+  activeQuestObjective: string;
+  interactPrompt: string | null;
+  areaBanner: { title: string; subtitle: string; alpha: number } | null;
+  boss: {
+    name: string;
+    hp: number;
+    maxHp: number;
+    ghostHp: number;
+    phase: number;
+    phases: number;
+    powerLevel?: number;
+  } | null;
+  toast: string | null;
+  dialogue: {
+    speaker: string;
+    character?: CharacterId;
+    expression: Expression;
+    text: string;
+    fullText: string;
+    useKeyPortrait?: boolean;
+    choices?: DialogueChoice[];
+    isCutscene: boolean;
+  } | null;
+  letterbox: boolean;
+  shopOpen: boolean;
+  travelOpen: boolean;
+  muted: boolean;
+  canTransform: boolean;
+  isLowHp: boolean;
+  saveFlash: boolean;
+  enemiesDefeated: number;
+  collectiblesCount: number;
+  damageTaken: number;
+  playTimeSec: number;
+}
