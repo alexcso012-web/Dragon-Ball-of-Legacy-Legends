@@ -1954,6 +1954,78 @@ export function drawCutsceneProp(
       px(ctx, -5, -3, 2, 3, '#f59e0b');
       break;
     }
+    case 'capsule_car': {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 28, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Sleek teal-white Capsule Corp hover-car tilted slightly from rock damage
+      ctx.save();
+      ctx.rotate(-0.08);
+      px(ctx, -25, -4, 50, 12, '#0f172a');
+      px(ctx, -24, -3, 48, 10, '#0ea5e9');
+      px(ctx, -22, 1, 44, 5, '#e0f2fe');
+      // Canopy windshield
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(-2, -6, 15, 9, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.ellipse(-2, -6, 13, 7, 0, Math.PI, 0);
+      ctx.fill();
+      // Wheels / hover pods
+      px(ctx, -20, 6, 10, 5, '#1e293b');
+      px(ctx, 10, 6, 10, 5, '#1e293b');
+      // Capsule logo dot + headlight
+      px(ctx, -3, 1, 6, 4, '#ffffff');
+      px(ctx, 21, -2, 4, 4, '#fef08a');
+      // Dent & crack lines if broken
+      if (prop.glow) {
+        px(ctx, 6, -5, 8, 3, '#334155');
+        for (let i = 0; i < 2; i++) {
+          const p = (time * 0.65 + i * 0.5) % 1;
+          ctx.fillStyle = `rgba(203, 213, 225, ${(1 - p) * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(10 + Math.sin(time * 3 + i) * 4, -10 - p * 18, 4 + p * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      break;
+    }
+    case 'road_boulder': {
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 17, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(-16, 6);
+      ctx.lineTo(-14, -10);
+      ctx.lineTo(-2, -16);
+      ctx.lineTo(13, -11);
+      ctx.lineTo(17, 5);
+      ctx.lineTo(4, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(-14, 4);
+      ctx.lineTo(-12, -9);
+      ctx.lineTo(-2, -14);
+      ctx.lineTo(11, -9);
+      ctx.lineTo(14, 3);
+      ctx.lineTo(3, 8);
+      ctx.closePath();
+      ctx.fill();
+      // Highlights & fracture lines
+      px(ctx, -8, -9, 9, 4, '#94a3b8');
+      px(ctx, -3, -2, 7, 2, '#475569');
+      px(ctx, 2, 1, 2, 5, '#334155');
+      break;
+    }
   }
 
   ctx.restore();

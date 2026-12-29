@@ -365,27 +365,32 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'bulma_child_met',
     actions: [
       { type: 'music', track: 'city' },
-      { type: 'camera', x: 12.5, y: 8.5, duration: 0.4, zoom: 2.3 },
+      { type: 'prop', id: 'cs_bulma_car', kind: 'capsule_car', x: 12.6, y: 8.1, glow: true },
+      { type: 'prop', id: 'cs_road_boulder', kind: 'road_boulder', x: 11.75, y: 8.2 },
+      { type: 'camera', x: 12.2, y: 8.35, duration: 0.4, zoom: 2.3 },
       { type: 'emote', actor: 'bulma_teen_mt', emote: 'anger', duration: 1.0 },
-      { type: 'move', actor: 'bulma_teen_mt', x: 12.6, y: 8, duration: 0.3, dir: 'left', async: true },
+      { type: 'move', actor: 'bulma_teen_mt', x: 13.0, y: 7.7, duration: 0.3, dir: 'left', async: true },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'angry', text: 'Argh! Essa estrada ridícula quebrou o eixo da minha cápsula! Cadê um guincho no meio dessa floresta?!' },
-      { type: 'move', actor: 'player', x: 10.5, y: 8.5, duration: 0.55, dir: 'right' },
+      { type: 'move', actor: 'player', x: 10.6, y: 8.4, duration: 0.55, dir: 'right' },
       { type: 'emote', actor: 'player', emote: '?', duration: 0.9 },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'neutral', text: 'Oi... você precisa de ajuda com essa pedra na roda?' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'neutral', text: 'Oi... você precisa de ajuda com essa pedra na frente da roda?' },
       { type: 'face', actor: 'bulma_teen_mt', dir: 'left' },
       { type: 'emote', actor: 'bulma_teen_mt', emote: '!', duration: 0.8 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'shocked', text: 'Espera, garoto! Não toca nisso, essa rocha pesa pelo menos trezentos quilos—' },
-      { type: 'move', actor: 'player', x: 11.4, y: 8.3, duration: 0.32, dir: 'right' },
+      { type: 'move', actor: 'player', x: 11.4, y: 8.25, duration: 0.32, dir: 'right' },
       { type: 'anim', actor: 'player', anim: 'attack', duration: 0.25, async: true },
-      { type: 'effect', kind: 'impact', x: 11.8, y: 8.2, color: '#cbd5e1', duration: 0.38 },
-      { type: 'effect', kind: 'shake', duration: 0.25 },
+      { type: 'effect', kind: 'impact', x: 11.75, y: 8.2, color: '#cbd5e1', duration: 0.4 },
+      { type: 'effect', kind: 'smoke', x: 11.75, y: 8.2, color: '#94a3b8', duration: 0.55 },
+      { type: 'effect', kind: 'shake', duration: 0.28 },
+      { type: 'prop', id: 'cs_road_boulder', kind: 'road_boulder', x: 11.75, y: 8.2, remove: true },
       { type: 'emote', actor: 'bulma_teen_mt', emote: 'spark', duration: 1.2 },
-      { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'shocked', text: 'O QUÊ?! Você simplesmente jogou o pedregulho para o lado como se fosse uma almofada?!' },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'shocked', text: 'O QUÊ?! Você simplesmente estilhaçou e jogou o pedregulho para o lado como se fosse uma almofada?!' },
       { type: 'anim', actor: 'player', anim: 'smile', duration: 0.4, async: true },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'smiling', text: 'Sou Liam! Treino todo dia com a minha mãe perto da Floresta de Bambu.' },
       { type: 'emote', actor: 'bulma_teen_mt', emote: 'music', duration: 1.0 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'smiling', text: 'Muito prazer, pequeno monstrinho! Sou Bulma, da Corporação Cápsula. Se ouvir falar de esferas laranjas brilhantes — ou de outro garoto maluco com rabo andando na floresta — me avisa, hein?' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'shocked', text: 'Um garoto... com rabo? Na minha floresta?! Vou dar uma olhada lá!' },
+      { type: 'prop', id: 'cs_bulma_car', kind: 'capsule_car', x: 12.6, y: 8.1, remove: true },
       { type: 'camera', x: 12, y: 8.5, duration: 0.3, reset: true },
     ],
   },
@@ -750,8 +755,112 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'music', track: 'village' },
       { type: 'healFull' },
       { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'happy', text: 'Eu consegui bloquear o seu combo! Espera só até o papai ver como ficamos fortes!' },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Você tem mais coração que metade dos lutadores do Torneio. Agora vamos descer para o sul — a invasão Saiyajin está chegando.' },
-      { type: 'banner', title: 'CAMINHO ABERTO', subtitle: 'Cânion Desolado Desbloqueado', duration: 2.2 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Você tem mais coração que metade dos lutadores do Torneio. Mas ainda temos um ano inteiro até os Saiyajins chegarem — que tal intensificar o treino em etapas?' },
+      { type: 'banner', title: 'CAMINHO ABERTO', subtitle: 'Cânion Desolado Desbloqueado · Treino em 4 Etapas Disponível', duration: 2.4 },
+    ],
+  },
+
+  cs_child_forest_walk: {
+    id: 'cs_child_forest_walk',
+    title: 'Lições do Vento no Bambuzal',
+    onCompleteFlag: 'child_wind_lesson_seen',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'camera', x: 10.5, y: 8.5, duration: 0.4, zoom: 2.2 },
+      { type: 'prop', id: 'cs_wind_lantern', kind: 'lantern', x: 12.2, y: 7.4, glow: true },
+      { type: 'spawn', actor: 'yoru_wind', character: 'yoru', x: 11.4, y: 8.6, dir: 'left', name: 'Yoru' },
+      { type: 'move', actor: 'player', x: 9.8, y: 8.6, duration: 0.4, dir: 'right' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Quando era pequeno, você corria atrás das folhas achando que eram vagalumes. Lembra do que eu disse?' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_child', expression: 'happy', text: 'Que sentir o vento no rosto ajuda a saber de onde o golpe vem antes de abrir os olhos!' },
+      { type: 'emote', actor: 'yoru_wind', emote: 'heart', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Isso mesmo, meu filho. A força de um guerreiro começa na calma — e cada pequeno passo constrói o amanhã.' },
+      { type: 'prop', id: 'cs_wind_lantern', kind: 'lantern', x: 12.2, y: 7.4, remove: true },
+      { type: 'remove', actor: 'yoru_wind' },
+      { type: 'camera', x: 10.5, y: 8.5, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_teen_after_tourney: {
+    id: 'cs_teen_after_tourney',
+    title: 'Dias Calmos Após o Torneio',
+    onCompleteFlag: 'teen_life_seen',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'tint', tint: 'dusk', alpha: 0.2, duration: 0.5 },
+      { type: 'prop', id: 'cs_tea_post', kind: 'tea_set', x: 11.0, y: 8.2 },
+      { type: 'spawn', actor: 'yoru_post', character: 'yoru', x: 11.8, y: 8.5, dir: 'left', name: 'Yoru' },
+      { type: 'move', actor: 'player', x: 10.0, y: 8.5, duration: 0.45, dir: 'right' },
+      { type: 'camera', x: 10.9, y: 8.4, duration: 0.45, zoom: 2.25 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Os vizinhos ainda falam sobre a final do Torneio... Mas você voltou aqui para tomar chá e consertar a cerca como sempre.' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'smiling', text: 'Fama nenhuma muda o gosto do seu arroz, mãe. E... eu ainda penso no Abel. Um dia quero mostrar a ele que há outro caminho.' },
+      { type: 'emote', actor: 'yoru_post', emote: 'music', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Quando esse dia chegar, o kimono 「再生」 vai lembrar você de quem sempre foi. Descanse bem, campeão.' },
+      { type: 'prop', id: 'cs_tea_post', kind: 'tea_set', x: 11.0, y: 8.2, remove: true },
+      { type: 'remove', actor: 'yoru_post' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.4 },
+      { type: 'camera', x: 10.9, y: 8.4, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_gohan_year_stage2: {
+    id: 'cs_gohan_year_stage2',
+    title: 'Ano de Treino · Etapa 2: Resistência',
+    onCompleteFlag: 'gohan_stage2_done',
+    actions: [
+      { type: 'music', track: 'training' },
+      { type: 'tint', tint: 'day', alpha: 0.12, duration: 0.4 },
+      { type: 'spawn', actor: 'gohan_s2', character: 'gohan', x: 11.8, y: 9.8, dir: 'left', name: 'Gohan' },
+      { type: 'move', actor: 'player', x: 9.8, y: 9.8, duration: 0.4, dir: 'right' },
+      { type: 'camera', x: 10.8, y: 9.8, duration: 0.4, zoom: 2.2 },
+      { type: 'anim', actor: 'gohan_s2', anim: 'charge', duration: 0.65, async: true },
+      { type: 'effect', kind: 'aura_burst', x: 11.8, y: 9.8, color: '#fbbf24', duration: 0.5 },
+      { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'Três meses de corrida e esquiva na serra! Agora consigo sentir seu Ki antes mesmo de você atacar!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Excelente evolução, Gohan! Manter a defesa firme sob pressão vai salvar sua vida quando os Saiyajins chegarem.' },
+      { type: 'healFull' },
+      { type: 'remove', actor: 'gohan_s2' },
+      { type: 'camera', x: 10.8, y: 9.8, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_gohan_year_stage3: {
+    id: 'cs_gohan_year_stage3',
+    title: 'Ano de Treino · Etapa 3: Controle de Ki',
+    onCompleteFlag: 'gohan_stage3_done',
+    actions: [
+      { type: 'music', track: 'training' },
+      { type: 'tint', tint: 'dusk', alpha: 0.22, duration: 0.5 },
+      { type: 'spawn', actor: 'gohan_s3', character: 'gohan', x: 12.2, y: 9.8, dir: 'left', name: 'Gohan' },
+      { type: 'move', actor: 'player', x: 9.4, y: 9.8, duration: 0.4, dir: 'right' },
+      { type: 'camera', x: 10.8, y: 9.8, duration: 0.4, zoom: 2.25 },
+      { type: 'effect', kind: 'beam', x: 12.2, y: 9.8, tx: 9.8, ty: 9.8, color: '#facc15', duration: 0.55 },
+      { type: 'effect', kind: 'impact', x: 10.2, y: 9.8, color: '#38bdf8', duration: 0.4 },
+      { type: 'effect', kind: 'shake', duration: 0.3 },
+      { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'happy', text: 'EU CONSEGUI!! Meu Masenko não explodiu sem querer dessa vez!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'happy', useKeyPortrait: true, text: 'Incrível, garotão! Até o meu braço formigou! Falta apenas o teste final antes do prazo acabar.' },
+      { type: 'healFull' },
+      { type: 'remove', actor: 'gohan_s3' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.3 },
+      { type: 'camera', x: 10.8, y: 9.8, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_gohan_year_stage4: {
+    id: 'cs_gohan_year_stage4',
+    title: 'Ano de Treino · Etapa 4: Promessa Sob o Céu',
+    onCompleteFlag: 'gohan_stage4_done',
+    actions: [
+      { type: 'music', track: 'rebirth' },
+      { type: 'tint', tint: 'dawn', alpha: 0.25, duration: 0.6 },
+      { type: 'spawn', actor: 'gohan_s4', character: 'gohan', x: 11.4, y: 9.8, dir: 'left', name: 'Gohan' },
+      { type: 'move', actor: 'player', x: 10.0, y: 9.8, duration: 0.4, dir: 'right' },
+      { type: 'camera', x: 10.7, y: 9.8, duration: 0.45, zoom: 2.3 },
+      { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'Um ano inteiro se passou... Ainda fico nervoso, Liam, mas não vou fugir. Vou lutar ao lado de vocês!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Seu pai teria um orgulho enorme de você, Gohan. Agora vá ao sul — a invasão Saiyajin está prestes a começar.' },
+      { type: 'emote', actor: 'gohan_s4', emote: 'spark', duration: 1.0 },
+      { type: 'healFull' },
+      { type: 'remove', actor: 'gohan_s4' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.3 },
+      { type: 'camera', x: 10.7, y: 9.8, duration: 0.3, reset: true },
     ],
   },
 
@@ -933,11 +1042,18 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
             : 'Que bom ter você por perto, meu filho. Explore o vale e aprenda com cada encontro.',
         choices: [
           { label: 'Descansar e restaurar Vida/Ki', action: 'heal' },
+          { label: 'Desafio: Fundamentos de Yoru (Z-Orbs)', trainingChallenge: 'yoru_basics', affection: 1, bondKey: 'yoruBond' },
           ...(!flags.child_chore_seen
             ? [{ label: 'Treinar postura com a mãe', startCutscene: 'cs_child_morning_chore', affection: 1, bondKey: 'yoruBond' as const }]
             : []),
+          ...(!flags.child_wind_lesson_seen
+            ? [{ label: 'Ouvir a lição do vento', startCutscene: 'cs_child_forest_walk', affection: 1, bondKey: 'yoruBond' as const }]
+            : []),
           ...(flags.prologue_done && !flags.child_bedtime_seen
             ? [{ label: 'Conversar sob as estrelas', startCutscene: 'cs_child_bedtime', affection: 2, bondKey: 'yoruBond' as const }]
+            : []),
+          ...(flags.arc1_done && !flags.teen_life_seen
+            ? [{ label: 'Tomar chá pós-torneio', startCutscene: 'cs_teen_after_tourney', affection: 2, bondKey: 'yoruBond' as const }]
             : []),
           ...(!flags.quest_herbs_started && !flags.quest_herbs_done
             ? [{ label: 'Aceitar missão das ervas', setFlag: 'quest_herbs_started' }]
@@ -1152,14 +1268,34 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
   piccolo_rp: () => [
     { speaker: 'Piccolo', character: 'piccolo', expression: 'angry', text: 'Concentre-se. Raditz luta sujo.' },
   ],
-  gohan_training: () => [
+  gohan_training: (flags) => [
     {
       speaker: 'Gohan',
       character: 'gohan',
       expression: 'determined',
-      text: 'Pronto para treinar, Liam?',
+      text: !flags.arc2_done
+        ? 'Pronto para a Etapa 1 do nosso ano de treino, Liam?'
+        : !flags.gohan_stage2_done
+          ? 'Vamos para a Etapa 2: Resistência sob pressão!'
+          : !flags.gohan_stage3_done
+            ? 'Vamos para a Etapa 3: Controle de Ki e Masenko!'
+            : !flags.gohan_stage4_done
+              ? 'Chegou a Etapa 4 — nosso teste final antes dos Saiyajins!'
+              : 'Quer repetir o desafio prático de Ki para ganhar mais Z-Orbs?',
       choices: [
-        { label: 'Iniciar treino prático', action: 'start_spar', setFlag: 'gohan_spar_start', affection: 2, bondKey: 'gohanBond' },
+        ...(!flags.arc2_done
+          ? [{ label: 'Etapa 1: Combate prático com Gohan', action: 'start_spar' as const, setFlag: 'gohan_spar_start', affection: 2, bondKey: 'gohanBond' as const }]
+          : []),
+        ...(flags.arc2_done && !flags.gohan_stage2_done
+          ? [{ label: 'Etapa 2: Treino de Resistência', startCutscene: 'cs_gohan_year_stage2', affection: 1, bondKey: 'gohanBond' as const }]
+          : []),
+        ...(flags.gohan_stage2_done && !flags.gohan_stage3_done
+          ? [{ label: 'Etapa 3: Controle de Ki', startCutscene: 'cs_gohan_year_stage3', affection: 1, bondKey: 'gohanBond' as const }]
+          : []),
+        ...(flags.gohan_stage3_done && !flags.gohan_stage4_done
+          ? [{ label: 'Etapa 4: Promessa Sob o Céu', startCutscene: 'cs_gohan_year_stage4', affection: 2, bondKey: 'gohanBond' as const }]
+          : []),
+        { label: 'Desafio de Ki e Velocidade (Z-Orbs)', trainingChallenge: 'gohan_ki_drill', affection: 1, bondKey: 'gohanBond' },
         { label: 'Me dê um minuto' },
       ],
     },

@@ -127,6 +127,13 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
               {hud.activeQuestNextStep || hud.activeQuestObjective}
             </div>
           </div>
+
+          {hud.activeMealBuff && hud.activeMealBuff.remainingSec > 0 && (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded border border-emerald-500/60 bg-emerald-950/55 px-2 py-0.5 text-[9px] font-bold text-emerald-200">
+              <span className="truncate">{hud.activeMealBuff.name}</span>
+              <span className="font-mono-num shrink-0">{Math.ceil(hud.activeMealBuff.remainingSec)}s</span>
+            </div>
+          )}
         </div>
 
         {/* Top-center: Boss bar when fighting a boss */}
@@ -235,6 +242,19 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         </div>
       )}
 
+      {/* Active Training Challenge HUD */}
+      {hud.trainingHud && !hud.letterbox && (
+        <div className="pointer-events-none fixed left-1/2 top-24 sm:top-20 -translate-x-1/2 rpg-panel rounded-md px-3.5 py-1.5 border border-cyan-400/80 text-center min-w-[200px]">
+          <div className="font-display text-sm font-extrabold tracking-wide text-cyan-300 leading-none">
+            {hud.trainingHud.title}
+          </div>
+          <div className="mt-1 flex items-center justify-center gap-3 font-mono-num text-[11px] font-bold text-slate-100">
+            <span>Alvos: {hud.trainingHud.progress}/{hud.trainingHud.target}</span>
+            <span className="text-amber-300">{Math.ceil(hud.trainingHud.timeLeft)}s</span>
+          </div>
+        </div>
+      )}
+
       {/* Interactive Beam Clash Overlay */}
       {hud.beamClash && (
         <div
@@ -286,12 +306,23 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
 
       {/* Bottom Desktop Technique Strip & Interact Prompt */}
       <div className="flex items-end justify-between gap-2">
-        {/* Subtle map name */}
+        {/* Subtle map name + currencies */}
         <div className={`hidden sm:flex items-center gap-2 text-xs font-medium text-slate-200/90 stroke-text-sm ${hud.letterbox ? 'opacity-0' : ''}`}>
           <span>{hud.mapName}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono-num text-amber-300">{hud.zeni} Z</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono-num text-cyan-300">{hud.zOrbs ?? 0} Orbs</span>
         </div>
+
+        {/* Hidden-by-default diagnostic overlay (enabled only via Settings) */}
+        {hud.debugStats && (
+          <div className="pointer-events-none fixed left-2 bottom-12 z-20 rounded border border-cyan-500/60 bg-slate-950/88 px-2.5 py-1.5 font-mono-num text-[10px] leading-tight text-cyan-200 space-y-0.5">
+            <div>FPS: {hud.debugStats.fps} · Upd: {hud.debugStats.updateMs.toFixed(2)}ms</div>
+            <div>Ent: {hud.debugStats.entities} · Part: {hud.debugStats.particles} · Inim: {hud.debugStats.enemies} (Guard: {hud.debugStats.stashedEnemies})</div>
+            <div>Chefe: {hud.debugStats.bossActive ? 'SIM' : 'NÃO'} · CS: {hud.debugStats.cutsceneId ?? '-'}</div>
+          </div>
+        )}
 
         {/* Center Interact button/prompt */}
         {hud.interactPrompt && !hud.dialogue && (

@@ -149,6 +149,7 @@ export default function App() {
           mode="pause"
           onResume={() => engine?.setPaused(false)}
           onAllocate={(attr) => engine?.allocateSkillPoint(attr)}
+          onUpgradeSkillNode={(nodeId) => engine?.upgradeSkillNode(nodeId)}
           onUseItem={(id) => engine?.useItem(id)}
           onEquipItem={(id) => engine?.equipItem(id)}
           onEquipSpecial={(id) => engine?.equipSpecial(id)}
@@ -174,6 +175,7 @@ export default function App() {
           mode="load_only"
           onResume={() => setLoadModalOpen(false)}
           onAllocate={() => {}}
+          onUpgradeSkillNode={() => {}}
           onUseItem={() => {}}
           onEquipItem={() => {}}
           onEquipSpecial={() => {}}

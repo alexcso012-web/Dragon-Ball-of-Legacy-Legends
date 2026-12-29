@@ -243,12 +243,42 @@ export const ITEMS: Record<string, ItemDef> = {
     kiBonus: 12,
     hpBonus: 80,
   },
+  yoru_ramen: {
+    id: 'yoru_ramen',
+    name: 'Lámen Quente da Yoru',
+    category: 'consumable',
+    desc: 'Refeição completa! Recupera 180 HP, 90 Ki, buff de combate por 210s e +8 HP/+1 DEF permanentes.',
+    price: 165,
+    healHp: 180,
+    healKi: 90,
+  },
+  saiyan_feast: {
+    id: 'saiyan_feast',
+    name: 'Banquete do Guerreiro',
+    category: 'consumable',
+    desc: 'Prato lendário! Recupera 320 HP, 160 Ki, buff forte por 240s e +12 HP/+1 FOR/+1 KiDEF permanentes.',
+    price: 290,
+    healHp: 320,
+    healKi: 160,
+  },
+  namek_broth: {
+    id: 'namek_broth',
+    name: 'Caldo Esmeralda de Namek',
+    category: 'consumable',
+    desc: 'Sopa revigorante de Namekusei! Recupera 260 HP, 180 Ki, buff de Ki por 240s e +10 Ki/+1 KiDEF permanentes.',
+    price: 260,
+    healHp: 260,
+    healKi: 180,
+  },
 };
 
 export const SHOP_STOCK_TOWN = [
   'herb_tea',
   'rice_ball',
   'ki_tonic',
+  'yoru_ramen',
+  'saiyan_feast',
+  'namek_broth',
   'capsule_pack',
   'senzu_bean',
   'saibaman_vest',
@@ -258,7 +288,7 @@ export const SHOP_STOCK_TOWN = [
   'dragon_talisman',
 ];
 
-export const SHOP_STOCK_CAMP = ['herb_tea', 'rice_ball', 'ki_tonic', 'cloth_wraps'];
+export const SHOP_STOCK_CAMP = ['herb_tea', 'rice_ball', 'ki_tonic', 'yoru_ramen', 'cloth_wraps'];
 
 export function getItemBonuses(itemId: string) {
   const item = ITEMS[itemId];

@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   touchSwap: false,
   showTouchControls: 'auto',
   difficulty: 'balanced',
+  debugOverlay: false,
 };
 
 export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): SaveData {
@@ -38,6 +39,7 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
       maxKi: 100,
       str: 18,
       def: 10,
+      kiDef: 9,
       kiPow: 16,
       spd: 12,
       skillPoints: 2,
@@ -86,6 +88,10 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
     liamDead: false,
     playableCharacter: 'liam',
     datingBulma: false,
+    zOrbs: 40,
+    skillLevels: {},
+    activeMealBuff: null,
+    trainingCompleted: [],
     settings: { ...settings },
   };
   return { ...base, checksum: computeSaveChecksum(base) };

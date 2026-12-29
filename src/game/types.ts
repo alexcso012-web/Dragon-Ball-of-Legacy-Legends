@@ -362,6 +362,7 @@ export interface DialogueChoice {
   affection?: number;
   bondKey?: 'bulmaBond' | 'gohanBond' | 'abelBond' | 'yoruBond';
   action?: 'shop' | 'heal' | 'register_tournament' | 'start_spar' | 'travel';
+  trainingChallenge?: string;
 }
 
 export interface DialogueLine {
@@ -402,7 +403,9 @@ export type CutscenePropKind =
   | 'bubbles_rock'
   | 'healing_pod'
   | 'namek_hut'
-  | 'liam_jacket';
+  | 'liam_jacket'
+  | 'capsule_car'
+  | 'road_boulder';
 
 export type CutsceneAction =
   | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
@@ -445,6 +448,7 @@ export type CutsceneAction =
         | 'laugh';
       duration: number;
       async?: boolean;
+      holdPose?: boolean;
     }
   | { type: 'camera'; x: number; y: number; duration: number; zoom?: number; reset?: boolean }
   | {
@@ -540,6 +544,7 @@ export interface PlayerStats {
   maxKi: number;
   str: number;
   def: number;
+  kiDef?: number;
   kiPow: number;
   spd: number;
   skillPoints: number;
@@ -549,6 +554,17 @@ export interface PlayerStats {
   gohanBond: number;
   abelBond: number;
   yoruBond?: number;
+}
+
+export interface ActiveMealBuff {
+  id: string;
+  name: string;
+  strMult: number;
+  defMult: number;
+  kiDefMult: number;
+  kiPowMult: number;
+  spdMult: number;
+  remainingSec: number;
 }
 
 export interface EquipmentState {
@@ -566,6 +582,7 @@ export interface GameSettings {
   touchSwap: boolean;
   showTouchControls: 'auto' | 'always' | 'off';
   difficulty: 'story' | 'balanced' | 'saiyan';
+  debugOverlay?: boolean;
 }
 
 export interface SaveData {
@@ -604,6 +621,10 @@ export interface SaveData {
   liamDead?: boolean;
   playableCharacter?: 'liam' | 'abel';
   datingBulma?: boolean;
+  zOrbs?: number;
+  skillLevels?: Record<string, number>;
+  activeMealBuff?: ActiveMealBuff | null;
+  trainingCompleted?: string[];
   settings: GameSettings;
 }
 
@@ -692,4 +713,18 @@ export interface HudSnapshot {
   abelZenkaiStage?: number;
   namekDragonBalls?: number;
   datingBulma?: boolean;
+  zOrbs?: number;
+  kiDef?: number;
+  activeMealBuff?: { name: string; remainingSec: number } | null;
+  trainingHud?: { title: string; progress: number; target: number; timeLeft: number } | null;
+  debugStats?: {
+    fps: number;
+    updateMs: number;
+    entities: number;
+    particles: number;
+    enemies: number;
+    stashedEnemies: number;
+    cutsceneId: string | null;
+    bossActive: boolean;
+  } | null;
 }

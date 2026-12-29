@@ -1,7 +1,16 @@
 import { useRef, useState } from 'react';
 import { COLLECTIBLES, ITEMS, SKILLS } from '../game/data/characters';
 import { FAST_TRAVEL_NODES, WORLD_MAPS } from '../game/data/maps';
+import {
+  canUpgradeSkillNode,
+  getBondBonuses,
+  getSkillUpgradeCost,
+  SKILL_TREE_CATEGORIES,
+  SKILL_TREE_NODES,
+  type SkillTreeCategory,
+} from '../game/data/progression';
 import { QUESTS } from '../game/data/quests';
+import { getStatUpgradePreview, type UpgradableAttr } from '../game/rules';
 import { deleteSlot, listSaveSlots } from '../game/save';
 import { parseAndValidateImportedSave, triggerSaveDownload } from '../game/saveIO';
 import type { GameSettings, SaveData } from '../game/types';
@@ -13,7 +22,8 @@ interface MenuModalProps {
   settings: GameSettings;
   mode: 'pause' | 'load_only';
   onResume: () => void;
-  onAllocate: (attr: 'hp' | 'ki' | 'str' | 'def' | 'kiPow' | 'spd') => void;
+  onAllocate: (attr: UpgradableAttr) => void;
+  onUpgradeSkillNode: (nodeId: string) => void;
   onUseItem: (id: string) => void;
   onEquipItem: (id: string) => void;
   onEquipSpecial: (skillId: string) => void;
@@ -48,6 +58,7 @@ export function MenuModal({
   mode,
   onResume,
   onAllocate,
+  onUpgradeSkillNode,
   onUseItem,
   onEquipItem,
   onEquipSpecial,
@@ -58,10 +69,13 @@ export function MenuModal({
   onReturnTitle,
 }: MenuModalProps) {
   const [tab, setTab] = useState<Tab>(mode === 'load_only' ? 'save' : 'status');
+  const [skillCat, setSkillCat] = useState<SkillTreeCategory>('melee');
   const [slotTick, setSlotTick] = useState(0);
   const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [pendingImport, setPendingImport] = useState<SaveData | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bonds = getBondBonuses(save.stats);
+  const zOrbs = save.zOrbs ?? 0;
 
   const slots = listSaveSlots();
   void slotTick;
@@ -149,10 +163,20 @@ export function MenuModal({
                     <span>Nível de Poder <strong className="font-mono-num text-sky-300">{save.stats.powerLevelNarrative.toLocaleString('pt-BR')}</strong></span>
                     <span>·</span>
                     <span className="font-mono-num text-amber-300">{save.stats.zeni} Zeni</span>
+                    <span>·</span>
+                    <span className="font-mono-num text-cyan-300">{zOrbs} Z-Orbs</span>
                   </div>
                   <div className="mt-1 text-xs text-slate-400">
                     XP: <span className="font-mono-num text-slate-200">{save.stats.xp} / {save.stats.xpToNext}</span> · Tempo: <span className="font-mono-num text-slate-200">{formatTime(save.playTimeSec)}</span>
                   </div>
+                  {save.activeMealBuff && save.activeMealBuff.remainingSec > 0 && (
+                    <div className="mt-2 rounded border border-emerald-500/60 bg-emerald-950/40 px-2.5 py-1.5 text-[11px] text-emerald-200">
+                      <strong>Refeição Ativa:</strong> {save.activeMealBuff.name} ({Math.ceil(save.activeMealBuff.remainingSec)}s)
+                      <div className="text-[10px] text-emerald-300/90 font-mono-num">
+                        FOR ×{save.activeMealBuff.strMult.toFixed(2)} · DEF ×{save.activeMealBuff.defMult.toFixed(2)} · DEF Ki ×{save.activeMealBuff.kiDefMult.toFixed(2)} · Ki ×{save.activeMealBuff.kiPowMult.toFixed(2)}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -161,32 +185,39 @@ export function MenuModal({
                     <span className="font-mono-num text-amber-300">{save.stats.skillPoints}</span>
                   </div>
                   <div className="space-y-1.5">
-                    {(
-                      [
-                        ['hp', 'Vida Máx.', save.stats.maxHp],
-                        ['ki', 'Ki Máx.', save.stats.maxKi],
-                        ['str', 'Força', save.stats.str],
-                        ['def', 'Defesa', save.stats.def],
-                        ['kiPow', 'Poder de Ki', save.stats.kiPow],
-                        ['spd', 'Velocidade', save.stats.spd],
-                      ] as const
-                    ).map(([key, label, val]) => (
-                      <div key={key} className="flex items-center justify-between border border-slate-700/80 bg-slate-900/70 rounded px-3 py-1.5">
-                        <span className="text-slate-200 font-medium">{label}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono-num font-bold text-white">{val}</span>
-                          {save.stats.skillPoints > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => onAllocate(key)}
-                              className="rpg-btn rounded bg-amber-500 px-2 py-0.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
-                            >
-                              +
-                            </button>
-                          )}
+                    {(['hp', 'ki', 'str', 'def', 'kiDef', 'kiPow', 'spd'] as const).map((key) => {
+                      const prev = getStatUpgradePreview(save.stats, key);
+                      return (
+                        <div key={key} className="border border-slate-700/80 bg-slate-900/70 rounded px-3 py-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-200 font-semibold text-xs">{prev.label}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono-num text-xs font-bold text-white">
+                                {prev.current}
+                                {!prev.atCap && save.stats.skillPoints > 0 && (
+                                  <span className="text-emerald-300"> → {prev.nextValue}</span>
+                                )}
+                              </span>
+                              {prev.atCap ? (
+                                <span className="text-[10px] font-bold text-amber-400">MÁX</span>
+                              ) : save.stats.skillPoints > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onAllocate(key)}
+                                  className="rpg-btn rounded bg-amber-500 px-2 py-0.5 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                                >
+                                  +{prev.delta}
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                            <span>{prev.effectDesc}</span>
+                            <span className="font-mono-num">Limite {prev.cap}</span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -205,19 +236,22 @@ export function MenuModal({
                   );
                 })}
 
-                <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Vínculos</h3>
+                <h3 className="font-display text-lg font-bold text-slate-200 pt-2">Vínculos & Bônus Passivos</h3>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {(
                     [
-                      ['Yoru (Mãe)', save.stats.yoruBond ?? 0, 'text-emerald-300'],
-                      ['Bulma', save.stats.bulmaBond ?? 0, 'text-sky-300'],
-                      ['Gohan', save.stats.gohanBond ?? 0, 'text-amber-300'],
-                      ['Abel', save.stats.abelBond ?? 0, 'text-rose-300'],
+                      ['Yoru (Mãe)', save.stats.yoruBond ?? 0, 'text-emerald-300', `+${bonds.hpBonus} HP · Cura +${Math.round((bonds.healMult - 1) * 100)}%`],
+                      ['Bulma', save.stats.bulmaBond ?? 0, 'text-sky-300', `Regen Ki +${Math.round((bonds.kiRegenMult - 1) * 100)}% · Orbs +${Math.round((bonds.zOrbBonusMult - 1) * 100)}%`],
+                      ['Gohan', save.stats.gohanBond ?? 0, 'text-amber-300', `XP +${Math.round((bonds.xpMult - 1) * 100)}% · +${bonds.defBonus} DEF/KiDEF`],
+                      ['Abel', save.stats.abelBond ?? 0, 'text-rose-300', `+${bonds.strBonus} FOR · Crít +${Math.round(bonds.critBonus * 100)}%`],
                     ] as const
-                  ).map(([label, val, color]) => (
-                    <div key={label} className="rounded border border-slate-700 bg-slate-900/65 px-2.5 py-1.5 flex items-center justify-between gap-2">
-                      <span className={`font-semibold ${color}`}>{label}</span>
-                      <span className="font-mono-num text-slate-100">{Math.min(10, Math.max(0, val))}/10</span>
+                  ).map(([label, val, color, passive]) => (
+                    <div key={label} className="rounded border border-slate-700 bg-slate-900/65 px-2.5 py-1.5 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`font-semibold ${color}`}>{label}</span>
+                        <span className="font-mono-num text-slate-100">{Math.min(10, Math.max(0, val))}/10</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">{passive}</div>
                     </div>
                   ))}
                 </div>
@@ -239,45 +273,141 @@ export function MenuModal({
           )}
 
           {tab === 'skills' && (
-            <div className="space-y-2.5">
-              {Object.values(SKILLS).map((sk) => {
-                const unlocked =
-                  sk.id === 'ki_blast' ||
-                  (sk.unlockLevel && save.stats.level >= sk.unlockLevel) ||
-                  save.unlockedSkills.includes(sk.id);
-                const equipped = save.equippedSpecial === sk.id;
-                return (
-                  <div
-                    key={sk.id}
-                    className={`rounded border p-3 flex flex-wrap items-center justify-between gap-3 ${
-                      unlocked ? 'border-slate-600 bg-slate-900/75' : 'border-slate-800 bg-slate-950/55 opacity-60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-display text-xl font-extrabold text-amber-300">{sk.name}</span>
-                        {sk.jpSub && <span className="text-xs text-sky-300">{sk.jpSub}</span>}
-                        <span className="font-mono-num text-[11px] text-slate-400">
-                          [{sk.keyLabel}] · {sk.kiCost} KI · {sk.cooldown.toFixed(1)}s CD
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-300 mt-0.5">{sk.desc}</p>
-                    </div>
-                    {unlocked && sk.type !== 'transform' && sk.id !== 'solar_dash' && sk.id !== 'ki_blast' && (
-                      <button
-                        type="button"
-                        onClick={() => onEquipSpecial(sk.id)}
-                        className={`rpg-btn rounded px-3 py-1 text-xs font-bold cursor-pointer ${
-                          equipped ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+            <div className="space-y-4">
+              {/* Árvore de Habilidades categorizada com Z-Orbs */}
+              <div className="rounded border border-cyan-500/40 bg-slate-950/65 p-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-xl font-extrabold text-cyan-300 leading-none">
+                      ÁRVORE DE HABILIDADES
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Use Z-Orbs obtidos em batalhas, baús, caixas e treinos para evoluir suas maestrias.
+                    </p>
+                  </div>
+                  <div className="rounded border border-cyan-400/60 bg-cyan-950/50 px-3 py-1 font-mono-num text-xs font-extrabold text-cyan-200">
+                    {zOrbs} Z-Orbs
+                  </div>
+                </div>
+
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {SKILL_TREE_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSkillCat(cat.id)}
+                      className={`shrink-0 rounded px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors ${
+                        skillCat === cat.id
+                          ? 'bg-cyan-400 text-slate-950'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {SKILL_TREE_NODES.filter((n) => n.category === skillCat).map((node) => {
+                    const lvl = save.skillLevels?.[node.id] ?? 0;
+                    const maxed = lvl >= node.maxLevel;
+                    const cost = maxed ? 0 : getSkillUpgradeCost(node, lvl);
+                    const check = canUpgradeSkillNode(
+                      node,
+                      save.skillLevels ?? {},
+                      zOrbs,
+                      save.stats.level,
+                      save.flags
+                    );
+                    return (
+                      <div
+                        key={node.id}
+                        className={`rounded border p-2.5 flex flex-col justify-between gap-2 ${
+                          lvl > 0
+                            ? 'border-cyan-500/70 bg-slate-900/90'
+                            : check.ok
+                              ? 'border-amber-400/70 bg-slate-900/75'
+                              : 'border-slate-700/80 bg-slate-950/60 opacity-75'
                         }`}
                       >
-                        {equipped ? 'Equipada [I]' : 'Equipar [I]'}
-                      </button>
-                    )}
-                    {!unlocked && <span className="text-xs text-slate-400">Desbloqueia na história / Nv.</span>}
-                  </div>
-                );
-              })}
+                        <div>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-display text-base font-extrabold text-amber-200 leading-tight">
+                              {node.name}
+                            </span>
+                            <span className="font-mono-num text-[11px] font-bold text-cyan-300 shrink-0">
+                              Nv. {lvl}/{node.maxLevel}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-300 mt-0.5">{node.desc}</p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800">
+                          <span className="text-[10px] font-mono-num text-slate-400">
+                            {maxed ? 'Nível máximo atingido' : check.ok ? `Custo: ${cost} Z-Orbs` : check.reason}
+                          </span>
+                          {!maxed && (
+                            <button
+                              type="button"
+                              disabled={!check.ok}
+                              onClick={() => onUpgradeSkillNode(node.id)}
+                              className={`rpg-btn shrink-0 rounded px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                                check.ok
+                                  ? 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
+                                  : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                              }`}
+                            >
+                              {lvl === 0 ? 'Aprender' : 'Aprimorar'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Técnicas Equipáveis [I] */}
+              <div className="space-y-2">
+                <h3 className="font-display text-lg font-bold text-amber-300">Técnicas Ativas</h3>
+                {Object.values(SKILLS).map((sk) => {
+                  const unlocked =
+                    sk.id === 'ki_blast' ||
+                    (sk.unlockLevel && save.stats.level >= sk.unlockLevel) ||
+                    save.unlockedSkills.includes(sk.id);
+                  const equipped = save.equippedSpecial === sk.id;
+                  return (
+                    <div
+                      key={sk.id}
+                      className={`rounded border p-3 flex flex-wrap items-center justify-between gap-3 ${
+                        unlocked ? 'border-slate-600 bg-slate-900/75' : 'border-slate-800 bg-slate-950/55 opacity-60'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-display text-xl font-extrabold text-amber-300">{sk.name}</span>
+                          {sk.jpSub && <span className="text-xs text-sky-300">{sk.jpSub}</span>}
+                          <span className="font-mono-num text-[11px] text-slate-400">
+                            [{sk.keyLabel}] · {sk.kiCost} KI · {sk.cooldown.toFixed(1)}s CD
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 mt-0.5">{sk.desc}</p>
+                      </div>
+                      {unlocked && sk.type !== 'transform' && sk.id !== 'solar_dash' && sk.id !== 'ki_blast' && (
+                        <button
+                          type="button"
+                          onClick={() => onEquipSpecial(sk.id)}
+                          className={`rpg-btn rounded px-3 py-1 text-xs font-bold cursor-pointer ${
+                            equipped ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                          }`}
+                        >
+                          {equipped ? 'Equipada [I]' : 'Equipar [I]'}
+                        </button>
+                      )}
+                      {!unlocked && <span className="text-xs text-slate-400">Desbloqueia na história / Nv.</span>}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -656,6 +786,15 @@ export function MenuModal({
                   className="accent-amber-400"
                 />
                 Inverter joystick e botões de ação (canhoto)
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.debugOverlay)}
+                  onChange={(e) => onUpdateSettings({ debugOverlay: e.target.checked })}
+                  className="accent-cyan-400"
+                />
+                Exibir painel técnico de desempenho (FPS / entidades / chefe)
               </label>
             </div>
           )}

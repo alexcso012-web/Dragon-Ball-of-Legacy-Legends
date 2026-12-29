@@ -65,11 +65,13 @@ export function computeEffectiveStats(
   maxKi: number;
   str: number;
   def: number;
+  kiDef: number;
   kiPow: number;
   spd: number;
 } {
   let str = base.str;
   let def = base.def;
+  let kiDef = base.kiDef ?? Math.round(base.def * 0.9);
   let kiPow = base.kiPow;
   let spd = base.spd;
   let maxHp = base.maxHp;
@@ -80,6 +82,7 @@ export function computeEffectiveStats(
     const b = itemBonuses(id);
     str += b.str;
     def += b.def;
+    kiDef += Math.round(b.def * 0.6 + b.ki * 0.25);
     kiPow += b.ki;
     spd += b.spd;
     maxHp += b.hp;
@@ -89,10 +92,11 @@ export function computeEffectiveStats(
     str = Math.round(str * 2.15);
     kiPow = Math.round(kiPow * 2.05);
     def = Math.round(def * 1.45);
+    kiDef = Math.round(kiDef * 1.38);
     spd = Math.round(spd * 1.28);
   }
 
-  return { maxHp, maxKi, str, def, kiPow, spd };
+  return { maxHp, maxKi, str, def, kiDef, kiPow, spd };
 }
 
 export type KaiokenTier = 0 | 2 | 3 | 5 | 10 | 20 | 25;
@@ -208,14 +212,15 @@ export function grantXp(
     next.xp -= next.xpToNext;
     next.level += 1;
     levelsGained += 1;
-    next.maxHp += 26;
-    next.maxKi += 16;
+    next.maxHp += 32;
+    next.maxKi += 18;
     next.hp = next.maxHp;
     next.ki = next.maxKi;
-    next.str += 4;
-    next.def += 3;
-    next.kiPow += 4;
-    next.spd += 1;
+    next.str += 5;
+    next.def += 4;
+    next.kiDef = (next.kiDef ?? Math.round(stats.def * 0.9)) + 4;
+    next.kiPow += 5;
+    next.spd += 2;
     next.skillPoints += 2;
     next.xpToNext = xpForLevel(next.level);
   }
@@ -223,32 +228,157 @@ export function grantXp(
   return { stats: next, levelsGained };
 }
 
+export type UpgradableAttr = 'hp' | 'ki' | 'str' | 'def' | 'kiDef' | 'kiPow' | 'spd';
+
+export const STAT_CAPS: Record<UpgradableAttr, number> = {
+  hp: 2600,
+  ki: 1200,
+  str: 420,
+  def: 320,
+  kiDef: 320,
+  kiPow: 420,
+  spd: 140,
+};
+
+export interface StatUpgradePreview {
+  attr: UpgradableAttr;
+  label: string;
+  current: number;
+  delta: number;
+  nextValue: number;
+  cap: number;
+  atCap: boolean;
+  effectDesc: string;
+}
+
+export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr): StatUpgradePreview {
+  const kiDefVal = stats.kiDef ?? Math.round(stats.def * 0.9);
+  switch (attr) {
+    case 'hp': {
+      const delta = 30;
+      return {
+        attr,
+        label: 'HP Máximo',
+        current: stats.maxHp,
+        delta,
+        nextValue: Math.min(STAT_CAPS.hp, stats.maxHp + delta),
+        cap: STAT_CAPS.hp,
+        atCap: stats.maxHp >= STAT_CAPS.hp,
+        effectDesc: '+30 vida máxima e recuperação',
+      };
+    }
+    case 'ki': {
+      const delta = 22;
+      return {
+        attr,
+        label: 'Ki Máximo',
+        current: stats.maxKi,
+        delta,
+        nextValue: Math.min(STAT_CAPS.ki, stats.maxKi + delta),
+        cap: STAT_CAPS.ki,
+        atCap: stats.maxKi >= STAT_CAPS.ki,
+        effectDesc: '+22 reserva para especiais/formas',
+      };
+    }
+    case 'str': {
+      const delta = 4;
+      return {
+        attr,
+        label: 'FOR (Combate)',
+        current: stats.str,
+        delta,
+        nextValue: Math.min(STAT_CAPS.str, stats.str + delta),
+        cap: STAT_CAPS.str,
+        atCap: stats.str >= STAT_CAPS.str,
+        effectDesc: '+4 dano base em combos físicos',
+      };
+    }
+    case 'def': {
+      const delta = 3;
+      return {
+        attr,
+        label: 'DEF (Física)',
+        current: stats.def,
+        delta,
+        nextValue: Math.min(STAT_CAPS.def, stats.def + delta),
+        cap: STAT_CAPS.def,
+        atCap: stats.def >= STAT_CAPS.def,
+        effectDesc: 'Reduz dano corpo a corpo/investida',
+      };
+    }
+    case 'kiDef': {
+      const delta = 3;
+      return {
+        attr,
+        label: 'DEF Ki',
+        current: kiDefVal,
+        delta,
+        nextValue: Math.min(STAT_CAPS.kiDef, kiDefVal + delta),
+        cap: STAT_CAPS.kiDef,
+        atCap: kiDefVal >= STAT_CAPS.kiDef,
+        effectDesc: 'Reduz dano de raios, rajadas e ondas',
+      };
+    }
+    case 'kiPow': {
+      const delta = 4;
+      return {
+        attr,
+        label: 'Poder de Ki',
+        current: stats.kiPow,
+        delta,
+        nextValue: Math.min(STAT_CAPS.kiPow, stats.kiPow + delta),
+        cap: STAT_CAPS.kiPow,
+        atCap: stats.kiPow >= STAT_CAPS.kiPow,
+        effectDesc: '+4 poder em Esferas e Especiais [I]',
+      };
+    }
+    case 'spd': {
+      const delta = 2;
+      return {
+        attr,
+        label: 'VEL (Agilidade)',
+        current: stats.spd,
+        delta,
+        nextValue: Math.min(STAT_CAPS.spd, stats.spd + delta),
+        cap: STAT_CAPS.spd,
+        atCap: stats.spd >= STAT_CAPS.spd,
+        effectDesc: 'Velocidade de movimento e desvio',
+      };
+    }
+  }
+}
+
 export function spendSkillPoint(
   stats: PlayerStats,
-  attr: 'hp' | 'ki' | 'str' | 'def' | 'kiPow' | 'spd'
+  attr: UpgradableAttr
 ): PlayerStats | null {
   if (stats.skillPoints <= 0) return null;
+  const preview = getStatUpgradePreview(stats, attr);
+  if (preview.atCap) return null;
   const next = { ...stats, skillPoints: stats.skillPoints - 1 };
   switch (attr) {
     case 'hp':
-      next.maxHp += 25;
-      next.hp = Math.min(next.maxHp, next.hp + 25);
+      next.maxHp = preview.nextValue;
+      next.hp = Math.min(next.maxHp, next.hp + preview.delta);
       break;
     case 'ki':
-      next.maxKi += 18;
-      next.ki = Math.min(next.maxKi, next.ki + 18);
+      next.maxKi = preview.nextValue;
+      next.ki = Math.min(next.maxKi, next.ki + preview.delta);
       break;
     case 'str':
-      next.str += 3;
+      next.str = preview.nextValue;
       break;
     case 'def':
-      next.def += 2;
+      next.def = preview.nextValue;
+      break;
+    case 'kiDef':
+      next.kiDef = preview.nextValue;
       break;
     case 'kiPow':
-      next.kiPow += 3;
+      next.kiPow = preview.nextValue;
       break;
     case 'spd':
-      next.spd += 2;
+      next.spd = preview.nextValue;
       break;
   }
   return next;
@@ -344,8 +474,9 @@ export function validateSaveData(raw: unknown): SaveData | null {
   const stats = {
     ...s.stats,
     level: Math.max(1, Math.min(50, Math.floor(s.stats.level))),
-    hp: Math.max(1, Math.min(s.stats.maxHp + 350, s.stats.hp)),
-    ki: Math.max(0, Math.min(s.stats.maxKi + 160, s.stats.ki)),
+    hp: Math.max(1, Math.min(s.stats.maxHp + 600, s.stats.hp)),
+    ki: Math.max(0, Math.min(s.stats.maxKi + 240, s.stats.ki)),
+    kiDef: typeof s.stats.kiDef === 'number' ? Math.max(0, Math.floor(s.stats.kiDef)) : Math.round((s.stats.def ?? 10) * 0.9),
     zeni: Math.max(0, Math.floor(s.stats.zeni)),
   };
 
@@ -369,6 +500,10 @@ export function validateSaveData(raw: unknown): SaveData | null {
     liamDead: Boolean(s.liamDead),
     playableCharacter: s.playableCharacter === 'abel' ? 'abel' : 'liam',
     datingBulma: Boolean(s.datingBulma),
+    zOrbs: typeof s.zOrbs === 'number' ? Math.max(0, Math.floor(s.zOrbs)) : 40,
+    skillLevels: s.skillLevels && typeof s.skillLevels === 'object' ? { ...s.skillLevels } : {},
+    activeMealBuff: s.activeMealBuff && typeof s.activeMealBuff === 'object' && s.activeMealBuff.remainingSec > 0 ? { ...s.activeMealBuff } : null,
+    trainingCompleted: Array.isArray(s.trainingCompleted) ? s.trainingCompleted : [],
   };
 }
 
@@ -415,13 +550,145 @@ export function getDifficultyMultiplier(
   side: 'player' | 'enemy'
 ): number {
   if (difficulty === 'story') {
-    return side === 'player' ? 1.28 : 0.68;
+    return side === 'player' ? 1.25 : 0.72;
   }
   if (difficulty === 'saiyan') {
-    return side === 'player' ? 0.9 : 1.42;
+    return side === 'player' ? 0.88 : 1.38;
   }
-  // Balanced: noticeably more engaging and tactical without unfair grinding
   return side === 'player' ? 1.0 : 1.12;
+}
+
+export interface BossAiTuning {
+  cooldownMult: number;
+  telegraphMult: number;
+  guardChance: number;
+  extraBarrageShots: number;
+  postureArmorMult: number;
+  aggressionLabel: string;
+}
+
+export function getBossAiTuning(difficulty: 'story' | 'balanced' | 'saiyan'): BossAiTuning {
+  switch (difficulty) {
+    case 'story':
+      return {
+        cooldownMult: 1.22,
+        telegraphMult: 1.22,
+        guardChance: 0.14,
+        extraBarrageShots: 0,
+        postureArmorMult: 0.85,
+        aggressionLabel: 'Moderada',
+      };
+    case 'saiyan':
+      return {
+        cooldownMult: 0.78,
+        telegraphMult: 0.84,
+        guardChance: 0.36,
+        extraBarrageShots: 1,
+        postureArmorMult: 0.62,
+        aggressionLabel: 'Implacável',
+      };
+    default:
+      return {
+        cooldownMult: 0.96,
+        telegraphMult: 0.96,
+        guardChance: 0.25,
+        extraBarrageShots: 0,
+        postureArmorMult: 0.72,
+        aggressionLabel: 'Tática',
+      };
+  }
+}
+
+export interface BossDamageInput {
+  rawDamage: number;
+  currentHp: number;
+  maxHp: number;
+  phase: number;
+  phases: number;
+  isSpecial?: boolean;
+  specialSpamCount?: number;
+  isWindupArmor?: boolean;
+  difficulty?: 'story' | 'balanced' | 'saiyan';
+}
+
+/**
+ * Prevents burst specials or over-leveled multi-stacks from melting multiple boss phases
+ * in a few hits, while preserving crisp melee/counter rewards.
+ */
+export function computeBossDamageTaken(input: BossDamageInput): {
+  damage: number;
+  newHp: number;
+  gatedAtPhase: boolean;
+  spamPenalty: number;
+} {
+  const {
+    rawDamage,
+    currentHp,
+    maxHp,
+    phase,
+    phases,
+    isSpecial = false,
+    specialSpamCount = 0,
+    isWindupArmor = false,
+    difficulty = 'balanced',
+  } = input;
+
+  let dmg = Math.max(1, rawDamage);
+  const tuning = getBossAiTuning(difficulty);
+
+  // Diminishing returns against consecutive repeated special attacks
+  let spamPenalty = 1.0;
+  if (isSpecial && specialSpamCount > 0) {
+    spamPenalty = Math.max(0.38, Math.pow(0.72, specialSpamCount));
+    dmg *= spamPenalty;
+  }
+
+  // Super-armor resistance during boss heavy windups (beam / slam)
+  if (isWindupArmor) {
+    dmg *= tuning.postureArmorMult;
+  }
+
+  // Phase-scaled hit cap so no single attack deletes more than ~1/3 of a phase
+  if (phases >= 3) {
+    const hitCap = Math.max(18, Math.round(maxHp * 0.085));
+    dmg = Math.min(dmg, hitCap);
+  } else if (phases === 2) {
+    const hitCap = Math.max(20, Math.round(maxHp * 0.12));
+    dmg = Math.min(dmg, hitCap);
+  } else {
+    const hitCap = Math.max(22, Math.round(maxHp * 0.18));
+    dmg = Math.min(dmg, hitCap);
+  }
+
+  const finalDmg = Math.max(1, Math.round(dmg));
+  let newHp = Math.max(0, currentHp - finalDmg);
+  let gatedAtPhase = false;
+
+  // Phase-gate floor: a single hit cannot skip past a phase transition threshold straight to 1 HP / KO
+  if (phases >= 3) {
+    const t2 = Math.ceil(maxHp * 0.66);
+    const t3 = Math.ceil(maxHp * 0.33);
+    if (phase === 1 && currentHp > t2 && newHp < t2) {
+      newHp = t2;
+      gatedAtPhase = true;
+    } else if (phase === 2 && currentHp > t3 && newHp < t3) {
+      newHp = t3;
+      gatedAtPhase = true;
+    }
+  } else if (phases === 2) {
+    const t2 = Math.ceil(maxHp * 0.5);
+    if (phase === 1 && currentHp > t2 && newHp < t2) {
+      newHp = t2;
+      gatedAtPhase = true;
+    }
+  }
+
+  return {
+    damage: Math.max(1, currentHp - newHp),
+    newHp,
+    gatedAtPhase,
+    spamPenalty,
+  };
 }
 
 export function clampDt(rawDt: number): number {

@@ -74,7 +74,7 @@ test('spendSkillPoint consumes one point and upgrades stat', () => {
   const up = spendSkillPoint(s, 'str');
   assert.ok(up !== null);
   assert.equal(up.skillPoints, 1);
-  assert.equal(up.str, s.str + 3);
+  assert.equal(up.str, s.str + 4);
   const empty = spendSkillPoint({ ...s, skillPoints: 0 }, 'hp');
   assert.equal(empty, null);
 });

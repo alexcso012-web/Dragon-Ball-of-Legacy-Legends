@@ -4,12 +4,22 @@ import { decodeTile, FAST_TRAVEL_NODES, WORLD_MAPS } from './data/maps';
 import { QUESTS } from './data/quests';
 import { CUTSCENES, DIALOGUES } from './data/story';
 import {
+  canUpgradeSkillNode,
+  computeSkillTreeBonuses,
+  getBondBonuses,
+  MEAL_BUFFS,
+  SKILL_TREE_NODES,
+  TRAINING_CHALLENGES,
+} from './data/progression';
+import {
   calculateDamage,
   clampDt,
+  computeBossDamageTaken,
   computeEffectiveStats,
   consumeKi,
   getAbelZenkaiStats,
   getArcLabel,
+  getBossAiTuning,
   getBossPhase,
   getDifficultyMultiplier,
   getKaiokenProfile,
@@ -23,6 +33,7 @@ import {
   tickKiRegen,
   TILE_SIZE,
   type KaiokenTier,
+  type UpgradableAttr,
 } from './rules';
 import {
   beamsShouldClash,
@@ -144,7 +155,7 @@ interface Pickup {
   id: string;
   x: number;
   y: number;
-  kind: 'hp' | 'ki' | 'zeni' | 'herb' | 'part';
+  kind: 'hp' | 'ki' | 'zeni' | 'herb' | 'part' | 'zorb';
   amount: number;
   life: number;
   bob: number;
@@ -180,6 +191,7 @@ interface NpcRuntime {
   temp?: boolean;
   anim?: string;
   animTimer?: number;
+  holdPose?: boolean;
   emote?: string;
   emoteTimer?: number;
   ambientLines?: string[];
@@ -347,6 +359,7 @@ export class GameEngine {
   // Entities & Pools
   private npcs: NpcRuntime[] = [];
   private enemies: EnemyRuntime[] = [];
+  private stashedCommonEnemies: EnemyRuntime[] = [];
   private destructibles: DestructibleState[] = [];
   private projectiles: Projectile[] = [];
   private beams: ActiveBeam[] = [];
@@ -363,6 +376,21 @@ export class GameEngine {
   private pendingCutsceneId: string | null = null;
   private pendingCutsceneTimer = 0;
   private chargeAnimTimer = 0;
+  private specialSpamCount = 0;
+  private specialSpamDecay = 0;
+  private debugFps = 60;
+  private debugUpdateMs = 0;
+  private activeTraining: {
+    id: string;
+    title: string;
+    progress: number;
+    target: number;
+    timeLeft: number;
+    rewardXp: number;
+    rewardZeni: number;
+    rewardZOrbs: number;
+    rewardStatBonus?: { maxHp?: number; maxKi?: number; str?: number; def?: number; kiDef?: number; kiPow?: number; spd?: number };
+  } | null = null;
 
   // Narrative / UI overlays
   private activeCutscene: CutsceneDef | null = null;
@@ -475,7 +503,13 @@ export class GameEngine {
       const rawDt = (ts - this.lastTs) / 1000;
       this.lastTs = ts;
       const dt = clampDt(rawDt);
+      if (rawDt > 0.001 && rawDt < 0.5) {
+        const instFps = 1 / rawDt;
+        this.debugFps = this.debugFps * 0.9 + instFps * 0.1;
+      }
+      const u0 = performance.now();
       this.update(dt);
+      this.debugUpdateMs = this.debugUpdateMs * 0.85 + (performance.now() - u0) * 0.15;
       this.render();
       this.rafId = requestAnimationFrame(tick);
     };
@@ -854,11 +888,69 @@ export class GameEngine {
     this.updateSettings({ muted: !this.settings.muted });
   }
 
-  public allocateSkillPoint(attr: 'hp' | 'ki' | 'str' | 'def' | 'kiPow' | 'spd') {
+  public allocateSkillPoint(attr: UpgradableAttr) {
     const next = spendSkillPoint(this.save.stats, attr);
     if (!next) return;
     this.save.stats = next;
     gameAudio.sfx('pickup');
+    this.emitHud();
+  }
+
+  public upgradeSkillNode(nodeId: string) {
+    const node = SKILL_TREE_NODES.find((n) => n.id === nodeId);
+    if (!node) return;
+    const zOrbs = this.save.zOrbs ?? 0;
+    const levels = this.save.skillLevels ?? {};
+    const check = canUpgradeSkillNode(node, levels, zOrbs, this.save.stats.level, this.save.flags);
+    if (!check.ok) {
+      if (check.reason) this.showToast(check.reason);
+      return;
+    }
+    this.save.zOrbs = Math.max(0, zOrbs - check.cost);
+    this.save.skillLevels = { ...levels, [nodeId]: check.nextLevel };
+    gameAudio.sfx('levelup');
+    this.showToast(`${node.name} aprimorado para Nv.${check.nextLevel}!`);
+    this.saveGame('autosave', false);
+    this.emitHud();
+  }
+
+  public startTrainingChallenge(challengeId: string) {
+    const def = TRAINING_CHALLENGES[challengeId];
+    if (!def) return;
+    if (def.requireFlag && !this.save.flags[def.requireFlag]) {
+      this.showToast('Desbloqueie essa etapa da história primeiro.');
+      return;
+    }
+    if (this.activeTraining) {
+      this.showToast('Conclua o desafio atual primeiro.');
+      return;
+    }
+    this.activeTraining = {
+      id: def.id,
+      title: def.title,
+      progress: 0,
+      target: def.targetKills,
+      timeLeft: def.timeLimitSec,
+      rewardXp: def.rewardXp,
+      rewardZeni: def.rewardZeni,
+      rewardZOrbs: def.rewardZOrbs,
+      rewardStatBonus: def.rewardStatBonus,
+    };
+    // Spawn fresh challenge targets right away
+    for (let i = 0; i < def.targetKills; i++) {
+      const ang = (i / Math.max(1, def.targetKills)) * Math.PI * 2;
+      const sx = Math.max(2, Math.min(this.map.width - 3, Math.round(this.px / TILE_SIZE + Math.cos(ang) * 3.5)));
+      const sy = Math.max(2, Math.min(this.map.height - 3, Math.round(this.py / TILE_SIZE + Math.sin(ang) * 2.5)));
+      this.spawnEnemy({
+        id: `train_${def.id}_${Date.now()}_${i}`,
+        kind: def.spawnKind,
+        x: sx,
+        y: sy,
+        respawns: false,
+      });
+    }
+    gameAudio.sfx('powerup');
+    this.showBanner(def.title.toUpperCase(), def.subtitle, 2.2);
     this.emitHud();
   }
 
@@ -868,15 +960,43 @@ export class GameEngine {
     const item = ITEMS[itemId];
     if (!item || item.category !== 'consumable') return;
     const eff = this.getEffectiveStats();
+    const bonds = getBondBonuses(this.save.stats);
+    const meal = MEAL_BUFFS[itemId];
     let used = false;
-    if (item.healHp && this.save.stats.hp < eff.maxHp) {
-      this.save.stats.hp = Math.min(eff.maxHp, this.save.stats.hp + item.healHp);
-      this.spawnFloat(this.px, this.py - 28, `+${Math.min(eff.maxHp, item.healHp)} HP`, '#4ade80');
+    if (item.healHp && (this.save.stats.hp < eff.maxHp || meal)) {
+      const heal = Math.round(item.healHp * bonds.healMult);
+      this.save.stats.hp = Math.min(eff.maxHp, this.save.stats.hp + heal);
+      this.spawnFloat(this.px, this.py - 28, `+${Math.min(eff.maxHp, heal)} HP`, '#4ade80');
       used = true;
     }
-    if (item.healKi && this.save.stats.ki < eff.maxKi) {
+    if (item.healKi && (this.save.stats.ki < eff.maxKi || meal)) {
       this.save.stats.ki = Math.min(eff.maxKi, this.save.stats.ki + item.healKi);
       this.spawnFloat(this.px, this.py - 42, `+${Math.min(eff.maxKi, item.healKi)} KI`, '#38bdf8');
+      used = true;
+    }
+    if (meal) {
+      this.save.activeMealBuff = {
+        id: meal.id,
+        name: meal.name,
+        strMult: meal.strMult,
+        defMult: meal.defMult,
+        kiDefMult: meal.kiDefMult,
+        kiPowMult: meal.kiPowMult,
+        spdMult: meal.spdMult,
+        remainingSec: meal.durationSec,
+      };
+      if (meal.permHp) {
+        this.save.stats.maxHp += meal.permHp;
+        this.save.stats.hp = Math.min(this.save.stats.maxHp + bonds.hpBonus, this.save.stats.hp + meal.permHp);
+      }
+      if (meal.permKi) {
+        this.save.stats.maxKi += meal.permKi;
+        this.save.stats.ki = Math.min(this.save.stats.maxKi, this.save.stats.ki + meal.permKi);
+      }
+      if (meal.permStr) this.save.stats.str += meal.permStr;
+      if (meal.permDef) this.save.stats.def += meal.permDef;
+      if (meal.permKiDef) this.save.stats.kiDef = (this.save.stats.kiDef ?? Math.round(this.save.stats.def * 0.9)) + meal.permKiDef;
+      this.showToast(`Refeição: ${meal.name} (${meal.durationSec}s)!`);
       used = true;
     }
     if (!used) {
@@ -1006,6 +1126,8 @@ export class GameEngine {
     } else if (choice.action === 'start_spar') {
       if (choice.setFlag) this.save.flags[choice.setFlag] = true;
       else this.save.flags.gohan_spar_start = true;
+    } else if (choice.trainingChallenge) {
+      this.startTrainingChallenge(choice.trainingChallenge);
     } else if (choice.startCutscene) {
       this.startCutscene(choice.startCutscene);
     }
@@ -1067,18 +1189,39 @@ export class GameEngine {
       (id) => getItemBonuses(id),
       this.pTransformed && !this.pLssjActive
     );
-    let { maxHp, maxKi, str, def, kiPow, spd } = base;
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const bonds = getBondBonuses(this.save.stats);
+    const meal = this.save.activeMealBuff;
+
+    let maxHp = base.maxHp + bonds.hpBonus;
+    let maxKi = base.maxKi;
+    let str = base.str + bonds.strBonus;
+    let def = base.def + tree.defBonus + bonds.defBonus;
+    let kiDef = base.kiDef + tree.kiDefBonus + bonds.kiDefBonus;
+    let kiPow = base.kiPow;
+    let spd = base.spd;
+
+    if (meal && meal.remainingSec > 0) {
+      str = Math.round(str * meal.strMult);
+      def = Math.round(def * meal.defMult);
+      kiDef = Math.round(kiDef * meal.kiDefMult);
+      kiPow = Math.round(kiPow * meal.kiPowMult);
+      spd = Math.round(spd * meal.spdMult);
+    }
+
     if (this.save.playableCharacter === 'abel') {
       const z = getAbelZenkaiStats(this.save.abelZenkaiStage ?? 0);
       str = Math.round(str * z.statMult);
       kiPow = Math.round(kiPow * z.statMult);
       def = Math.round(def * (0.95 + z.statMult * 0.1));
+      kiDef = Math.round(kiDef * (0.95 + z.statMult * 0.1));
       spd = Math.round(spd * (0.95 + z.statMult * 0.08));
     }
     if (this.pLssjActive) {
-      str = Math.round(str * LSSJ_MULTIPLIERS.str);
-      kiPow = Math.round(kiPow * LSSJ_MULTIPLIERS.kiPow);
+      str = Math.round(str * (LSSJ_MULTIPLIERS.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (LSSJ_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
       def = Math.round(def * LSSJ_MULTIPLIERS.def);
+      kiDef = Math.round(kiDef * (LSSJ_MULTIPLIERS.def * 0.92));
       spd = Math.round(spd * LSSJ_MULTIPLIERS.spd);
     }
     if (this.pKaiokenLevel > 0) {
@@ -1087,7 +1230,7 @@ export class GameEngine {
       kiPow = Math.round(kiPow * kk.damageMult);
       spd = Math.round(spd * kk.speedMult);
     }
-    return { maxHp, maxKi, str, def, kiPow, spd };
+    return { maxHp, maxKi, str, def, kiDef, kiPow, spd };
   }
 
   private getPlayerSpriteId(): CharacterId {
@@ -1114,6 +1257,7 @@ export class GameEngine {
 
     // Strictly isolate runtime entities on every map transition
     this.enemies = [];
+    this.stashedCommonEnemies = [];
     this.npcs = [];
     this.projectiles = [];
     this.beams = [];
@@ -1124,6 +1268,14 @@ export class GameEngine {
     this.pendingCutsceneId = null;
     this.pendingCutsceneTimer = 0;
     this.chargeAnimTimer = 0;
+    this.specialSpamCount = 0;
+    this.specialSpamDecay = 0;
+    this.activeTraining = null;
+    this.pAttackTimer = 0;
+    this.pAttackBuffer = 0;
+    this.pDodgeTimer = 0;
+    this.pCharging = false;
+    this.pBlocking = false;
     this.pAttackHitSet.clear();
 
     this.mapId = mapId;
@@ -1226,8 +1378,40 @@ export class GameEngine {
       }
     }
 
+    // Check if a boss is currently alive or eligible to spawn on this map
+    const hasActiveBoss = this.enemies.some((e) => e.arch.isBoss && e.state !== 'ko');
+    const willSpawnBoss = this.map.spawns.some((sp) => {
+      if (!sp.isBoss) return false;
+      const key = makeSpawnKey(this.mapId, sp.id);
+      return shouldSpawnEnemy(sp, this.mapId, this.save.spawnRegistry ?? {}, flags, activeSpawnKeys, nowSec) && !activeSpawnKeys.has(key);
+    });
+    const bossArenaActive = hasActiveBoss || willSpawnBoss;
+
+    // Boss Arena Isolation: stash common non-boss enemies WITHOUT marking them defeated in spawnRegistry
+    if (bossArenaActive) {
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        const e = this.enemies[i];
+        if (e.arch.isBoss || e.state === 'ko' || e.spawnId.startsWith('train_')) continue;
+        this.stashedCommonEnemies.push(e);
+        this.enemies.splice(i, 1);
+        activeSpawnKeys.delete(e.spawnKey);
+      }
+    } else if (this.stashedCommonEnemies.length > 0) {
+      // Restore stashed common enemies once boss fight ends (respecting flags & duplicates)
+      const toRestore = this.stashedCommonEnemies;
+      this.stashedCommonEnemies = [];
+      for (const e of toRestore) {
+        if (e.spawnDef.hiddenWhenFlag && flags[e.spawnDef.hiddenWhenFlag]) continue;
+        if (activeSpawnKeys.has(e.spawnKey)) continue;
+        this.enemies.push(e);
+        activeSpawnKeys.add(e.spawnKey);
+      }
+    }
+
     for (const sp of this.map.spawns) {
       if (this.enemies.length >= MAX_ACTIVE_ENEMIES_PER_MAP) break;
+      // Suspend common spawns while any boss fight is active
+      if (bossArenaActive && !sp.isBoss) continue;
       const key = makeSpawnKey(this.mapId, sp.id);
       if (!shouldSpawnEnemy(sp, this.mapId, this.save.spawnRegistry, flags, activeSpawnKeys, nowSec)) {
         continue;
@@ -1359,8 +1543,12 @@ export class GameEngine {
         this.save.trackedQuestId = null;
       }
 
-      const res = grantXp(this.save.stats, q.rewardXp);
+      const bonds = getBondBonuses(this.save.stats);
+      const scaledXp = Math.round(q.rewardXp * bonds.xpMult);
+      const orbReward = Math.max(15, Math.round((q.rewardXp * 0.25 + q.rewardZeni * 0.15) * bonds.zOrbBonusMult));
+      const res = grantXp(this.save.stats, scaledXp);
       this.save.stats = { ...res.stats, zeni: res.stats.zeni + q.rewardZeni };
+      this.save.zOrbs = (this.save.zOrbs ?? 0) + orbReward;
       if (q.rewardItem && !this.save.inventory[q.rewardItem]) {
         this.save.inventory[q.rewardItem] = 1;
       }
@@ -1368,10 +1556,10 @@ export class GameEngine {
       if (res.levelsGained > 0) {
         gameAudio.sfx('levelup');
         this.spawnFloat(this.px, this.py - 44, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
-        this.showToast(`Missão concluída: ${q.title}! +${q.rewardXp} XP · Nv.${res.stats.level}`);
+        this.showToast(`Missão concluída: ${q.title}! +${scaledXp} XP · +${orbReward} Z-Orbs · Nv.${res.stats.level}`);
       } else {
         gameAudio.sfx('pickup');
-        this.showToast(`Missão concluída: ${q.title}! +${q.rewardXp} XP · +${q.rewardZeni} Zeni`);
+        this.showToast(`Missão concluída: ${q.title}! +${scaledXp} XP · +${q.rewardZeni} Zeni · +${orbReward} Z-Orbs`);
       }
     }
 
@@ -1390,9 +1578,41 @@ export class GameEngine {
     gameAudio.setAmbience('none');
   }
 
+  private prepareForCutscene() {
+    // Clear leftover combat visuals & input buffers so fights never bleed into cutscenes
+    this.floats = [];
+    this.projectiles = [];
+    this.beams = [];
+    this.shockwaves = [];
+    this.afterimages = [];
+    this.beamClash = null;
+    this.pAttackTimer = 0;
+    this.pAttackBuffer = 0;
+    this.pAttackHitSet.clear();
+    this.pDodgeTimer = 0;
+    this.pCharging = false;
+    this.pBlocking = false;
+    this.pComboCounter = 0;
+    this.pComboDisplayTimer = 0;
+    this.pvx = 0;
+    this.pvy = 0;
+    this.touchCharging = false;
+    this.touchBlocking = false;
+    this.keysHeld.clear();
+
+    // Deterministically keep player inside safe visible map bounds (never off-screen!)
+    const pad = TILE_SIZE * 1.5;
+    const maxW = Math.max(pad + 1, this.map.width * TILE_SIZE - pad);
+    const maxH = Math.max(pad + 1, this.map.height * TILE_SIZE - pad);
+    this.px = Math.max(pad, Math.min(maxW, this.px));
+    this.py = Math.max(pad, Math.min(maxH, this.py));
+    this.snapCamera();
+  }
+
   private startCutscene(id: string) {
     const cs = CUTSCENES[id];
     if (!cs) return;
+    this.prepareForCutscene();
     this.activeCutscene = cs;
     this.csIndex = 0;
     this.csActionTimer = 0;
@@ -1407,7 +1627,6 @@ export class GameEngine {
     this.pAnimTimer = 0;
     this.pEmote = null;
     this.pEmoteTimer = 0;
-    this.keysHeld.clear();
     this.emitHud();
   }
 
@@ -1473,10 +1692,12 @@ export class GameEngine {
       }
     }
 
-    // Tick player & NPC cutscene animations/emotes
+    // Tick player & NPC cutscene animations/emotes (respecting holdPose for fallen actors!)
     if (this.pAnimTimer > 0) {
       this.pAnimTimer -= dt;
-      if (this.pAnimTimer <= 0) this.pAnim = null;
+      if (this.pAnimTimer <= 0 && this.pAnim !== 'kneel' && this.pAnim !== 'sleep') {
+        this.pAnim = null;
+      }
     }
     if (this.pEmoteTimer > 0) {
       this.pEmoteTimer -= dt;
@@ -1485,7 +1706,9 @@ export class GameEngine {
     for (const npc of this.npcs) {
       if (npc.animTimer && npc.animTimer > 0) {
         npc.animTimer -= dt;
-        if (npc.animTimer <= 0) npc.anim = undefined;
+        if (npc.animTimer <= 0 && !npc.holdPose) {
+          npc.anim = undefined;
+        }
       }
       if (npc.emoteTimer && npc.emoteTimer > 0) {
         npc.emoteTimer -= dt;
@@ -1676,13 +1899,13 @@ export class GameEngine {
       case 'anim':
         if (action.actor === 'player') {
           this.pAnim = action.anim;
-          this.pAnimTimer = action.duration;
+          this.pAnimTimer = action.holdPose ? 999 : action.duration;
           if (action.anim === 'charge') {
             this.pCharging = true;
             this.chargeAnimTimer = action.duration;
           }
           if (action.anim === 'kneel') this.pKneeling = true;
-          if (action.anim === 'idle') this.pKneeling = false;
+          if (action.anim === 'idle' || action.anim === 'stand') this.pKneeling = false;
           if (action.anim === 'hit') this.pHurtFlash = Math.min(0.25, action.duration);
           if (action.anim === 'transform') {
             this.pTransformed = true;
@@ -1692,7 +1915,8 @@ export class GameEngine {
           const npc = this.npcs.find((n) => n.id === action.actor);
           if (npc) {
             npc.anim = action.anim;
-            npc.animTimer = action.duration;
+            npc.holdPose = Boolean(action.holdPose);
+            npc.animTimer = action.holdPose ? 999 : action.duration;
             if (action.anim === 'charge') {
               this.emitParticles(npc.x, npc.y - 12, 16, '#fbbf24', 120, 3.5);
             }
@@ -2169,6 +2393,39 @@ export class GameEngine {
 
     this.save.playTimeSec += dt;
 
+    // Tick destructible hit flashes in update() instead of mutating inside render()
+    for (const d of this.destructibles) {
+      if (d.flash > 0) d.flash = Math.max(0, d.flash - dt);
+    }
+
+    // Tick meal buff timer
+    if (this.save.activeMealBuff) {
+      this.save.activeMealBuff.remainingSec -= dt;
+      if (this.save.activeMealBuff.remainingSec <= 0) {
+        this.save.activeMealBuff = null;
+        this.showToast('O efeito da refeição passou.');
+      }
+    }
+
+    // Decay boss anti-spam special counter
+    if (this.specialSpamDecay > 0) {
+      this.specialSpamDecay -= dt;
+      if (this.specialSpamDecay <= 0) {
+        this.specialSpamCount = 0;
+      }
+    }
+
+    // Tick active training challenge timer
+    if (this.activeTraining && !this.activeCutscene && this.dialogueQueue.length === 0) {
+      this.activeTraining.timeLeft -= dt;
+      if (this.activeTraining.timeLeft <= 0) {
+        this.showToast(`Tempo esgotado em ${this.activeTraining.title}. Tente novamente!`);
+        // Clear leftover training spawns
+        this.enemies = this.enemies.filter((e) => !e.spawnId.startsWith('train_'));
+        this.activeTraining = null;
+      }
+    }
+
     if (this.chargeAnimTimer > 0) {
       this.chargeAnimTimer -= dt;
       if (this.chargeAnimTimer <= 0 && this.activeCutscene) {
@@ -2332,14 +2589,22 @@ export class GameEngine {
     this.pBlocking = wantBlock;
     this.pBlockTimer = Math.max(0, this.pBlockTimer - dt);
 
-    // Ki regen / charge / Ikari / LSSJ / Kaioken drain & recoil
+    // Ki regen / charge / Ikari / LSSJ / Kaioken drain & recoil (with Skill Tree + Bond bonuses!)
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const bonds = getBondBonuses(this.save.stats);
     const prevKi = this.save.stats.ki;
-    this.save.stats.ki = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed || this.pLssjActive);
+    const rawRegen = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed || this.pLssjActive);
+    const deltaKi = rawRegen - prevKi;
+    const scaledDelta =
+      deltaKi >= 0
+        ? deltaKi * tree.kiRegenMult * bonds.kiRegenMult
+        : deltaKi * tree.ikariDrainMult;
+    this.save.stats.ki = Math.max(0, Math.min(eff.maxKi, prevKi + scaledDelta));
     if (this.pKaiokenLevel > 0) {
       const kk = getKaiokenProfile(this.pKaiokenLevel);
-      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * dt);
+      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * tree.kiCostMult * dt);
       if (kk.hpRecoilPerSec > 0) {
-        this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * eff.maxHp * dt);
+        this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * tree.kaiokenRecoilMult * eff.maxHp * dt);
       }
       if (Math.random() < 0.35) {
         this.emitParticles(this.px + (Math.random() - 0.5) * 18, this.py - 12, 1, kk.auraColor, 65, 3);
@@ -2484,21 +2749,24 @@ export class GameEngine {
     }
 
     // Hit enemies
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const bonds = getBondBonuses(this.save.stats);
+    const critChance = 0.14 + tree.critChanceBonus + bonds.critBonus;
     for (const e of this.enemies) {
       if (e.state === 'ko' || e.invuln > 0 || this.pAttackHitSet.has(e.id)) continue;
       if (Math.hypot(e.x - hitX, e.y - 8 - hitY) <= hitR + e.arch.radius) {
         this.pAttackHitSet.add(e.id);
-        const isCrit = Math.random() < 0.14;
+        const isCrit = Math.random() < critChance;
         const dmg = calculateDamage({
           attackerPower: str,
           defenderDefense: e.arch.defense,
-          multiplier: this.pTransformed ? 1.25 : 1.0,
+          multiplier: (this.pTransformed ? 1.25 : 1.0) * tree.meleeMult,
           comboStep: this.pAttackStep,
           isCrit,
           difficultyScale: diffMult,
           variance: 0.94 + Math.random() * 0.12,
         });
-        this.damageEnemy(e, dmg, dv.x, dv.y, this.pAttackStep === 3 ? 210 : 110, this.pAttackStep === 3 || isCrit);
+        this.damageEnemy(e, dmg, dv.x, dv.y, this.pAttackStep === 3 ? 210 : 110, this.pAttackStep === 3 || isCrit, false, false);
       }
     }
   }
@@ -2538,6 +2806,18 @@ export class GameEngine {
           bob: Math.random() * 6,
         });
       }
+      if (d.dropType !== 'herb' && d.dropType !== 'part' && Math.random() < 0.45) {
+        const zAmt = 8 + Math.floor(Math.random() * 10);
+        this.pickups.push({
+          id: Math.random().toString(36).slice(2),
+          x: d.x + (Math.random() - 0.5) * 14,
+          y: d.y + (Math.random() - 0.5) * 10,
+          kind: 'zorb',
+          amount: zAmt,
+          life: 18,
+          bob: Math.random() * 6,
+        });
+      }
     }
   }
 
@@ -2548,7 +2828,8 @@ export class GameEngine {
     ky: number,
     knockback: number,
     heavy: boolean,
-    breaksGuard = false
+    breaksGuard = false,
+    isSpecial = false
   ) {
     if (e.state === 'guard' && !breaksGuard) {
       const reduced = Math.max(1, Math.round(dmg * 0.25));
@@ -2575,19 +2856,28 @@ export class GameEngine {
       return;
     }
 
-    // Smart super-armor resistance during boss heavy windups (without feeling like an HP sponge)
+    // Phase-scaled damage cap, phase-gate floor, and anti-spam resistance for bosses
     let appliedDmg = dmg;
     if (e.arch.isBoss) {
-      if (e.state === 'windup' && (e.pendingAttack === 'slam' || e.pendingAttack === 'beam')) {
-        appliedDmg = Math.max(1, Math.round(dmg * 0.72));
+      const res = computeBossDamageTaken({
+        rawDamage: dmg,
+        currentHp: e.hp,
+        maxHp: e.maxHp,
+        phase: e.phase,
+        phases: e.arch.phases ?? 1,
+        isSpecial,
+        specialSpamCount: isSpecial ? this.specialSpamCount : 0,
+        isWindupArmor: e.state === 'windup' && (e.pendingAttack === 'slam' || e.pendingAttack === 'beam'),
+        difficulty: this.settings.difficulty,
+      });
+      appliedDmg = res.damage;
+      e.hp = res.newHp;
+      if (isSpecial && res.spamPenalty < 0.8) {
+        this.spawnFloat(e.x, e.y - 42, 'RESISTÊNCIA!', '#93c5fd', false);
       }
-      if ((e.arch.phases ?? 1) >= 2) {
-        const hitCap = Math.max(20, Math.round(e.maxHp * 0.2));
-        appliedDmg = Math.min(appliedDmg, hitCap);
-      }
+    } else {
+      e.hp = Math.max(0, e.hp - appliedDmg);
     }
-
-    e.hp = Math.max(0, e.hp - appliedDmg);
     e.hurtFlash = 0.09;
     e.invuln = 0.07;
     if (e.arch.behavior !== 'dummy') {
@@ -2661,21 +2951,58 @@ export class GameEngine {
         this.save.playTimeSec
       );
 
-      const res = grantXp(this.save.stats, e.arch.xp);
+      const bonds = getBondBonuses(this.save.stats);
+      const scaledXp = Math.round(e.arch.xp * bonds.xpMult);
+      const zOrbAmt = Math.max(6, Math.round((e.arch.isBoss ? 48 + e.arch.xp * 0.08 : 8 + e.arch.xp * 0.09) * bonds.zOrbBonusMult));
+      const res = grantXp(this.save.stats, scaledXp);
       this.save.stats = { ...res.stats, zeni: res.stats.zeni + e.arch.zeni };
-      this.spawnFloat(e.x, e.y - 36, `+${e.arch.xp} XP`, '#a7f3d0');
+      this.pickups.push({
+        id: Math.random().toString(36).slice(2),
+        x: e.x,
+        y: e.y,
+        kind: 'zorb',
+        amount: zOrbAmt,
+        life: 18,
+        bob: Math.random() * 6,
+      });
+      this.spawnFloat(e.x, e.y - 36, `+${scaledXp} XP`, '#a7f3d0');
       if (res.levelsGained > 0) {
         gameAudio.sfx('levelup');
         this.spawnFloat(this.px, this.py - 46, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
         this.showToast(`Subiu de nível! Agora Nv.${res.stats.level} (+2 Pontos de Atributo)`);
       }
 
+      // Check active training challenge progress
+      if (this.activeTraining && e.spawnId.startsWith(`train_${this.activeTraining.id}_`)) {
+        this.activeTraining.progress += 1;
+        if (this.activeTraining.progress >= this.activeTraining.target) {
+          const tr = this.activeTraining;
+          this.activeTraining = null;
+          const trRes = grantXp(this.save.stats, tr.rewardXp);
+          this.save.stats = { ...trRes.stats, zeni: trRes.stats.zeni + tr.rewardZeni };
+          this.save.zOrbs = (this.save.zOrbs ?? 0) + tr.rewardZOrbs;
+          if (tr.rewardStatBonus) {
+            if (tr.rewardStatBonus.maxHp) this.save.stats.maxHp += tr.rewardStatBonus.maxHp;
+            if (tr.rewardStatBonus.maxKi) this.save.stats.maxKi += tr.rewardStatBonus.maxKi;
+            if (tr.rewardStatBonus.str) this.save.stats.str += tr.rewardStatBonus.str;
+            if (tr.rewardStatBonus.def) this.save.stats.def += tr.rewardStatBonus.def;
+            if (tr.rewardStatBonus.kiDef) this.save.stats.kiDef = (this.save.stats.kiDef ?? Math.round(this.save.stats.def * 0.9)) + tr.rewardStatBonus.kiDef;
+            if (tr.rewardStatBonus.spd) this.save.stats.spd += tr.rewardStatBonus.spd;
+          }
+          const done = new Set(this.save.trainingCompleted ?? []);
+          done.add(tr.id);
+          this.save.trainingCompleted = Array.from(done);
+          gameAudio.sfx('levelup');
+          this.showToast(`${tr.title} concluído! +${tr.rewardXp} XP · +${tr.rewardZOrbs} Z-Orbs!`);
+          this.saveGame('autosave', false);
+        }
+      }
+
       if (e.onDefeatFlag) {
         this.save.flags[e.onDefeatFlag] = true;
         this.updateArcFromFlag(e.onDefeatFlag);
         this.syncQuestCompletions();
-        // Only unlock newly revealed story enemies (e.g. dojo_2 after dojo_1) without respawning the KO'd enemy
-        if (e.onDefeatFlag === 'dojo_1_done') {
+        if (e.onDefeatFlag === 'dojo_1_done' || e.arch.isBoss) {
           this.refreshMapEntities();
         }
       }
@@ -2688,7 +3015,8 @@ export class GameEngine {
 
   private tryKiBlast(kiPow: number) {
     if (this.pBlastCooldown > 0) return;
-    const cost = SKILLS.ki_blast.kiCost;
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const cost = Math.max(3, Math.round(SKILLS.ki_blast.kiCost * tree.kiCostMult));
     const check = consumeKi(this.save.stats.ki, cost);
     if (!check.ok) {
       this.spawnFloat(this.px, this.py - 30, 'KI BAIXO', '#38bdf8');
@@ -2705,7 +3033,7 @@ export class GameEngine {
       vx: dv.x * 340,
       vy: dv.y * 340,
       radius: this.pTransformed ? 8 : 6,
-      damage: Math.round(kiPow * (this.pTransformed ? 1.85 : 1.18) * diffMult),
+      damage: Math.round(kiPow * tree.kiPowMult * (this.pTransformed ? 1.65 : 1.18) * diffMult),
       friendly: true,
       life: 1.4,
       color: this.pTransformed ? '#22c55e' : '#38bdf8',
@@ -2720,10 +3048,12 @@ export class GameEngine {
       if (this.save.stats.level < 2) this.showToast('Investida Explosiva desbloqueia no Nível 2.');
       return;
     }
-    const check = consumeKi(this.save.stats.ki, SKILLS.solar_dash.kiCost);
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const cost = Math.max(8, Math.round(SKILLS.solar_dash.kiCost * tree.kiCostMult));
+    const check = consumeKi(this.save.stats.ki, cost);
     if (!check.ok) return;
     this.save.stats.ki = check.ki;
-    this.pDashCooldown = SKILLS.solar_dash.cooldown;
+    this.pDashCooldown = SKILLS.solar_dash.cooldown * tree.dashCdMult;
     const dv = this.dirVector(this.pdir);
     this.pDodgeTimer = 0.22;
     this.pInvuln = 0.3;
@@ -2734,22 +3064,26 @@ export class GameEngine {
     for (const e of this.enemies) {
       if (e.state === 'ko') continue;
       if (Math.hypot(e.x - (this.px + dv.x * 48), e.y - (this.py + dv.y * 48)) < 72) {
-        this.damageEnemy(e, Math.round(str * 2.0), dv.x, dv.y, 240, true, true);
+        this.damageEnemy(e, Math.round(str * 1.9 * tree.dashMult), dv.x, dv.y, 240, true, true, false);
       }
     }
   }
 
   private trySpecial(kiPow: number) {
     if (this.pSpecialCooldown > 0) return;
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const scaledKiPow = kiPow * tree.kiPowMult;
     const eq = this.save.equippedSpecial;
     if (eq === 'rebirth_nova' && this.save.unlockedSkills.includes('rebirth_nova')) {
-      const check = consumeKi(this.save.stats.ki, SKILLS.rebirth_nova.kiCost);
+      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.rebirth_nova.kiCost * tree.kiCostMult));
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'PRECISA 60 KI', '#6ee7b7');
+        this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#6ee7b7');
         return;
       }
       this.save.stats.ki = check.ki;
-      this.pSpecialCooldown = SKILLS.rebirth_nova.cooldown;
+      this.pSpecialCooldown = SKILLS.rebirth_nova.cooldown * tree.specialCdMult;
+      this.specialSpamCount = Math.min(6, this.specialSpamCount + 1);
+      this.specialSpamDecay = 4.6;
       const dv = this.dirVector(this.pdir);
       const angle = Math.atan2(dv.y, dv.x);
       this.beams.push({
@@ -2761,7 +3095,7 @@ export class GameEngine {
         life: 0.85,
         maxLife: 0.85,
         color: '#10b981',
-        damage: Math.round(kiPow * 2.95 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        damage: Math.round(scaledKiPow * 2.65 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
         friendly: true,
         tickTimer: 0,
         skillName: 'Nova do Renascimento',
@@ -2785,13 +3119,15 @@ export class GameEngine {
       return;
     }
     if (eq === 'crimson_breaker' && this.save.unlockedSkills.includes('crimson_breaker')) {
-      const check = consumeKi(this.save.stats.ki, SKILLS.crimson_breaker.kiCost);
+      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.crimson_breaker.kiCost * tree.kiCostMult));
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'PRECISA 48 KI', '#fda4af');
+        this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#fda4af');
         return;
       }
       this.save.stats.ki = check.ki;
-      this.pSpecialCooldown = SKILLS.crimson_breaker.cooldown;
+      this.pSpecialCooldown = SKILLS.crimson_breaker.cooldown * tree.specialCdMult;
+      this.specialSpamCount = Math.min(6, this.specialSpamCount + 1);
+      this.specialSpamDecay = 4.6;
       const dv = this.dirVector(this.pdir);
       const angle = Math.atan2(dv.y, dv.x);
       this.beams.push({
@@ -2803,7 +3139,7 @@ export class GameEngine {
         life: 0.72,
         maxLife: 0.72,
         color: '#f43f5e',
-        damage: Math.round(kiPow * 2.55 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        damage: Math.round(scaledKiPow * 2.35 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
         friendly: true,
         tickTimer: 0,
         skillName: 'Destruidor Carmesim',
@@ -2815,13 +3151,15 @@ export class GameEngine {
       return;
     }
     if (eq === 'tempest_blast' && this.save.unlockedSkills.includes('tempest_blast')) {
-      const check = consumeKi(this.save.stats.ki, SKILLS.tempest_blast.kiCost);
+      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.tempest_blast.kiCost * tree.kiCostMult));
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'PRECISA 46 KI', '#60a5fa');
+        this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#60a5fa');
         return;
       }
       this.save.stats.ki = check.ki;
-      this.pSpecialCooldown = SKILLS.tempest_blast.cooldown;
+      this.pSpecialCooldown = SKILLS.tempest_blast.cooldown * tree.specialCdMult;
+      this.specialSpamCount = Math.min(6, this.specialSpamCount + 1);
+      this.specialSpamDecay = 4.6;
       const dv = this.dirVector(this.pdir);
       const angle = Math.atan2(dv.y, dv.x);
       this.beams.push({
@@ -2833,7 +3171,7 @@ export class GameEngine {
         life: 0.72,
         maxLife: 0.72,
         color: this.pTransformed ? '#22c55e' : '#3b82f6',
-        damage: Math.round(kiPow * 2.25 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        damage: Math.round(scaledKiPow * 2.1 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
         friendly: true,
         tickTimer: 0,
         skillName: this.pTransformed ? 'Tempestade Ikari' : 'Tempest Blast',
@@ -2846,13 +3184,15 @@ export class GameEngine {
     }
 
     if (this.save.unlockedSkills.includes('dragon_pulse')) {
-      const check = consumeKi(this.save.stats.ki, SKILLS.dragon_pulse.kiCost);
+      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.dragon_pulse.kiCost * tree.kiCostMult));
       if (!check.ok) {
-        this.spawnFloat(this.px, this.py - 30, 'PRECISA 32 KI', '#fbbf24');
+        this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#fbbf24');
         return;
       }
       this.save.stats.ki = check.ki;
-      this.pSpecialCooldown = SKILLS.dragon_pulse.cooldown;
+      this.pSpecialCooldown = SKILLS.dragon_pulse.cooldown * tree.specialCdMult;
+      this.specialSpamCount = Math.min(6, this.specialSpamCount + 1);
+      this.specialSpamDecay = 4.6;
       const dv = this.dirVector(this.pdir);
       for (const offset of [-0.22, 0, 0.22]) {
         const ang = Math.atan2(dv.y, dv.x) + offset;
@@ -2863,7 +3203,7 @@ export class GameEngine {
           vx: Math.cos(ang) * 320,
           vy: Math.sin(ang) * 320,
           radius: 14,
-          damage: Math.round(kiPow * 2.2 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+          damage: Math.round(scaledKiPow * 1.95 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
           friendly: true,
           life: 1.1,
           color: offset === 0 ? '#fbbf24' : '#22c55e',
@@ -2885,7 +3225,8 @@ export class GameEngine {
 
   private tryDodge(ix: number, iy: number) {
     if (this.pDodgeCooldown > 0) return;
-    this.pDodgeCooldown = 0.5;
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    this.pDodgeCooldown = 0.5 * tree.dodgeCdMult;
     this.pDodgeTimer = 0.19;
     this.pInvuln = 0.27;
     const len = Math.hypot(ix, iy);
@@ -3003,6 +3344,9 @@ export class GameEngine {
           this.save.stats.zeni += ch.zeni;
           parts.push(`${ch.zeni} Zeni`);
         }
+        const orbBonus = Math.round((ch.collectibleId ? 45 : 22) * getBondBonuses(this.save.stats).zOrbBonusMult);
+        this.save.zOrbs = (this.save.zOrbs ?? 0) + orbBonus;
+        parts.push(`${orbBonus} Z-Orbs`);
         if (ch.collectibleId && !this.save.collectibles.includes(ch.collectibleId)) {
           this.save.collectibles.push(ch.collectibleId);
           parts.push('Novo Pergaminho!');
@@ -3276,20 +3620,26 @@ export class GameEngine {
           e.telegraphAngle = Math.atan2(ny, nx);
           e.chargeDirX = nx;
           e.chargeDirY = ny;
+          const bossTuning = getBossAiTuning(this.settings.difficulty);
           if (e.arch.isBoss) {
             e.pendingAttack = this.chooseBossAttack(e, dist);
+            // Higher difficulties occasionally weave tactical guards between strings
+            if (e.pendingAttack === 'melee' && e.phase >= 2 && Math.random() < bossTuning.guardChance * 0.45) {
+              e.pendingAttack = 'guard';
+            }
           } else {
             e.pendingAttack = policy === 'charge' ? 'charge' : e.arch.behavior === 'ranged' ? 'ranged' : 'melee';
           }
+          const tMult = e.arch.isBoss ? bossTuning.telegraphMult : 1;
           if (e.pendingAttack === 'slam') {
             e.slamRadius = e.kind === 'great_ape_vegeta_boss' ? 128 : 92;
-            e.stateTimer = e.arch.telegraphTime * 1.18;
+            e.stateTimer = e.arch.telegraphTime * 1.18 * tMult;
           } else if (e.pendingAttack === 'beam') {
-            e.stateTimer = e.arch.telegraphTime * 1.3;
+            e.stateTimer = e.arch.telegraphTime * 1.3 * tMult;
           } else if (e.pendingAttack === 'charge') {
-            e.stateTimer = e.arch.telegraphTime * 1.08;
+            e.stateTimer = e.arch.telegraphTime * 1.08 * tMult;
           } else {
-            e.stateTimer = e.arch.telegraphTime;
+            e.stateTimer = e.arch.telegraphTime * tMult;
           }
         } else {
           // Tactical circling when attack tokens are full so enemies stay alive and threatening
@@ -3398,15 +3748,16 @@ export class GameEngine {
     }
 
     if (attack === 'barrage' || attack === 'ranged') {
+      const bossTuning = getBossAiTuning(this.settings.difficulty);
       const count =
         attack === 'barrage'
-          ? e.kind === 'abel_return_boss' && e.phase >= 3
-            ? 5
-            : e.kind === 'raditz_boss'
-              ? 2
-              : e.phase >= 2
-                ? 4
-                : 3
+          ? (e.kind === 'abel_return_boss' && e.phase >= 3
+              ? 5
+              : e.kind === 'raditz_boss'
+                ? 2
+                : e.phase >= 2
+                  ? 4
+                  : 3) + (e.arch.isBoss ? bossTuning.extraBarrageShots : 0)
           : 1;
       const spreadStep = count >= 5 ? 0.22 : count === 4 ? 0.24 : 0.28;
       for (let i = 0; i < count; i++) {
@@ -3429,25 +3780,26 @@ export class GameEngine {
       gameAudio.sfx('ki_blast');
       e.state = 'recover';
       e.stateTimer = 0.34;
-      e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.85 : 1);
+      e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.85 : 1) * (e.arch.isBoss ? bossTuning.cooldownMult : 1);
       return;
     }
 
     // Melee strike
     const dist = Math.hypot(this.px - e.x, this.py - e.y);
     if (dist <= e.arch.radius + 36) {
-      this.damagePlayer(baseDmg, nx, ny);
+      this.damagePlayer(baseDmg, nx, ny, false);
     } else {
       gameAudio.sfx('swing');
     }
     e.state = 'recover';
     e.stateTimer = 0.28;
-    e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.86 : 1);
+    e.cooldown = e.arch.attackCooldown * (e.phase >= 2 ? 0.86 : 1) * (e.arch.isBoss ? getBossAiTuning(this.settings.difficulty).cooldownMult : 1);
   }
 
-  private damagePlayer(rawDmg: number, kx: number, ky: number) {
+  private damagePlayer(rawDmg: number, kx: number, ky: number, isKiAttack = false) {
     if (this.pInvuln > 0 || this.screen !== 'playing' || this.activeCutscene) return;
     const eff = this.getEffectiveStats();
+    const tree = computeSkillTreeBonuses(this.save.skillLevels);
 
     // Timed parry counterattack!
     if (this.pBlocking && this.pBlockTimer > 0) {
@@ -3467,7 +3819,8 @@ export class GameEngine {
             -ky,
             220,
             true,
-            true
+            true,
+            false
           );
         }
       }
@@ -3475,12 +3828,13 @@ export class GameEngine {
       return;
     }
 
-    const dmg = calculateDamage({
+    const baseTaken = calculateDamage({
       attackerPower: rawDmg,
-      defenderDefense: eff.def,
+      defenderDefense: isKiAttack ? eff.kiDef : eff.def,
       multiplier: 1.0,
       isBlocking: this.pBlocking,
     });
+    const dmg = this.pBlocking ? Math.max(1, Math.round(baseTaken * (1 - tree.blockExtraReduction))) : baseTaken;
 
     this.save.stats.hp = Math.max(0, this.save.stats.hp - dmg);
     this.save.counters.damage_taken = (this.save.counters.damage_taken ?? 0) + dmg;
@@ -3537,7 +3891,7 @@ export class GameEngine {
           if (Math.hypot(e.x - p.x, e.y - 10 - p.y) < p.radius + e.arch.radius) {
             p.hitIds?.add(e.id);
             const len = Math.hypot(p.vx, p.vy) || 1;
-            this.damageEnemy(e, p.damage, p.vx / len, p.vy / len, p.kind === 'dragon' ? 220 : 120, p.kind === 'dragon');
+            this.damageEnemy(e, p.damage, p.vx / len, p.vy / len, p.kind === 'dragon' ? 220 : 120, p.kind === 'dragon', false, p.kind === 'dragon');
             if (!p.pierce) {
               hit = true;
               break;
@@ -3548,7 +3902,7 @@ export class GameEngine {
       } else {
         if (Math.hypot(this.px - p.x, this.py - 10 - p.y) < p.radius + 11) {
           const len = Math.hypot(p.vx, p.vy) || 1;
-          this.damagePlayer(p.damage, p.vx / len, p.vy / len);
+          this.damagePlayer(p.damage, p.vx / len, p.vy / len, true);
           this.projectiles.splice(i, 1);
         }
       }
@@ -3621,7 +3975,7 @@ export class GameEngine {
             if (proj < -12 || proj > b.length) continue;
             const perp = Math.abs(rx * -by + ry * bx);
             if (perp <= b.width * 0.65 + e.arch.radius) {
-              this.damageEnemy(e, b.damage, bx, by, 160, true, true);
+              this.damageEnemy(e, b.damage, bx, by, 160, true, true, true);
             }
           }
         } else {
@@ -3631,7 +3985,7 @@ export class GameEngine {
           if (proj >= -10 && proj <= b.length) {
             const perp = Math.abs(rx * -by + ry * bx);
             if (perp <= b.width * 0.6 + 10) {
-              this.damagePlayer(b.damage, bx, by);
+              this.damagePlayer(b.damage, bx, by, true);
             }
           }
         }
@@ -3714,7 +4068,7 @@ export class GameEngine {
           sw.hitPlayer = true;
           const nx = d > 0.01 ? (this.px - sw.x) / d : 0;
           const ny = d > 0.01 ? (this.py - sw.y) / d : 1;
-          this.damagePlayer(sw.damage, nx, ny);
+          this.damagePlayer(sw.damage, nx, ny, true);
         }
       }
     }
@@ -3731,9 +4085,9 @@ export class GameEngine {
         continue;
       }
       const d = Math.hypot(this.px - pk.x, this.py - pk.y);
-      if (d < 70) {
-        pk.x += ((this.px - pk.x) / (d || 1)) * 180 * dt;
-        pk.y += ((this.py - pk.y) / (d || 1)) * 180 * dt;
+      if (d < 78) {
+        pk.x += ((this.px - pk.x) / (d || 1)) * 195 * dt;
+        pk.y += ((this.py - pk.y) / (d || 1)) * 195 * dt;
       }
       if (d < 20) {
         if (pk.kind === 'hp') {
@@ -3745,6 +4099,9 @@ export class GameEngine {
         } else if (pk.kind === 'zeni') {
           this.save.stats.zeni += pk.amount;
           this.spawnFloat(this.px, this.py - 28, `+${pk.amount} Z`, '#fbbf24');
+        } else if (pk.kind === 'zorb') {
+          this.save.zOrbs = (this.save.zOrbs ?? 0) + pk.amount;
+          this.spawnFloat(this.px, this.py - 28, `+${pk.amount} Z-ORB`, '#67e8f9');
         }
         gameAudio.sfx('pickup');
         this.pickups.splice(i, 1);
@@ -4057,22 +4414,36 @@ export class GameEngine {
         ctx.fillRect(x + 2, y - 4, 3, 3);
       }
       if (d.flash > 0) {
-        d.flash -= 0.016;
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
         ctx.fillRect(x - 11, y - 12, 22, 22);
       }
     }
 
-    // Pickups
+    // Pickups (including glowing Z-Orbs!)
     for (const pk of this.pickups) {
       const y = pk.y + Math.sin(pk.bob) * 3;
-      const col = pk.kind === 'hp' ? '#22c55e' : pk.kind === 'ki' ? '#38bdf8' : '#fbbf24';
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(pk.x, y - 4, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(pk.x - 1.5, y - 6, 3, 2);
+      if (pk.kind === 'zorb') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(pk.x, y - 4, 9 + Math.sin(this.time * 8 + pk.bob) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(pk.x, y - 4, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(pk.x - 1.5, y - 6, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const col = pk.kind === 'hp' ? '#22c55e' : pk.kind === 'ki' ? '#38bdf8' : '#fbbf24';
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(pk.x, y - 4, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pk.x - 1.5, y - 6, 3, 2);
+      }
     }
 
     // Enemy attack telegraph rings / charge lines / slams / beams
@@ -5256,6 +5627,31 @@ export class GameEngine {
       abelZenkaiStage: this.save.abelZenkaiStage ?? 0,
       namekDragonBalls: this.save.namekDragonBalls ?? 0,
       datingBulma: this.save.datingBulma ?? false,
+      zOrbs: this.save.zOrbs ?? 0,
+      kiDef: eff.kiDef,
+      activeMealBuff: this.save.activeMealBuff
+        ? { name: this.save.activeMealBuff.name, remainingSec: Math.ceil(this.save.activeMealBuff.remainingSec) }
+        : null,
+      trainingHud: this.activeTraining
+        ? {
+            title: this.activeTraining.title,
+            progress: this.activeTraining.progress,
+            target: this.activeTraining.target,
+            timeLeft: Math.max(0, Math.ceil(this.activeTraining.timeLeft)),
+          }
+        : null,
+      debugStats: this.settings.debugOverlay
+        ? {
+            fps: Math.round(this.debugFps),
+            updateMs: Number(this.debugUpdateMs.toFixed(2)),
+            entities: this.npcs.length + this.enemies.length + this.destructibles.length + this.projectiles.length + this.pickups.length,
+            particles: this.particles.reduce((acc, p) => acc + (p.active ? 1 : 0), 0),
+            enemies: this.enemies.length,
+            stashedEnemies: this.stashedCommonEnemies.length,
+            cutsceneId: this.activeCutscene?.id ?? null,
+            bossActive: this.enemies.some((e) => e.arch.isBoss && e.state !== 'ko'),
+          }
+        : null,
     };
 
     this.onHudUpdate(snap);
