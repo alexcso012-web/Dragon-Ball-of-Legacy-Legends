@@ -1,4 +1,4 @@
-import type { PlayerStats } from '../types';
+import type { PlayerStats, SaveData, TransformId } from '../types';
 
 export type SkillTreeCategory = 'melee' | 'ki' | 'defense' | 'transform';
 
@@ -435,3 +435,174 @@ export const TRAINING_CHALLENGES: Record<string, TrainingChallengeDef> = {
     requireFlag: 'king_kai_met',
   },
 };
+
+export interface TransformationDef {
+  id: TransformId;
+  name: string;
+  shortLabel: string;
+  desc: string;
+  requirements: string;
+  benefits: string[];
+  costs: string;
+  drawbacks: string;
+  auraColor: string;
+  accentColor: string;
+  strMult: number;
+  kiPowMult: number;
+  defMult: number;
+  kiDefMult: number;
+  spdMult: number;
+  kiDrainPerSec: number;
+  hpRecoilPerSec: number;
+}
+
+export const TRANSFORMATIONS: Record<TransformId, TransformationDef> = {
+  base: {
+    id: 'base',
+    name: 'Forma Base',
+    shortLabel: 'BASE',
+    desc: 'Energia equilibrada e sem desgaste contínuo. Ideal para poupar Ki ou enfrentar inimigos comuns.',
+    requirements: 'Sempre disponível',
+    benefits: ['Regeneração plena de Ki', 'Sem drenagem nem recuo de HP', 'Controle absoluto em combos'],
+    costs: 'Sem custo contínuo',
+    drawbacks: 'Multiplicadores padrão de combate',
+    auraColor: '#38bdf8',
+    accentColor: '#94a3b8',
+    strMult: 1.0,
+    kiPowMult: 1.0,
+    defMult: 1.0,
+    kiDefMult: 1.0,
+    spdMult: 1.0,
+    kiDrainPerSec: 0,
+    hpRecoilPerSec: 0,
+  },
+  ikari: {
+    id: 'ikari',
+    name: 'Ikari (Fúria Oozaru)',
+    shortLabel: 'IKARI',
+    desc: 'Canaliza a força bruta do Grande Macaco na forma humana. Fúria primal e defesa física elevada.',
+    requirements: 'Desbloqueado na batalha contra Vegeta Oozaru',
+    benefits: ['FOR ×2.15 · Poder de Ki ×2.05', 'DEF ×1.45 · KiDEF ×1.38', 'VEL ×1.28 · Sem recuo de HP'],
+    costs: 'Drena ~4.5% do Ki máximo por segundo',
+    drawbacks: 'Requer recargas frequentes em lutas longas',
+    auraColor: '#22c55e',
+    accentColor: '#16a34a',
+    strMult: 2.15,
+    kiPowMult: 2.05,
+    defMult: 1.45,
+    kiDefMult: 1.38,
+    spdMult: 1.28,
+    kiDrainPerSec: 4.5,
+    hpRecoilPerSec: 0,
+  },
+  kaioken: {
+    id: 'kaioken',
+    name: 'Kaioken (x2 → x25)',
+    shortLabel: 'KAIOKEN',
+    desc: 'Técnica do Sr. Kaioh que multiplica explosivamente Ki, força e velocidade por níveis graduais.',
+    requirements: 'Treinamento com o Sr. Kaioh no Outro Mundo',
+    benefits: ['Dano de ×1.42 até ×3.65 (x25)', 'VEL de ×1.15 até ×1.54', 'Pode alternar nível com [V]'],
+    costs: 'Drenagem alta de Ki conforme o nível',
+    drawbacks: 'Níveis x3+ causam recuo contínuo de HP',
+    auraColor: '#ef4444',
+    accentColor: '#f87171',
+    strMult: 2.0,
+    kiPowMult: 2.0,
+    defMult: 1.15,
+    kiDefMult: 1.15,
+    spdMult: 1.3,
+    kiDrainPerSec: 8.0,
+    hpRecoilPerSec: 0.015,
+  },
+  lssj: {
+    id: 'lssj',
+    name: 'Lendário Super Saiyajin',
+    shortLabel: 'LSSJ',
+    desc: 'A lenda esmeralda despertada em Namekusei. Aura colossal, resistência superior e fúria imparável.',
+    requirements: 'Despertar em Namekusei contra Freeza Forma Final',
+    benefits: ['FOR ×3.10 · Poder de Ki ×3.00', 'DEF ×2.00 · KiDEF ×1.85', 'VEL ×1.52 · Relâmpagos verdes'],
+    costs: 'Drena ~3.2% do Ki máximo por segundo',
+    drawbacks: 'Consumo intenso se não combinado com árvores de Ki',
+    auraColor: '#4ade80',
+    accentColor: '#a3e635',
+    strMult: 3.1,
+    kiPowMult: 3.0,
+    defMult: 2.0,
+    kiDefMult: 1.85,
+    spdMult: 1.52,
+    kiDrainPerSec: 3.2,
+    hpRecoilPerSec: 0,
+  },
+  lssj_fp: {
+    id: 'lssj_fp',
+    name: 'LSSJ Poder Total',
+    shortLabel: 'LSSJ FP',
+    desc: 'Domínio completo do Lendário Super Saiyajin. Estabilidade superior e pressão devastadora sem perda de foco.',
+    requirements: 'Treinamento extremo no Arco 3 (Androides)',
+    benefits: ['FOR ×3.45 · Poder de Ki ×3.40', 'DEF ×2.20 · KiDEF ×2.05', 'Drenagem menor que o LSSJ comum'],
+    costs: 'Drena ~2.2% do Ki máximo por segundo',
+    drawbacks: 'Exige grande controle em lutas contra chefes supremos',
+    auraColor: '#86efac',
+    accentColor: '#facc15',
+    strMult: 3.45,
+    kiPowMult: 3.4,
+    defMult: 2.2,
+    kiDefMult: 2.05,
+    spdMult: 1.58,
+    kiDrainPerSec: 2.2,
+    hpRecoilPerSec: 0,
+  },
+  lssj2: {
+    id: 'lssj2',
+    name: 'Lendário Super Saiyajin 2',
+    shortLabel: 'LSSJ 2',
+    desc: 'O auge da ira Saiyajin banhado em raios esmeralda-dourados. Poder extremo além de qualquer limite conhecido.',
+    requirements: 'Despertar nos Jogos de Cell (Arco 3)',
+    benefits: ['FOR ×4.10 · Poder de Ki ×4.05', 'DEF ×2.40 · KiDEF ×2.25', 'VEL ×1.68 · Raios bio-esmeralda'],
+    costs: 'Drena ~4.0% do Ki máximo por segundo',
+    drawbacks: 'Pressão severa no corpo durante combates prolongados',
+    auraColor: '#bef264',
+    accentColor: '#38bdf8',
+    strMult: 4.1,
+    kiPowMult: 4.05,
+    defMult: 2.4,
+    kiDefMult: 2.25,
+    spdMult: 1.68,
+    kiDrainPerSec: 4.0,
+    hpRecoilPerSec: 0.004,
+  },
+};
+
+export const TRANSFORM_ORDER: readonly TransformId[] = ['base', 'ikari', 'kaioken', 'lssj', 'lssj_fp', 'lssj2'];
+
+export function isTransformUnlocked(
+  id: TransformId,
+  state: Pick<SaveData, 'flags' | 'maxKaiokenUnlocked' | 'lssjUnlocked' | 'lssjFpUnlocked' | 'lssj2Unlocked' | 'abelLssjUnlocked' | 'abelLssj2Unlocked' | 'playableCharacter'>
+): boolean {
+  const hero = state.playableCharacter ?? 'liam';
+  switch (id) {
+    case 'base':
+      return true;
+    case 'ikari':
+      return Boolean(state.flags?.ikari_unlocked || state.flags?.great_ape_defeated);
+    case 'kaioken':
+      return (state.maxKaiokenUnlocked ?? 0) >= 2 || Boolean(state.flags?.kaioken_mastered);
+    case 'lssj':
+      return hero === 'abel'
+        ? Boolean(state.abelLssjUnlocked || state.flags?.abel_lssj_unlocked)
+        : Boolean(state.lssjUnlocked || state.flags?.lssj_unlocked);
+    case 'lssj_fp':
+      return Boolean(state.lssjFpUnlocked || state.flags?.lssj_fp_unlocked);
+    case 'lssj2':
+      return hero === 'abel'
+        ? Boolean(state.abelLssj2Unlocked || state.flags?.abel_lssj2_unlocked)
+        : Boolean(state.lssj2Unlocked || state.flags?.lssj2_unlocked || state.abelLssj2Unlocked || state.flags?.abel_lssj2_unlocked);
+  }
+}
+
+export function getUnlockedTransforms(
+  state: Pick<SaveData, 'flags' | 'maxKaiokenUnlocked' | 'lssjUnlocked' | 'lssjFpUnlocked' | 'lssj2Unlocked' | 'abelLssjUnlocked' | 'abelLssj2Unlocked' | 'playableCharacter'>
+): TransformId[] {
+  return TRANSFORM_ORDER.filter((id) => isTransformUnlocked(id, state));
+}
+

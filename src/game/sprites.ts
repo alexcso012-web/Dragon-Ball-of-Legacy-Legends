@@ -28,6 +28,7 @@ interface Palette {
   hasBeads?: boolean;
   kaiokenAura?: boolean;
   lssjAura?: boolean;
+  lssj2Aura?: boolean;
   friezaCrown?: 'horn1' | 'horn2' | 'alien3' | 'dome';
   antennae?: boolean;
   sunglasses?: boolean;
@@ -725,6 +726,264 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     bald: true,
     scale: 1.0,
   },
+  liam_torn: {
+    hair: '#0f1420',
+    hairHi: '#3b4e70',
+    skin: '#efc098',
+    skinShade: '#c98e62',
+    top: '#d6a076',
+    topShade: '#b57f56',
+    belt: '#dc2626',
+    pants: '#1b3a6a',
+    boots: '#1e293b',
+    accent: '#f59e0b',
+    hasKanji: false,
+    scale: 1.02,
+  },
+  liam_lssj_fp: {
+    hair: '#a7f3d0',
+    hairHi: '#fef9c3',
+    skin: '#f2c8a2',
+    skinShade: '#c48d63',
+    top: '#1b3a6a',
+    topShade: '#0d1f3a',
+    belt: '#dc2626',
+    pants: '#1b3a6a',
+    boots: '#1e293b',
+    accent: '#facc15',
+    hasKanji: true,
+    tallHair: true,
+    lssjAura: true,
+    scale: 1.15,
+  },
+  liam_lssj2: {
+    hair: '#bef264',
+    hairHi: '#fef9c3',
+    skin: '#f2c8a2',
+    skinShade: '#c48d63',
+    top: '#16305a',
+    topShade: '#0a1830',
+    belt: '#dc2626',
+    pants: '#16305a',
+    boots: '#0f172a',
+    accent: '#38bdf8',
+    hasKanji: true,
+    tallHair: true,
+    lssjAura: true,
+    lssj2Aura: true,
+    scale: 1.16,
+  },
+  abel_lssj: {
+    hair: '#6ee7b7',
+    hairHi: '#fef08a',
+    skin: '#ebc09c',
+    skinShade: '#c7936a',
+    top: '#2d3b4f',
+    topShade: '#192332',
+    belt: '#991b1b',
+    pants: '#1e293b',
+    boots: '#e2e8f0',
+    accent: '#86efac',
+    hasArmor: true,
+    tallHair: true,
+    lssjAura: true,
+    scale: 1.12,
+  },
+  abel_lssj2: {
+    hair: '#bef264',
+    hairHi: '#fef9c3',
+    skin: '#ebc09c',
+    skinShade: '#c7936a',
+    top: '#243449',
+    topShade: '#101824',
+    belt: '#991b1b',
+    pants: '#1e293b',
+    boots: '#f8fafc',
+    accent: '#38bdf8',
+    hasArmor: true,
+    tallHair: true,
+    lssjAura: true,
+    lssj2Aura: true,
+    scale: 1.15,
+  },
+  goku_ssj: {
+    hair: '#fde047',
+    hairHi: '#fef9c3',
+    skin: '#f4c7a1',
+    skinShade: '#d99e75',
+    top: '#ea580c',
+    topShade: '#c2410c',
+    belt: '#1d4ed8',
+    pants: '#ea580c',
+    boots: '#1e3a8a',
+    accent: '#fef08a',
+    tallHair: true,
+    lssjAura: true,
+    scale: 1.06,
+  },
+  trunks_kid: {
+    hair: '#c4b5fd',
+    hairHi: '#ede9fe',
+    skin: '#fae0c8',
+    skinShade: '#dba582',
+    top: '#15803d',
+    topShade: '#14532d',
+    belt: '#f59e0b',
+    pants: '#1e293b',
+    boots: '#7c2d12',
+    accent: '#facc15',
+    scale: 0.72,
+  },
+  trunks_future: {
+    hair: '#a78bfa',
+    hairHi: '#ddd6fe',
+    skin: '#f6d2b4',
+    skinShade: '#d4a07a',
+    top: '#1d4ed8',
+    topShade: '#1e3a8a',
+    belt: '#1e293b',
+    pants: '#0f172a',
+    boots: '#ca8a04',
+    accent: '#f8fafc',
+    hasCape: false,
+    scale: 1.03,
+  },
+  hana: {
+    hair: '#1e1b2e',
+    hairHi: '#4c466e',
+    skin: '#f1c6a4',
+    skinShade: '#cb9062',
+    top: '#991b1b',
+    topShade: '#450a0a',
+    belt: '#f59e0b',
+    pants: '#1f2937',
+    boots: '#451a03',
+    accent: '#fca5a5',
+    longHair: true,
+    hasTail: true,
+    scale: 0.96,
+  },
+  frieza_wounded: {
+    hair: '#9333ea',
+    hairHi: '#6b21a8',
+    skin: '#e2e8f0',
+    skinShade: '#94a3b8',
+    top: '#cbd5e1',
+    topShade: '#64748b',
+    belt: '#581c87',
+    pants: '#cbd5e1',
+    boots: '#94a3b8',
+    accent: '#991b1b',
+    hasTail: true,
+    friezaCrown: 'dome',
+    scale: 0.95,
+  },
+  mecha_frieza: {
+    hair: '#94a3b8',
+    hairHi: '#e2e8f0',
+    skin: '#cbd5e1',
+    skinShade: '#64748b',
+    top: '#475569',
+    topShade: '#1e293b',
+    belt: '#7e22ce',
+    pants: '#e2e8f0',
+    boots: '#64748b',
+    accent: '#ef4444',
+    hasArmor: true,
+    hasTail: true,
+    friezaCrown: 'dome',
+    scale: 1.02,
+  },
+  king_cold: {
+    hair: '#4c1d95',
+    hairHi: '#a855f7',
+    skin: '#e2e8f0',
+    skinShade: '#94a3b8',
+    top: '#1e293b',
+    topShade: '#020617',
+    belt: '#facc15',
+    pants: '#e2e8f0',
+    boots: '#1e293b',
+    accent: '#dc2626',
+    hasArmor: true,
+    hasCape: true,
+    hasTail: true,
+    friezaCrown: 'horn2',
+    scale: 1.38,
+  },
+  android_17: {
+    hair: '#0f172a',
+    hairHi: '#334155',
+    skin: '#f6d2b4',
+    skinShade: '#d4a07a',
+    top: '#111827',
+    topShade: '#020617',
+    belt: '#f97316',
+    pants: '#2563eb',
+    boots: '#166534',
+    accent: '#f97316',
+    longHair: true,
+    scale: 0.96,
+  },
+  android_19: {
+    hair: '#f8fafc',
+    hairHi: '#cbd5e1',
+    skin: '#f8fafc',
+    skinShade: '#cbd5e1',
+    top: '#1e293b',
+    topShade: '#020617',
+    belt: '#facc15',
+    pants: '#f97316',
+    boots: '#dc2626',
+    accent: '#ef4444',
+    bald: true,
+    scale: 1.08,
+  },
+  android_20: {
+    hair: '#e2e8f0',
+    hairHi: '#f8fafc',
+    skin: '#f4ceb0',
+    skinShade: '#c99974',
+    top: '#1f2937',
+    topShade: '#111827',
+    belt: '#dc2626',
+    pants: '#0f172a',
+    boots: '#92400e',
+    accent: '#facc15',
+    mustache: true,
+    longHair: true,
+    scale: 1.04,
+  },
+  cell_perfect: {
+    hair: '#14532d',
+    hairHi: '#4ade80',
+    skin: '#e2e8f0',
+    skinShade: '#94a3b8',
+    top: '#15803d',
+    topShade: '#052e16',
+    belt: '#0f172a',
+    pants: '#166534',
+    boots: '#14532d',
+    accent: '#a855f7',
+    hasArmor: true,
+    hasCape: true,
+    friezaCrown: 'horn1',
+    scale: 1.2,
+  },
+  cell_jr: {
+    hair: '#0284c7',
+    hairHi: '#38bdf8',
+    skin: '#bae6fd',
+    skinShade: '#38bdf8',
+    top: '#0369a1',
+    topShade: '#0c4a6e',
+    belt: '#0f172a',
+    pants: '#0284c7',
+    boots: '#0369a1',
+    accent: '#0f172a',
+    friezaCrown: 'horn1',
+    scale: 0.72,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
@@ -763,6 +1022,7 @@ export interface SpriteDrawOpts {
   laughing?: boolean;
   kaiokenLevel?: number;
   lssj?: boolean;
+  lssj2?: boolean;
   time?: number;
 }
 
@@ -1075,27 +1335,29 @@ export function drawCharacterSprite(
 
   // Transformation / Kaioken / LSSJ / Ikari aura glow
   const kLvl = opts?.kaiokenLevel ?? 0;
-  const showLssj = Boolean(pal.lssjAura || opts?.lssj);
+  const showLssj2 = Boolean(pal.lssj2Aura || opts?.lssj2);
+  const showLssj = Boolean(pal.lssjAura || opts?.lssj || showLssj2);
   const showKaioken = Boolean(pal.kaiokenAura || kLvl > 0);
   if (showLssj) {
-    const pulse = 1 + Math.sin(t * 22) * 0.18;
-    const g = ctx.createRadialGradient(0, -14 * sc, 4, 0, -14 * sc, 34 * sc * pulse);
-    g.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
-    g.addColorStop(0.5, 'rgba(52, 211, 153, 0.42)');
+    const pulse = 1 + Math.sin(t * (showLssj2 ? 28 : 22)) * (showLssj2 ? 0.24 : 0.18);
+    const g = ctx.createRadialGradient(0, -14 * sc, 4, 0, -14 * sc, (showLssj2 ? 40 : 34) * sc * pulse);
+    g.addColorStop(0, showLssj2 ? 'rgba(254, 249, 195, 0.85)' : 'rgba(254, 240, 138, 0.72)');
+    g.addColorStop(0.5, showLssj2 ? 'rgba(132, 204, 22, 0.48)' : 'rgba(52, 211, 153, 0.42)');
     g.addColorStop(1, 'rgba(16, 185, 129, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(0, -14 * sc, 34 * sc * pulse, 0, Math.PI * 2);
+    ctx.arc(0, -14 * sc, (showLssj2 ? 40 : 34) * sc * pulse, 0, Math.PI * 2);
     ctx.fill();
-    for (let i = 0; i < 8; i++) {
-      const ang = t * 11 + i * (Math.PI / 4);
-      const sx = Math.cos(ang) * 18 * sc;
-      const sy = -10 * sc - ((t * 78 + i * 13) % 34);
-      px(ctx, sx, sy, 2, 9, i % 2 === 0 ? '#fef08a' : '#6ee7b7');
+    const sparks = showLssj2 ? 12 : 8;
+    for (let i = 0; i < sparks; i++) {
+      const ang = t * (showLssj2 ? 14 : 11) + i * ((Math.PI * 2) / sparks);
+      const sx = Math.cos(ang) * (showLssj2 ? 21 : 18) * sc;
+      const sy = -10 * sc - ((t * 84 + i * 13) % 36);
+      px(ctx, sx, sy, 2, showLssj2 ? 11 : 9, i % 2 === 0 ? '#fef08a' : showLssj2 ? '#bef264' : '#6ee7b7');
     }
     // Electric bio-lightning crackles
     ctx.strokeStyle = '#fef9c3';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = showLssj2 ? 1.8 : 1.4;
     ctx.beginPath();
     const lx0 = Math.sin(t * 31) * 16;
     const ly0 = -28 + Math.cos(t * 27) * 6;
@@ -1104,6 +1366,18 @@ export function drawCharacterSprite(
     ctx.lineTo(lx0 - 4, ly0 + 18);
     ctx.lineTo(lx0 + 5, ly0 + 27);
     ctx.stroke();
+    if (showLssj2) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const rx0 = Math.cos(t * 37) * 18;
+      const ry0 = -30 + Math.sin(t * 29) * 7;
+      ctx.moveTo(rx0, ry0);
+      ctx.lineTo(rx0 - 7, ry0 + 9);
+      ctx.lineTo(rx0 + 5, ry0 + 17);
+      ctx.lineTo(rx0 - 6, ry0 + 29);
+      ctx.stroke();
+    }
   } else if (showKaioken) {
     const intensity = Math.min(1, 0.45 + (kLvl > 0 ? Math.log2(kLvl) * 0.14 : 0.35));
     const spread = 1 + (kLvl >= 20 ? 0.36 : kLvl >= 10 ? 0.24 : kLvl >= 5 ? 0.14 : 0.06);
@@ -2024,6 +2298,67 @@ export function drawCutsceneProp(
       px(ctx, -8, -9, 9, 4, '#94a3b8');
       px(ctx, -3, -2, 7, 2, '#475569');
       px(ctx, 2, 1, 2, 5, '#334155');
+      break;
+    }
+    case 'future_pod': {
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -16, 4, 32, 8, '#334155');
+      px(ctx, -14, -10, 28, 16, '#94a3b8');
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 13, 12, 0, Math.PI, 0);
+      ctx.fill();
+      px(ctx, -6, -18, 12, 4, '#f8fafc');
+      if (prop.glow) {
+        ctx.fillStyle = 'rgba(56,189,248,0.35)';
+        ctx.beginPath();
+        ctx.arc(0, -4, 24 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'tempest_orb': {
+      const r = 12 + Math.sin(time * 18) * 3;
+      const g = ctx.createRadialGradient(0, -10, 2, 0, -10, r * 2);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, '#6ee7b7');
+      g.addColorStop(1, 'rgba(16,185,129,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -10, r * 2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'family_table': {
+      px(ctx, -26, -6, 52, 16, '#0f172a');
+      px(ctx, -24, -5, 48, 12, '#fef3c7');
+      px(ctx, -20, -1, 40, 2, '#f59e0b');
+      px(ctx, -14, -10, 8, 6, '#ef4444');
+      px(ctx, 4, -9, 10, 5, '#38bdf8');
+      px(ctx, -2, -8, 5, 4, '#facc15');
+      break;
+    }
+    case 'flower_bouquet': {
+      px(ctx, -3, -2, 6, 8, '#15803d');
+      px(ctx, -6, -8, 4, 4, '#f43f5e');
+      px(ctx, 2, -8, 4, 4, '#fbbf24');
+      px(ctx, -2, -11, 4, 4, '#f8fafc');
+      break;
+    }
+    case 'torn_gi': {
+      px(ctx, -10, -3, 20, 8, '#1e3a8a');
+      px(ctx, -8, -1, 14, 4, '#1d4ed8');
+      px(ctx, 2, -2, 7, 3, '#dc2626');
+      break;
+    }
+    case 'cell_ring_pillar': {
+      px(ctx, -10, -34, 20, 42, '#0f172a');
+      px(ctx, -8, -32, 16, 38, '#cbd5e1');
+      px(ctx, -8, -32, 16, 5, '#94a3b8');
+      px(ctx, -4, -20, 8, 2, '#64748b');
       break;
     }
   }

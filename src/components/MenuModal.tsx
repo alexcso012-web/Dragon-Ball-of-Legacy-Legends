@@ -5,17 +5,20 @@ import {
   canUpgradeSkillNode,
   getBondBonuses,
   getSkillUpgradeCost,
+  isTransformUnlocked,
   SKILL_TREE_CATEGORIES,
   SKILL_TREE_NODES,
+  TRANSFORM_ORDER,
+  TRANSFORMATIONS,
   type SkillTreeCategory,
 } from '../game/data/progression';
 import { QUESTS } from '../game/data/quests';
 import { getStatUpgradePreview, type UpgradableAttr } from '../game/rules';
 import { deleteSlot, listSaveSlots } from '../game/save';
 import { parseAndValidateImportedSave, triggerSaveDownload } from '../game/saveIO';
-import type { GameSettings, SaveData } from '../game/types';
+import type { GameSettings, SaveData, StoryArc, TransformId } from '../game/types';
 
-type Tab = 'status' | 'skills' | 'items' | 'quests' | 'save' | 'settings';
+type Tab = 'status' | 'skills' | 'transforms' | 'items' | 'quests' | 'save' | 'settings';
 
 interface MenuModalProps {
   save: SaveData;
@@ -27,6 +30,7 @@ interface MenuModalProps {
   onUseItem: (id: string) => void;
   onEquipItem: (id: string) => void;
   onEquipSpecial: (skillId: string) => void;
+  onEquipTransform: (transformId: TransformId) => void;
   onTrackQuest: (questId: string | null) => void;
   onSaveSlot: (slotId: string) => void;
   onLoadSlot: (data: SaveData) => void;
@@ -62,6 +66,7 @@ export function MenuModal({
   onUseItem,
   onEquipItem,
   onEquipSpecial,
+  onEquipTransform,
   onTrackQuest,
   onSaveSlot,
   onLoadSlot,
@@ -86,6 +91,7 @@ export function MenuModal({
       : [
           { id: 'status', label: 'Status' },
           { id: 'skills', label: 'Técnicas' },
+          { id: 'transforms', label: 'Transformações' },
           { id: 'items', label: 'Itens' },
           { id: 'quests', label: 'Missões' },
           { id: 'save', label: 'Salvar / Carregar' },
@@ -157,7 +163,7 @@ export function MenuModal({
               <div className="space-y-3">
                 <div className="border-b border-slate-700 pb-2">
                   <div className="font-display text-2xl font-extrabold text-amber-300">
-                    LIAM · NV.{save.stats.level}
+                    {(save.playableCharacter ?? 'liam').toUpperCase()} · NV.{save.stats.level}
                   </div>
                   <div className="text-xs text-slate-300 flex flex-wrap gap-x-2">
                     <span>Nível de Poder <strong className="font-mono-num text-sky-300">{save.stats.powerLevelNarrative.toLocaleString('pt-BR')}</strong></span>
@@ -411,6 +417,107 @@ export function MenuModal({
             </div>
           )}
 
+          {tab === 'transforms' && (
+            <div className="space-y-3">
+              <div className="rounded border border-emerald-500/40 bg-slate-950/70 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-xl font-extrabold text-emerald-300 leading-none">
+                    FORMAS & TRANSFORMAÇÕES [T]
+                  </h3>
+                  <p className="text-[11px] text-slate-300 mt-1">
+                    Escolha qual forma ativar com <strong className="text-amber-300">[T]</strong> (ou botão de transformação no toque).
+                    A transformação equipada é totalmente independente da técnica especial em <strong className="text-sky-300">[I]</strong>.
+                  </p>
+                </div>
+                <div className="rounded border border-amber-400/60 bg-slate-900 px-3 py-1 text-xs font-bold text-amber-200">
+                  Equipada: {TRANSFORMATIONS[save.equippedTransform ?? 'base']?.shortLabel ?? 'BASE'}
+                </div>
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {TRANSFORM_ORDER.map((id) => {
+                  const def = TRANSFORMATIONS[id];
+                  const unlocked = isTransformUnlocked(id, save);
+                  const equipped = (save.equippedTransform ?? 'base') === id;
+                  return (
+                    <div
+                      key={id}
+                      className={`rounded border p-3 flex flex-col justify-between gap-2 transition-colors ${
+                        equipped
+                          ? 'border-amber-400 bg-amber-950/20'
+                          : unlocked
+                            ? 'border-slate-600 bg-slate-900/80'
+                            : 'border-slate-800 bg-slate-950/60 opacity-65'
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="inline-block h-3 w-3 shrink-0 rounded-full border border-white/50"
+                              style={{ backgroundColor: def.auraColor }}
+                            />
+                            <span className="font-display text-lg font-extrabold text-amber-200 truncate">
+                              {def.name}
+                            </span>
+                          </div>
+                          <span
+                            className={`shrink-0 text-[10px] font-bold uppercase ${
+                              equipped
+                                ? 'text-amber-300'
+                                : unlocked
+                                  ? 'text-emerald-400'
+                                  : 'text-slate-500'
+                            }`}
+                          >
+                            {equipped ? 'Equipada' : unlocked ? 'Liberada' : 'Bloqueada'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300">{def.desc}</p>
+                        <div className="space-y-0.5 text-[11px] bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5">
+                          <div>
+                            <span className="text-slate-400">Requisito:</span>{' '}
+                            <span className="text-sky-300">{def.requirements}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">Benefícios:</span>{' '}
+                            <span className="text-emerald-300">{def.benefits.join(' · ')}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">Custo:</span>{' '}
+                            <span className="text-amber-200">{def.costs}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">Desvantagem:</span>{' '}
+                            <span className="text-rose-300">{def.drawbacks}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex justify-end pt-1">
+                        {unlocked ? (
+                          <button
+                            type="button"
+                            onClick={() => onEquipTransform(id)}
+                            disabled={equipped}
+                            className={`rpg-btn rounded px-3 py-1 text-xs font-bold cursor-pointer ${
+                              equipped
+                                ? 'bg-emerald-700 text-white cursor-default'
+                                : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                            }`}
+                          >
+                            {equipped ? 'Equipada [T]' : 'Equipar [T]'}
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-slate-500">Desbloqueie na campanha</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {tab === 'items' && (
             <div className="space-y-2">
               {Object.entries(save.inventory).length === 0 && (
@@ -470,6 +577,26 @@ export function MenuModal({
                     ? `${Math.min(save.counters[q.progressKey] ?? 0, q.targetCount)} / ${q.targetCount}`
                     : null;
                 const rewardItemName = q.rewardItem ? ITEMS[q.rewardItem]?.name : null;
+                const arcRank: Record<StoryArc, number> = {
+                  prologue: 0,
+                  arc1_tournament: 1,
+                  timeskip: 2,
+                  arc2_raditz: 3,
+                  arc3_invasion: 4,
+                  arc4_brothers: 5,
+                  arc5_great_ape: 6,
+                  final_rebirth: 7,
+                  arc1_5_aftermath: 8,
+                  arc2_king_kai: 9,
+                  arc2_namek: 10,
+                  arc2_epilogue: 11,
+                  arc3_nova_geracao: 12,
+                  arc3_androids: 13,
+                  arc3_cell_games: 14,
+                  arc3_epilogue: 15,
+                };
+                const earlierArcOpen =
+                  !done && q.kind === 'side' && (arcRank[save.arc] ?? 0) > (arcRank[q.arc] ?? 0) + 1;
 
                 return (
                   <div
@@ -487,6 +614,11 @@ export function MenuModal({
                         {q.title}
                       </span>
                       <div className="flex items-center gap-2">
+                        {earlierArcOpen && (
+                          <span className="rounded border border-amber-500/70 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                            Disponível (Arco Anterior)
+                          </span>
+                        )}
                         <span className={`text-[11px] font-bold ${done ? 'text-emerald-400' : q.kind === 'main' ? 'text-amber-200' : 'text-sky-300'}`}>
                           {done ? 'Concluída' : q.kind === 'main' ? 'História Principal' : 'Missão Secundária'}
                         </span>

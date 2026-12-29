@@ -7,9 +7,13 @@ import {
   computeSkillTreeBonuses,
   getBondBonuses,
   getSkillUpgradeCost,
+  isTransformUnlocked,
+  getUnlockedTransforms,
   MEAL_BUFFS,
   SKILL_TREE_NODES,
   TRAINING_CHALLENGES,
+  TRANSFORM_ORDER,
+  TRANSFORMATIONS,
 } from './data/progression';
 import { QUESTS } from './data/quests';
 import { CUTSCENES, DIALOGUES } from './data/story';
@@ -305,4 +309,108 @@ test('expanded maps, portals, quests, and training challenges have valid referen
       assert.ok(CUTSCENES[c.startCutscene], `invalid startCutscene ${c.startCutscene}`);
     }
   }
+});
+
+test('side quests & NPC availability: gohan_lt stays accessible and Namek chests use dedicated completion flags', () => {
+  const gohanNpc = WORLD_MAPS.lookout_training.npcs.find((n) => n.id === 'gohan_lt');
+  assert.ok(gohanNpc, 'gohan_lt NPC must exist in lookout_training');
+  assert.equal(gohanNpc.hiddenWhenFlag, undefined, 'gohan_lt must not be permanently hidden by hiddenWhenFlag');
+
+  const gokuBf = WORLD_MAPS.bamboo_forest.npcs.find((n) => n.id === 'goku_child_bf');
+  assert.ok(gokuBf, 'goku_child_bf NPC must exist in bamboo_forest');
+  assert.equal(gokuBf.hiddenWhenFlag, undefined, 'goku_child_bf must not be permanently hidden by hiddenWhenFlag');
+
+  const chestQuestMap: Record<string, string> = {
+    s_namek_lake_cache: 'namek_lake_chest_opened',
+    s_namek_outpost_raid: 'namek_outpost_chest_opened',
+    s_namek_canyon_explore: 'namek_canyon_chest_opened',
+  };
+  for (const [qId, flag] of Object.entries(chestQuestMap)) {
+    const q = QUESTS.find((item) => item.id === qId);
+    assert.ok(q, `missing Namek quest ${qId}`);
+    assert.equal(q.completedWhenFlag, flag, `${qId} must complete on ${flag}`);
+  }
+
+  for (const mapId of ['briefs_home', 'south_plains_arc3', 'cell_games_arena']) {
+    assert.ok(WORLD_MAPS[mapId], `missing Arc 3 map ${mapId}`);
+    assert.ok(FAST_TRAVEL_NODES.some((n) => n.mapId === mapId), `${mapId} must be in FAST_TRAVEL_NODES`);
+  }
+});
+
+test('independent boss phase HP bars refill cleanly and drain full bar to 0 without skipping phases', () => {
+  const bosses = Object.values(ENEMY_ARCHETYPES).filter((e) => e.isBoss);
+  for (const b of bosses) {
+    assert.ok(
+      Array.isArray(b.phaseHpBars) && b.phaseHpBars.length === (b.phases ?? 1),
+      `boss ${b.kind} must define independent full phaseHpBars matching phases`
+    );
+    for (const bar of b.phaseHpBars!) {
+      assert.ok(bar > 0, `boss ${b.kind} phaseHpBar must be positive`);
+    }
+  }
+
+  // Drain a single independent phase bar completely to 0
+  let hp = 1200;
+  let hits = 0;
+  while (hp > 0 && hits < 30) {
+    const res = computeBossDamageTaken({
+      rawDamage: 900,
+      currentHp: hp,
+      maxHp: 1200,
+      phase: 1,
+      phases: 3,
+      isSpecial: true,
+      specialSpamCount: 0,
+      isWindupArmor: false,
+      independentPhaseBars: true,
+    });
+    assert.ok(res.newHp >= 0);
+    hp = res.newHp;
+    hits++;
+  }
+  assert.equal(hp, 0, 'independent phase bar must reach 0 cleanly');
+  assert.ok(hits >= 3, 'single burst must not one-shot an entire phase bar');
+});
+
+test('transformation selection preserves Ikari after LSSJ unlock, stays decoupled from special, and migrates saves', () => {
+  assert.equal(TRANSFORM_ORDER.length, 6);
+  for (const id of TRANSFORM_ORDER) {
+    assert.ok(TRANSFORMATIONS[id], `missing transformation definition ${id}`);
+  }
+
+  const stateWithLssj = {
+    flags: { ikari_unlocked: true, lssj_unlocked: true, kaioken_mastered: true },
+    maxKaiokenUnlocked: 10 as const,
+    lssjUnlocked: true,
+    lssjFpUnlocked: false,
+    lssj2Unlocked: false,
+    abelLssjUnlocked: false,
+    abelLssj2Unlocked: false,
+    playableCharacter: 'liam' as const,
+  };
+  assert.equal(isTransformUnlocked('ikari', stateWithLssj), true, 'Ikari must stay unlocked after LSSJ');
+  assert.equal(isTransformUnlocked('kaioken', stateWithLssj), true);
+  assert.equal(isTransformUnlocked('lssj', stateWithLssj), true);
+  assert.equal(isTransformUnlocked('lssj_fp', stateWithLssj), false);
+  const unlocked = getUnlockedTransforms(stateWithLssj);
+  assert.deepEqual(unlocked, ['base', 'ikari', 'kaioken', 'lssj']);
+
+  // Verify legacy save migration adds equippedTransform & Arc 3 fields while preserving equippedSpecial
+  const legacy = createInitialSave({ ...DEFAULT_SETTINGS });
+  legacy.equippedSpecial = 'tempest_blast';
+  delete (legacy as unknown as Record<string, unknown>).equippedTransform;
+  delete (legacy as unknown as Record<string, unknown>).lssjFpUnlocked;
+  delete (legacy as unknown as Record<string, unknown>).lssj2Unlocked;
+  delete (legacy as unknown as Record<string, unknown>).abelLssjUnlocked;
+  delete (legacy as unknown as Record<string, unknown>).abelLssj2Unlocked;
+  legacy.checksum = computeSaveChecksum(legacy);
+
+  const migrated = validateSaveData(legacy);
+  assert.ok(migrated !== null);
+  assert.equal(migrated.equippedTransform, 'base');
+  assert.equal(migrated.equippedSpecial, 'tempest_blast', 'equippedSpecial must remain independent');
+  assert.equal(migrated.lssjFpUnlocked, false);
+  assert.equal(migrated.lssj2Unlocked, false);
+  assert.equal(migrated.abelLssjUnlocked, false);
+  assert.equal(migrated.abelLssj2Unlocked, false);
 });

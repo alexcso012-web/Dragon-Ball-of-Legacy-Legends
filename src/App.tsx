@@ -103,7 +103,10 @@ export default function App() {
             <TouchControls
               settings={settings}
               ikariUnlocked={hud.ikariUnlocked}
+              canTransform={hud.canTransform}
               transformed={hud.transformed}
+              equippedTransform={hud.equippedTransform}
+              activeTransform={hud.activeTransform}
               interactPrompt={hud.interactPrompt}
               onMove={(dx, dy) => engine?.setTouchVector(dx, dy)}
               onAction={(a) => engine?.triggerTouchAction(a)}
@@ -153,6 +156,7 @@ export default function App() {
           onUseItem={(id) => engine?.useItem(id)}
           onEquipItem={(id) => engine?.equipItem(id)}
           onEquipSpecial={(id) => engine?.equipSpecial(id)}
+          onEquipTransform={(id) => engine?.equipTransform(id)}
           onTrackQuest={(id) => engine?.trackQuest(id)}
           onSaveSlot={(slot) => {
             engine?.saveGame(slot, true);
@@ -179,6 +183,7 @@ export default function App() {
           onUseItem={() => {}}
           onEquipItem={() => {}}
           onEquipSpecial={() => {}}
+          onEquipTransform={() => {}}
           onTrackQuest={() => {}}
           onSaveSlot={() => {}}
           onLoadSlot={(data) => {

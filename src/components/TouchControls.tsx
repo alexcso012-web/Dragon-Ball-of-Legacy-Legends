@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react';
-import type { GameSettings } from '../game/types';
+import { TRANSFORMATIONS } from '../game/data/progression';
+import type { GameSettings, TransformId } from '../game/types';
 
 interface TouchControlsProps {
   settings: GameSettings;
   ikariUnlocked: boolean;
+  canTransform?: boolean;
   transformed: boolean;
+  equippedTransform?: TransformId;
+  activeTransform?: TransformId;
   interactPrompt: string | null;
   onMove: (dx: number, dy: number) => void;
   onAction: (action: 'attack' | 'ki' | 'dodge' | 'block_start' | 'block_end' | 'special' | 'transform' | 'interact' | 'charge_start' | 'charge_end') => void;
@@ -13,7 +17,10 @@ interface TouchControlsProps {
 export function TouchControls({
   settings,
   ikariUnlocked,
+  canTransform,
   transformed,
+  equippedTransform = 'base',
+  activeTransform = 'base',
   interactPrompt,
   onMove,
   onAction,
@@ -108,21 +115,29 @@ export function TouchControls({
             USAR
           </button>
         )}
-        {ikariUnlocked && (
-          <button
-            type="button"
-            aria-label="Transformação Ikari"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onAction('transform');
-            }}
-            className={`h-11 px-3 rounded-full border-2 font-display text-xs font-extrabold tracking-wide ${
-              transformed ? 'border-emerald-300 bg-emerald-600/90 text-white' : 'border-emerald-400/80 bg-slate-950/75 text-emerald-300'
-            }`}
-          >
-            IKARI
-          </button>
-        )}
+        {(canTransform || ikariUnlocked) && (() => {
+          const targetId: TransformId = equippedTransform !== 'base' ? equippedTransform : 'ikari';
+          const def = TRANSFORMATIONS[targetId] ?? TRANSFORMATIONS.ikari;
+          const isOn = activeTransform !== 'base' || transformed;
+          return (
+            <button
+              type="button"
+              aria-label={`Transformação ${def.name}`}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onAction('transform');
+              }}
+              style={{
+                borderColor: def.auraColor,
+                backgroundColor: isOn ? def.accentColor : 'rgba(2, 6, 23, 0.78)',
+                color: isOn ? '#020617' : def.auraColor,
+              }}
+              className="h-11 px-3 rounded-full border-2 font-display text-xs font-extrabold tracking-wide whitespace-nowrap"
+            >
+              {def.shortLabel}
+            </button>
+          );
+        })()}
         <button
           type="button"
           aria-label="Carregar Ki"

@@ -187,7 +187,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     npcs: [
       { id: 'elder_forest', character: 'elder', name: 'Velho Ken', x: 13, y: 17, dir: 'up', dialogueId: 'elder_forest', ambientLines: ['Os bambus cantam hoje.', 'Cuidado com os lobos!'] },
       { id: 'taro_bf', character: 'villager_kid', name: 'Taro', x: 10, y: 13, dir: 'right', hiddenWhenFlag: 'quest_taro_done', dialogueId: 'taro_forest', ambientLines: ['Meu amuleto caiu ali perto...', 'Que medo dos lobos!'] },
-      { id: 'goku_child_bf', character: 'goku_child', name: 'Goku', x: 15, y: 8, dir: 'left', visibleWhenFlag: 'goku_child_met', hiddenWhenFlag: 'goku_child_spar_start', dialogueId: 'goku_child_bf', ambientLines: ['Tô com fome!', 'Ei, você parece forte!'] },
+      { id: 'goku_child_bf', character: 'goku_child', name: 'Goku', x: 15, y: 8, dir: 'left', visibleWhenFlag: 'goku_child_met', dialogueId: 'goku_child_bf', ambientLines: ['Tô com fome!', 'Ei, você parece forte!'] },
     ],
     chests: [
       { id: 'chest_bf_scroll', x: 22, y: 16, collectibleId: 'scroll_bamboo', itemId: 'ki_tonic', itemQty: 2 },
@@ -382,6 +382,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'wc_to_mt', x: 0, y: 8, w: 1, h: 2, targetMap: 'mountain_trail', targetX: 27, targetY: 9, direction: 'left', label: 'Trilha da Montanha' },
       { id: 'wc_to_lookout', x: 12, y: 0, w: 2, h: 1, targetMap: 'lookout_training', targetX: 11, targetY: 15, direction: 'up', label: 'Planalto de Treinamento' },
       { id: 'wc_to_canyon', x: 12, y: 19, w: 2, h: 1, targetMap: 'wasteland_battlefield', targetX: 14, targetY: 2, direction: 'down', label: 'Cânion Desolado', requiredFlag: 'arc2_done', blockedMessage: 'Conclua o treino com Gohan antes de seguir para o cânion!' },
+      { id: 'wc_to_briefs', x: 27, y: 8, w: 1, h: 2, targetMap: 'briefs_home', targetX: 2, targetY: 9, direction: 'right', label: 'Residência Briefs (Arco 3)', requiredFlag: 'namek_epilogue_started', blockedMessage: 'Conclua a Saga de Namekusei para iniciar o Arco 3!' },
     ],
     npcs: [
       { id: 'bulma_wc', character: 'bulma', name: 'Bulma', x: 8, y: 6, dir: 'down', dialogueId: 'bulma_city' },
@@ -689,7 +690,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'lt_to_wc', x: 11, y: 17, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 2, direction: 'down', label: 'Arredores da Cidade do Oeste' },
     ],
     npcs: [
-      { id: 'gohan_lt', character: 'gohan', name: 'Gohan', x: 11, y: 9, dir: 'up', hiddenWhenFlag: 'gohan_spar_start', dialogueId: 'gohan_training' },
+      { id: 'gohan_lt', character: 'gohan', name: 'Gohan', x: 11, y: 9, dir: 'up', dialogueId: 'gohan_training' },
       { id: 'shrine_lt', character: 'elder', name: 'Santuário', x: 20, y: 5, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
@@ -1486,6 +1487,190 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'fs_cn_3', kind: 'frieza_soldier', x: 11, y: 13, respawns: true, respawnCooldownSec: 50 },
     ],
   },
+
+  briefs_home: {
+    id: 'briefs_home',
+    name: 'Residência Briefs',
+    subtitle: 'Lar de Liam, Bulma e Trunks',
+    width: 26,
+    height: 18,
+    music: 'peace',
+    ambient: 'petals',
+    timeTint: 'day',
+    fastTravel: true,
+    tiles: padRows(
+      [
+        'TTTTTTTTTTTTTTTTTTTTTTTTTT',
+        'T..,,,,..UUUUUUUU..,,,,..T',
+        'T..,.,...QQQQQQQQ...,.,..T',
+        'T........QSSSSSSQ........T',
+        'T..L.....QSSSSSSQ.....L..T',
+        'T........QQQSSQQQ........T',
+        'T...,,......SS......,,...T',
+        'T...........SS...........T',
+        'ppppppppppSSSSSSSSpppppppp',
+        'ppppppppppSSSSSSSSpppppppp',
+        'T...........SS...........T',
+        'T..TT..L....SS....L..TT..T',
+        'T..TT.......SS.......TT..T',
+        'T...,,...,,,SS,,,...,,...T',
+        'T........,,,SS,,,........T',
+        'T..X........pp...........T',
+        'T...........pp...........T',
+        'TTTTTTTTTTTTppTTTTTTTTTTTT',
+      ],
+      26,
+      18
+    ),
+    portals: [
+      { id: 'briefs_to_wc', x: 0, y: 8, w: 1, h: 2, targetMap: 'west_city_outskirts', targetX: 25, targetY: 9, direction: 'left', label: 'Cidade do Oeste' },
+      { id: 'briefs_to_plains', x: 25, y: 8, w: 1, h: 2, targetMap: 'south_plains_arc3', targetX: 2, targetY: 9, direction: 'right', label: 'Planícies do Sul' },
+    ],
+    npcs: [
+      { id: 'bulma_bh', character: 'bulma', name: 'Bulma', x: 10, y: 8, dir: 'right', dialogueId: 'arc3_bulma_home', ambientLines: ['Trunks dormiu finalmente!', 'Liam, cuidado com o jardim!'] },
+      { id: 'trunks_bh', character: 'trunks_kid', name: 'Trunks', x: 11, y: 8, dir: 'down', dialogueId: 'arc3_trunks_home', ambientLines: ['Papai! Vamos voar!', 'Tio Abel é legal!'] },
+      { id: 'yoru_bh', character: 'yoru', name: 'Yoru', x: 15, y: 7, dir: 'down', dialogueId: 'arc3_yoru_home', ambientLines: ['Que alegria ver essa casa cheia de vida.', 'Preparei lámen para todos!'] },
+      { id: 'abel_bh', character: 'abel', name: 'Abel', x: 16, y: 11, dir: 'left', dialogueId: 'arc3_abel_home', ambientLines: ['Ficarei mais forte... por todos.', 'Hana está aprendendo rápido.'] },
+      { id: 'hana_bh', character: 'hana', name: 'Hana', x: 18, y: 11, dir: 'left', visibleWhenFlag: 'arc3_hana_rescued', dialogueId: 'arc3_hana_home', ambientLines: ['...', '(Aponta curiosa para as flores.)'] },
+      { id: 'shrine_bh', character: 'elder', name: 'Santuário', x: 4, y: 15, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
+    ],
+    chests: [
+      { id: 'chest_briefs_feast', x: 21, y: 4, itemId: 'saiyan_feast', itemQty: 2, zeni: 900 },
+      { id: 'chest_briefs_senzu', x: 21, y: 14, itemId: 'senzu_bean', itemQty: 2, zeni: 500 },
+    ],
+    destructibles: [
+      { id: 'pot_bh_1', x: 7, y: 13, kind: 'pot', dropType: 'ki' },
+      { id: 'pot_bh_2', x: 19, y: 13, kind: 'pot', dropType: 'hp' },
+    ],
+    spawns: [],
+    storyTriggers: [
+      { id: 'trig_arc3_home', x: 8, y: 7, w: 6, h: 4, requiredFlag: 'namek_epilogue_started', unlessFlag: 'arc3_started', cutsceneId: 'cs_arc3_01_family_dawn' },
+    ],
+  },
+
+  south_plains_arc3: {
+    id: 'south_plains_arc3',
+    name: 'Planícies do Sul',
+    subtitle: 'Onde o Futuro Chegou',
+    width: 28,
+    height: 18,
+    music: 'battle',
+    ambient: 'dust',
+    timeTint: 'dusk',
+    fastTravel: true,
+    tiles: padRows(
+      [
+        'ccCCCCCCCCCCCCCCCCCCCCCCcc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFzzFFFFFFFFFFFFFFFFzzFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFFFccFFFFFFFFccFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'pFFFFFFFFFFFFFFFFFFFFFFFFp',
+        'pFFFFFFFFFFFFFFFFFFFFFFFFp',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFccFFFFFFFFFFFFccFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFzzFFFFFFFFFFFFFFFFzzFFc',
+        'cFFFFFFFFFFFFXXFFFFFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'ccCCCCCCCCCCCCCCCCCCCCCCcc',
+      ],
+      28,
+      18
+    ),
+    portals: [
+      { id: 'sp_to_briefs', x: 0, y: 8, w: 1, h: 2, targetMap: 'briefs_home', targetX: 23, targetY: 9, direction: 'left', label: 'Residência Briefs' },
+      { id: 'sp_to_cell', x: 27, y: 8, w: 1, h: 2, targetMap: 'cell_games_arena', targetX: 2, targetY: 9, direction: 'right', label: 'Arena dos Jogos de Cell', requiredFlag: 'arc3_android20_defeated', blockedMessage: 'Derrote os Androides 19 e 20 antes de seguir aos Jogos de Cell!' },
+    ],
+    npcs: [
+      { id: 'trunks_future_sp', character: 'trunks_future', name: 'Trunks do Futuro', x: 11, y: 7, dir: 'down', visibleWhenFlag: 'arc3_mecha_arrived', hiddenWhenFlag: 'arc3_cell_games_started', dialogueId: 'arc3_future_trunks' },
+      { id: 'hana_sp', character: 'hana', name: 'Hana', x: 15, y: 10, dir: 'left', visibleWhenFlag: 'arc3_hana_rescued', dialogueId: 'arc3_hana_plains' },
+      { id: 'shrine_sp', character: 'elder', name: 'Santuário', x: 13, y: 15, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
+    ],
+    chests: [
+      { id: 'chest_sp_capsule', x: 4, y: 3, itemId: 'bulmas_capsule_kit', itemQty: 2, zeni: 1100 },
+      { id: 'chest_sp_senzu', x: 23, y: 14, itemId: 'senzu_bean', itemQty: 1, zeni: 950 },
+    ],
+    destructibles: [
+      { id: 'rock_sp_1', x: 8, y: 4, kind: 'boulder', dropType: 'ki' },
+      { id: 'rock_sp_2', x: 19, y: 4, kind: 'boulder', dropType: 'hp' },
+      { id: 'rock_sp_3', x: 10, y: 13, kind: 'boulder', dropType: 'zeni' },
+    ],
+    spawns: [
+      { id: 'boss_mecha_frieza', kind: 'mecha_frieza_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_mecha_fight', hiddenWhenFlag: 'arc3_mecha_defeated', onDefeatFlag: 'arc3_mecha_defeated', onDefeatCutscene: 'cs_arc3_06_king_cold_battle' },
+      { id: 'boss_king_cold', kind: 'king_cold_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_king_cold_fight', hiddenWhenFlag: 'arc3_king_cold_defeated', onDefeatFlag: 'arc3_king_cold_defeated', onDefeatCutscene: 'cs_arc3_07_hana_spared' },
+      { id: 'boss_android_17_spar', kind: 'android_17_spar', x: 17, y: 9, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_hana_vs_17_start', hiddenWhenFlag: 'arc3_hana_vs_17_done', onDefeatFlag: 'arc3_hana_vs_17_done', onDefeatCutscene: 'cs_arc3_15_android_17_respect' },
+      { id: 'boss_android_19', kind: 'android_19_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android19_start', hiddenWhenFlag: 'arc3_android19_defeated', onDefeatFlag: 'arc3_android19_defeated', onDefeatCutscene: 'cs_arc3_18_abel_lssj_awaken' },
+      { id: 'boss_android_20', kind: 'android_20_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android20_start', hiddenWhenFlag: 'arc3_android20_defeated', onDefeatFlag: 'arc3_android20_defeated', onDefeatCutscene: 'cs_arc3_20_cell_announcement' },
+    ],
+    storyTriggers: [
+      { id: 'trig_arc3_mecha', x: 4, y: 7, w: 6, h: 4, requiredFlag: 'arc3_started', unlessFlag: 'arc3_mecha_arrived', cutsceneId: 'cs_arc3_05_mecha_arrival' },
+    ],
+  },
+
+  cell_games_arena: {
+    id: 'cell_games_arena',
+    name: 'Arena dos Jogos de Cell',
+    subtitle: 'O Campo do Legado Final',
+    width: 28,
+    height: 18,
+    music: 'boss',
+    ambient: 'embers',
+    timeTint: 'storm',
+    fastTravel: true,
+    tiles: padRows(
+      [
+        'ccCCCCCCCCCCCCCCCCCCCCCCcc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'cFFFFFFeeeeeeeeeeeeFFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'pFFFFFeAAAAAAAAAAAAeFFFFFp',
+        'pFFFFFeAAAAAAAAAAAAeFFFFFp',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFeAAAAAAAAAAAAeFFFFFc',
+        'cFFFFFFeeeeeeeeeeeeFFFFFFc',
+        'cFFFFFFFFFFFFXXFFFFFFFFFFc',
+        'cFFFFFFFFFFFFFFFFFFFFFFFFc',
+        'ccCCCCCCCCCCCCCCCCCCCCCCcc',
+      ],
+      28,
+      18
+    ),
+    portals: [
+      { id: 'cell_to_sp', x: 0, y: 8, w: 1, h: 2, targetMap: 'south_plains_arc3', targetX: 25, targetY: 9, direction: 'left', label: 'Planícies do Sul' },
+    ],
+    npcs: [
+      { id: 'gohan_cg', character: 'gohan', name: 'Gohan', x: 7, y: 7, dir: 'right', visibleWhenFlag: 'arc3_cell_games_started', dialogueId: 'arc3_gohan_cg' },
+      { id: 'hana_cg', character: 'hana', name: 'Hana', x: 7, y: 11, dir: 'right', visibleWhenFlag: 'arc3_cell_games_started', dialogueId: 'arc3_hana_cg' },
+      { id: 'shrine_cg', character: 'elder', name: 'Santuário', x: 13, y: 15, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
+    ],
+    chests: [
+      { id: 'chest_cg_senzu', x: 24, y: 3, itemId: 'senzu_bean', itemQty: 3, zeni: 1600 },
+      { id: 'chest_cg_feast', x: 24, y: 14, itemId: 'saiyan_feast', itemQty: 2, zeni: 1200 },
+    ],
+    destructibles: [
+      { id: 'rock_cg_1', x: 4, y: 4, kind: 'boulder', dropType: 'ki' },
+      { id: 'rock_cg_2', x: 23, y: 8, kind: 'boulder', dropType: 'hp' },
+    ],
+    spawns: [
+      { id: 'boss_cell_perfect', kind: 'cell_perfect_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_cell_round1_start', hiddenWhenFlag: 'arc3_cell_round1_defeated', onDefeatFlag: 'arc3_cell_round1_defeated', onDefeatCutscene: 'cs_arc3_24_tempest_100_cinematic' },
+      { id: 'boss_cell_jr', kind: 'cell_jr_boss', x: 15, y: 9, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_cell_jr_start', hiddenWhenFlag: 'arc3_cell_jr_defeated', onDefeatFlag: 'arc3_cell_jr_defeated', onDefeatCutscene: 'cs_arc3_26_abel_lssj2_awaken' },
+      { id: 'boss_cell_super', kind: 'cell_super_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_cell_super_start', hiddenWhenFlag: 'arc3_cell_super_defeated', onDefeatFlag: 'arc3_cell_super_defeated', onDefeatCutscene: 'cs_arc3_33_trio_kamehameha' },
+    ],
+    storyTriggers: [
+      { id: 'trig_cell_arrive', x: 3, y: 7, w: 6, h: 4, requiredFlag: 'arc3_android20_defeated', unlessFlag: 'arc3_cell_games_started', cutsceneId: 'cs_arc3_21_cell_arena_entry' },
+    ],
+  },
 };
 
 export const FAST_TRAVEL_NODES = [
@@ -1507,4 +1692,7 @@ export const FAST_TRAVEL_NODES = [
   { mapId: 'namek_outpost', x: 13, y: 8, name: 'Posto Avançado', region: 'Planeta Namekusei' },
   { mapId: 'namek_canyon', x: 12, y: 7, name: 'Desfiladeiro das Esferas', region: 'Planeta Namekusei' },
   { mapId: 'namek_frieza_zone', x: 14, y: 16, name: 'Fortaleza de Freeza', region: 'Planeta Namekusei' },
+  { mapId: 'briefs_home', x: 11, y: 11, name: 'Residência Briefs', region: 'Arco 3 · Nova Geração' },
+  { mapId: 'south_plains_arc3', x: 13, y: 12, name: 'Planícies do Sul', region: 'Arco 3 · Androides' },
+  { mapId: 'cell_games_arena', x: 13, y: 12, name: 'Arena dos Jogos de Cell', region: 'Arco 3 · Batalha Final' },
 ];

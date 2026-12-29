@@ -2,25 +2,36 @@ export type GameScreen = 'title' | 'playing' | 'paused' | 'gameover' | 'ending';
 
 export type Direction = 'down' | 'up' | 'left' | 'right';
 
+export type TransformId = 'base' | 'ikari' | 'kaioken' | 'lssj' | 'lssj_fp' | 'lssj2';
+
 export type CharacterId =
   | 'liam'
   | 'liam_baby'
   | 'liam_toddler'
   | 'liam_child'
   | 'liam_teen'
+  | 'liam_torn'
   | 'liam_ikari'
   | 'liam_kaioken'
   | 'liam_lssj'
+  | 'liam_lssj_fp'
+  | 'liam_lssj2'
   | 'yoru'
   | 'yoru_holding_baby'
   | 'abel'
+  | 'abel_lssj'
+  | 'abel_lssj2'
   | 'goku'
+  | 'goku_ssj'
   | 'goku_child'
   | 'piccolo'
   | 'gohan'
   | 'bulma'
   | 'bulma_teen'
   | 'kuririn'
+  | 'trunks_kid'
+  | 'trunks_future'
+  | 'hana'
   | 'raditz'
   | 'nappa'
   | 'vegeta'
@@ -33,6 +44,14 @@ export type CharacterId =
   | 'frieza_2'
   | 'frieza_3'
   | 'frieza_final'
+  | 'frieza_wounded'
+  | 'mecha_frieza'
+  | 'king_cold'
+  | 'android_17'
+  | 'android_19'
+  | 'android_20'
+  | 'cell_perfect'
+  | 'cell_jr'
   | 'dodoria'
   | 'zarbon'
   | 'ginyu'
@@ -82,7 +101,11 @@ export type StoryArc =
   | 'arc1_5_aftermath'
   | 'arc2_king_kai'
   | 'arc2_namek'
-  | 'arc2_epilogue';
+  | 'arc2_epilogue'
+  | 'arc3_nova_geracao'
+  | 'arc3_androids'
+  | 'arc3_cell_games'
+  | 'arc3_epilogue';
 
 export type TileType =
   | 'grass'
@@ -239,7 +262,15 @@ export type EnemyKind =
   | 'frieza_1_boss'
   | 'frieza_2_boss'
   | 'frieza_3_boss'
-  | 'frieza_final_boss';
+  | 'frieza_final_boss'
+  | 'mecha_frieza_boss'
+  | 'king_cold_boss'
+  | 'android_17_spar'
+  | 'android_19_boss'
+  | 'android_20_boss'
+  | 'cell_perfect_boss'
+  | 'cell_jr_boss'
+  | 'cell_super_boss';
 
 export interface EnemyArchetype {
   kind: EnemyKind;
@@ -249,6 +280,7 @@ export interface EnemyArchetype {
   maxHp: number;
   damage: number;
   defense: number;
+  kiDefense?: number;
   speed: number;
   xp: number;
   zeni: number;
@@ -260,6 +292,7 @@ export interface EnemyArchetype {
   isBoss?: boolean;
   powerLevel?: number;
   phases?: number;
+  phaseHpBars?: number[];
   colorTint?: string;
 }
 
@@ -405,7 +438,13 @@ export type CutscenePropKind =
   | 'namek_hut'
   | 'liam_jacket'
   | 'capsule_car'
-  | 'road_boulder';
+  | 'road_boulder'
+  | 'future_pod'
+  | 'tempest_orb'
+  | 'family_table'
+  | 'flower_bouquet'
+  | 'torn_gi'
+  | 'cell_ring_pillar';
 
 export type CutsceneAction =
   | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
@@ -502,6 +541,12 @@ export type CutsceneAction =
         | 'lssj_aura_sky'
         | 'sunset_memorial'
         | 'dawn_couple'
+        | 'mecha_arrival_sky'
+        | 'cell_games_sky'
+        | 'tempest_blast_sky'
+        | 'trio_kamehameha_sky'
+        | 'liam_sacrifice_sky'
+        | 'family_dawn_sky'
         | 'none';
       duration: number;
       async?: boolean;
@@ -510,10 +555,14 @@ export type CutsceneAction =
   | { type: 'music'; track: string }
   | { type: 'ambience'; kind: 'night_forest' | 'indoor_warm' | 'none' }
   | { type: 'setFlag'; flag: string; value?: boolean }
-  | { type: 'setPlayable'; hero: 'liam' | 'abel' }
+  | { type: 'setPlayable'; hero: 'liam' | 'abel' | 'hana' | 'gohan' }
   | { type: 'grantZenkai'; stage: number; powerLevel?: number }
   | { type: 'setKaioken'; level: 0 | 2 | 3 | 5 | 10 | 20 | 25; maxUnlocked?: 0 | 2 | 3 | 5 | 10 | 20 | 25 }
   | { type: 'unlockLssj' }
+  | { type: 'unlockLssjFp' }
+  | { type: 'unlockLssj2' }
+  | { type: 'unlockAbelLssj' }
+  | { type: 'unlockAbelLssj2' }
   | { type: 'fly_move'; actor: string; x: number; y: number; duration: number; dir?: Direction; async?: boolean }
   | { type: 'unlockSkill'; skillId: string }
   | { type: 'healFull' }
@@ -617,9 +666,14 @@ export interface SaveData {
   abelZenkaiStage?: number;
   abelPowerLevel?: number;
   lssjUnlocked?: boolean;
+  lssjFpUnlocked?: boolean;
+  lssj2Unlocked?: boolean;
+  abelLssjUnlocked?: boolean;
+  abelLssj2Unlocked?: boolean;
+  equippedTransform?: TransformId;
   namekDragonBalls?: number;
   liamDead?: boolean;
-  playableCharacter?: 'liam' | 'abel';
+  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan';
   datingBulma?: boolean;
   zOrbs?: number;
   skillLevels?: Record<string, number>;
@@ -668,6 +722,7 @@ export interface HudSnapshot {
     name: string;
     hp: number;
     maxHp: number;
+    phaseMaxHp: number;
     ghostHp: number;
     phase: number;
     phases: number;
@@ -705,11 +760,18 @@ export interface HudSnapshot {
   collectiblesCount: number;
   damageTaken: number;
   playTimeSec: number;
-  playableCharacter?: 'liam' | 'abel';
+  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan';
   kaiokenLevel?: number;
   maxKaiokenUnlocked?: number;
   lssjUnlocked?: boolean;
+  lssjFpUnlocked?: boolean;
+  lssj2Unlocked?: boolean;
+  abelLssjUnlocked?: boolean;
+  abelLssj2Unlocked?: boolean;
   lssjActive?: boolean;
+  equippedTransform?: TransformId;
+  activeTransform?: TransformId;
+  unlockedTransforms?: TransformId[];
   abelZenkaiStage?: number;
   namekDragonBalls?: number;
   datingBulma?: boolean;

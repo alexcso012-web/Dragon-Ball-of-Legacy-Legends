@@ -5,6 +5,7 @@ import type {
   SaveData,
   StoryArc,
   TileType,
+  TransformId,
 } from './types';
 
 import { sanitizeSpawnRegistry } from './spawns';
@@ -164,7 +165,24 @@ export const LSSJ_MULTIPLIERS = {
   str: 3.1,
   kiPow: 3.0,
   def: 2.0,
+  kiDef: 1.85,
   spd: 1.52,
+} as const;
+
+export const LSSJ_FP_MULTIPLIERS = {
+  str: 3.45,
+  kiPow: 3.4,
+  def: 2.2,
+  kiDef: 2.05,
+  spd: 1.58,
+} as const;
+
+export const LSSJ2_MULTIPLIERS = {
+  str: 4.1,
+  kiPow: 4.05,
+  def: 2.4,
+  kiDef: 2.25,
+  spd: 1.68,
 } as const;
 
 export interface DamageInput {
@@ -496,9 +514,25 @@ export function validateSaveData(raw: unknown): SaveData | null {
     abelZenkaiStage: typeof s.abelZenkaiStage === 'number' ? Math.max(0, Math.min(4, Math.floor(s.abelZenkaiStage))) : 0,
     abelPowerLevel: typeof s.abelPowerLevel === 'number' ? Math.max(0, s.abelPowerLevel) : 41000,
     lssjUnlocked: Boolean(s.lssjUnlocked),
+    lssjFpUnlocked: Boolean(s.lssjFpUnlocked),
+    lssj2Unlocked: Boolean(s.lssj2Unlocked),
+    abelLssjUnlocked: Boolean(s.abelLssjUnlocked),
+    abelLssj2Unlocked: Boolean(s.abelLssj2Unlocked),
+    equippedTransform: (['base', 'ikari', 'kaioken', 'lssj', 'lssj_fp', 'lssj2'].includes(s.equippedTransform ?? '')
+      ? s.equippedTransform
+      : s.lssjUnlocked
+        ? 'lssj'
+        : s.flags?.ikari_unlocked
+          ? 'ikari'
+          : (s.maxKaiokenUnlocked ?? 0) >= 2
+            ? 'kaioken'
+            : 'base') as TransformId,
     namekDragonBalls: typeof s.namekDragonBalls === 'number' ? Math.max(0, Math.min(7, Math.floor(s.namekDragonBalls))) : 0,
     liamDead: Boolean(s.liamDead),
-    playableCharacter: s.playableCharacter === 'abel' ? 'abel' : 'liam',
+    playableCharacter:
+      s.playableCharacter === 'abel' || s.playableCharacter === 'hana' || s.playableCharacter === 'gohan'
+        ? s.playableCharacter
+        : 'liam',
     datingBulma: Boolean(s.datingBulma),
     zOrbs: typeof s.zOrbs === 'number' ? Math.max(0, Math.floor(s.zOrbs)) : 40,
     skillLevels: s.skillLevels && typeof s.skillLevels === 'object' ? { ...s.skillLevels } : {},
@@ -533,6 +567,14 @@ export function getArcLabel(arc: StoryArc): string {
       return 'Arco 2 · Saga de Namekusei';
     case 'arc2_epilogue':
       return 'Epílogo · Um Novo Amanhecer';
+    case 'arc3_nova_geracao':
+      return 'Arco 3 · O Despertar da Nova Geração';
+    case 'arc3_androids':
+      return 'Arco 3 · A Ameaça dos Androides';
+    case 'arc3_cell_games':
+      return 'Arco 3 · Jogos de Cell';
+    case 'arc3_epilogue':
+      return 'Epílogo Final · O Legado de Liam';
   }
 }
 
@@ -609,11 +651,14 @@ export interface BossDamageInput {
   specialSpamCount?: number;
   isWindupArmor?: boolean;
   difficulty?: 'story' | 'balanced' | 'saiyan';
+  independentPhaseBars?: boolean;
 }
 
 /**
  * Prevents burst specials or over-leveled multi-stacks from melting multiple boss phases
  * in a few hits, while preserving crisp melee/counter rewards.
+ * When independentPhaseBars is true, maxHp represents the FULL bar of the current phase:
+ * the bar drains cleanly to 0, triggering a refill to 100% for the next phase.
  */
 export function computeBossDamageTaken(input: BossDamageInput): {
   damage: number;
@@ -631,6 +676,7 @@ export function computeBossDamageTaken(input: BossDamageInput): {
     specialSpamCount = 0,
     isWindupArmor = false,
     difficulty = 'balanced',
+    independentPhaseBars = false,
   } = input;
 
   let dmg = Math.max(1, rawDamage);
@@ -639,7 +685,7 @@ export function computeBossDamageTaken(input: BossDamageInput): {
   // Diminishing returns against consecutive repeated special attacks
   let spamPenalty = 1.0;
   if (isSpecial && specialSpamCount > 0) {
-    spamPenalty = Math.max(0.38, Math.pow(0.72, specialSpamCount));
+    spamPenalty = Math.max(0.35, Math.pow(0.68, specialSpamCount));
     dmg *= spamPenalty;
   }
 
@@ -648,7 +694,21 @@ export function computeBossDamageTaken(input: BossDamageInput): {
     dmg *= tuning.postureArmorMult;
   }
 
-  // Phase-scaled hit cap so no single attack deletes more than ~1/3 of a phase
+  // Phase-scaled hit cap so no single attack deletes a huge chunk of a phase bar
+  if (independentPhaseBars) {
+    const capFrac = phases >= 3 ? 0.16 : phases === 2 ? 0.2 : 0.24;
+    const hitCap = Math.max(18, Math.round(maxHp * capFrac));
+    dmg = Math.min(dmg, hitCap);
+    const finalDmg = Math.max(1, Math.round(dmg));
+    const newHp = Math.max(0, currentHp - finalDmg);
+    return {
+      damage: Math.max(1, currentHp - newHp),
+      newHp,
+      gatedAtPhase: newHp === 0 && phase < phases,
+      spamPenalty,
+    };
+  }
+
   if (phases >= 3) {
     const hitCap = Math.max(18, Math.round(maxHp * 0.085));
     dmg = Math.min(dmg, hitCap);
@@ -664,7 +724,7 @@ export function computeBossDamageTaken(input: BossDamageInput): {
   let newHp = Math.max(0, currentHp - finalDmg);
   let gatedAtPhase = false;
 
-  // Phase-gate floor: a single hit cannot skip past a phase transition threshold straight to 1 HP / KO
+  // Phase-gate floor (legacy single-bar mode)
   if (phases >= 3) {
     const t2 = Math.ceil(maxHp * 0.66);
     const t3 = Math.ceil(maxHp * 0.33);
@@ -752,5 +812,13 @@ export function isNarrativePowerMatch(arc: StoryArc): number {
       return 480000;
     case 'arc2_epilogue':
       return 185000000;
+    case 'arc3_nova_geracao':
+      return 260000000;
+    case 'arc3_androids':
+      return 480000000;
+    case 'arc3_cell_games':
+      return 1250000000;
+    case 'arc3_epilogue':
+      return 1500000000;
   }
 }

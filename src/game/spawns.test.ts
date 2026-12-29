@@ -5,6 +5,7 @@ import { WORLD_MAPS } from './data/maps';
 import { QUESTS } from './data/quests';
 import { CUTSCENES, DIALOGUES } from './data/story';
 import { NAMEK_CUTSCENES } from './data/storyNamek';
+import { ARC3_CUTSCENES } from './data/storyArc3';
 import {
   calculateDamage,
   computeSaveChecksum,
@@ -191,8 +192,8 @@ test('all maps have unique spawn IDs and valid boss/respawn flags', () => {
   }
 });
 
-test('quest audit: all 46 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
-  assert.equal(QUESTS.length, 46);
+test('quest audit: all 56 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
+  assert.equal(QUESTS.length, 56);
 
   const allSpawnIds = new Set<string>();
   const allNpcIds = new Set<string>();
@@ -264,8 +265,10 @@ test('portal BFS navigation finds valid first hops across connected zones', () =
 test('combat balance keeps balanced challenging without nerfing Liam power fantasy', () => {
   const raditz = ENEMY_ARCHETYPES.raditz_boss;
   const vegeta = ENEMY_ARCHETYPES.great_ape_vegeta_boss;
-  assert.ok(raditz.maxHp >= 750 && raditz.maxHp <= 1050, 'Raditz HP should feel like a real multi-phase fight');
-  assert.ok(vegeta.maxHp >= 2000 && vegeta.maxHp <= 2800, 'Oozaru Vegeta should be the peak boss');
+  const raditzTotal = (raditz.phaseHpBars ?? [raditz.maxHp]).reduce((a, b) => a + b, 0);
+  const vegetaTotal = (vegeta.phaseHpBars ?? [vegeta.maxHp]).reduce((a, b) => a + b, 0);
+  assert.ok(raditzTotal >= 1500 && raditzTotal <= 2600, 'Raditz total phase HP should feel like a real multi-phase fight');
+  assert.ok(vegetaTotal >= 3500 && vegetaTotal <= 5500, 'Oozaru Vegeta total phase HP should be a peak multi-phase boss');
 
   const dragonPulse = SKILLS.dragon_pulse;
   const tempest = SKILLS.tempest_blast;
@@ -479,9 +482,86 @@ test('Namek Saga expansion: 30+ real animated cutscenes, death remake, LSSJ & ep
     'LSSJ awakening cutscene must unlock LSSJ'
   );
   assert.ok(
-    CUTSCENES.cs_epilogue_liam_bulma_2.actions.some((a) => a.type === 'ending'),
-    'epilogue finale must trigger ending'
+    CUTSCENES.cs_epilogue_liam_bulma_2.actions.some((a) => a.type === 'setFlag' && a.flag === 'arc3_unlocked'),
+    'Namek epilogue must unlock Arc 3'
   );
+  assert.ok(
+    CUTSCENES.cs_epilogue_liam_bulma_2.actions.some((a) => a.type === 'teleport' && a.mapId === 'briefs_home'),
+    'Namek epilogue must bridge to briefs_home'
+  );
+  assert.ok(
+    CUTSCENES.cs_arc3_36_final_legacy.actions.some((a) => a.type === 'ending'),
+    'Arc 3 epilogue finale must trigger ending'
+  );
+});
+
+test('Namek restored sequence includes Liam promise, duo battle, wounded Frieza Genkidama, SSJ Goku duo & hesitation', () => {
+  assert.ok(CUTSCENES.cs_namek_liam_promise, 'missing cs_namek_liam_promise');
+  assert.ok(
+    CUTSCENES.cs_namek_liam_promise.actions.some((a) => a.type === 'prop' && a.kind === 'torn_gi'),
+    'Liam promise should show torn_gi prop'
+  );
+  assert.ok(CUTSCENES.cs_namek_duo_fight, 'missing cs_namek_duo_fight');
+  assert.ok(
+    CUTSCENES.cs_namek_genkidama.actions.some(
+      (a) => (a.type === 'spawn' || a.type === 'setCharacter') && a.character === 'frieza_wounded'
+    ),
+    'Post-Genkidama must use frieza_wounded sprite'
+  );
+  assert.ok(
+    CUTSCENES.cs_namek_genkidama.actions.some((a) => a.type === 'effect' && a.kind === 'smoke'),
+    'Post-Genkidama Frieza must show smoke effect'
+  );
+  assert.ok(CUTSCENES.cs_namek_goku_ssj_duo, 'missing cs_namek_goku_ssj_duo');
+  assert.ok(
+    CUTSCENES.cs_namek_goku_ssj_duo.actions.some(
+      (a) => (a.type === 'spawn' || a.type === 'setCharacter') && a.character === 'goku_ssj'
+    ),
+    'Duo battle must include goku_ssj'
+  );
+  assert.ok(CUTSCENES.cs_namek_goku_finishes, 'missing cs_namek_goku_finishes');
+});
+
+test('Arc 3 expansion: 35+ animated cutscenes, 5 individual farewells, Tempest Blast 100%, Trio Kamehameha & 8 bosses', () => {
+  const arc3Ids = Object.keys(ARC3_CUTSCENES);
+  assert.ok(arc3Ids.length >= 35, `expected >= 35 Arc 3 cutscenes, got ${arc3Ids.length}`);
+
+  const visualTypes = new Set(['move', 'fly_move', 'anim', 'effect', 'camera', 'sky_cut', 'prop', 'emote']);
+  for (const [id, cs] of Object.entries(ARC3_CUTSCENES)) {
+    assert.ok(
+      cs.actions.some((a) => visualTypes.has(a.type)),
+      `Arc 3 cutscene ${id} must contain visual/animation actions`
+    );
+  }
+
+  for (const farewellId of [
+    'cs_arc3_27_farewell_bulma',
+    'cs_arc3_28_farewell_trunks',
+    'cs_arc3_29_farewell_yoru',
+    'cs_arc3_30_farewell_abel',
+    'cs_arc3_31_farewell_gohan',
+  ]) {
+    assert.ok(CUTSCENES[farewellId], `missing individual farewell cutscene ${farewellId}`);
+  }
+  assert.ok(CUTSCENES.cs_arc3_24_tempest_100_cinematic, 'missing Tempest Blast 100% cinematic');
+  assert.ok(CUTSCENES.cs_arc3_33_trio_kamehameha, 'missing Trio Kamehameha cutscene');
+  assert.ok(SKILLS.tempest_100, 'missing tempest_100 skill');
+  assert.ok(SKILLS.trio_kamehameha, 'missing trio_kamehameha skill');
+
+  for (const bossKey of [
+    'mecha_frieza_boss',
+    'king_cold_boss',
+    'android_17_spar',
+    'android_19_boss',
+    'android_20_boss',
+    'cell_perfect_boss',
+    'cell_jr_boss',
+    'cell_super_boss',
+  ] as const) {
+    const arch = ENEMY_ARCHETYPES[bossKey];
+    assert.ok(arch, `missing Arc 3 boss ${bossKey}`);
+    assert.ok(Array.isArray(arch.phaseHpBars) && arch.phaseHpBars.length === arch.phases, `${bossKey} needs independent phaseHpBars`);
+  }
 });
 
 test('Kaioken x2–x25 scaling, Abel controlled Zenkai stages, and pre-Turn-3 save migration', () => {

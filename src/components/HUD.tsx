@@ -1,5 +1,6 @@
 import { Menu, Save, Volume2, VolumeX } from 'lucide-react';
 import { SKILLS } from '../game/data/characters';
+import { TRANSFORMATIONS } from '../game/data/progression';
 import type { HudSnapshot } from '../game/types';
 
 interface HUDProps {
@@ -44,21 +45,27 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-none">
-                {hud.playableCharacter === 'abel' ? 'ABEL' : 'LIAM'}
+                {(hud.playableCharacter ?? 'liam').toUpperCase()}
               </span>
               <span className="font-mono-num text-[11px] font-bold text-slate-300">
                 NV.{hud.level}
               </span>
-              {hud.lssjActive && (
+              {hud.activeTransform && hud.activeTransform !== 'base' ? (
+                <span
+                  className="font-display text-xs font-extrabold tracking-wider"
+                  style={{ color: TRANSFORMATIONS[hud.activeTransform]?.auraColor ?? '#4ade80' }}
+                >
+                  {TRANSFORMATIONS[hud.activeTransform]?.shortLabel ?? hud.activeTransform.toUpperCase()}
+                </span>
+              ) : hud.lssjActive ? (
                 <span className="font-display text-xs font-extrabold tracking-wider text-emerald-300">
                   LSSJ
                 </span>
-              )}
-              {!hud.lssjActive && hud.transformed && (
+              ) : hud.transformed ? (
                 <span className="font-display text-xs font-extrabold tracking-wider text-emerald-400">
                   IKARI
                 </span>
-              )}
+              ) : null}
               {(hud.kaiokenLevel ?? 0) > 0 && (
                 <span className="font-display text-xs font-extrabold tracking-wider text-rose-400">
                   KK x{hud.kaiokenLevel}
@@ -136,26 +143,47 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
           )}
         </div>
 
-        {/* Top-center: Boss bar when fighting a boss */}
+        {/* Top-center: Boss bar when fighting a boss (independent full HP bar per phase) */}
         {hud.boss && !hud.letterbox && (
-          <div className="rpg-panel-amber rounded-md px-3.5 py-2 w-full max-w-[340px] hidden sm:block">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-display text-base font-extrabold tracking-wide text-amber-300 truncate">
+          <div className="rpg-panel-amber rounded-md px-3 py-1.5 w-full max-w-[360px] hidden sm:block">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-sm font-extrabold tracking-wide text-amber-300 truncate">
                 {hud.boss.name}
               </span>
-              <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
-                F{hud.boss.phase}/{hud.boss.phases}
-                {hud.boss.powerLevel ? ` · PL ${hud.boss.powerLevel.toLocaleString('pt-BR')}` : ''}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-0.5" aria-label={`Fase ${hud.boss.phase} de ${hud.boss.phases}`}>
+                  {Array.from({ length: hud.boss.phases }).map((_, idx) => {
+                    const phaseNum = idx + 1;
+                    const remaining = phaseNum >= hud.boss!.phase;
+                    const current = phaseNum === hud.boss!.phase;
+                    return (
+                      <span
+                        key={phaseNum}
+                        className={`inline-block h-2 w-2 rounded-full border ${
+                          current
+                            ? 'bg-amber-300 border-white'
+                            : remaining
+                              ? 'bg-red-500 border-amber-300/70'
+                              : 'bg-slate-800 border-slate-600'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="font-mono-num text-[10px] text-slate-300">
+                  F{hud.boss.phase}/{hud.boss.phases}
+                  {hud.boss.powerLevel ? ` · PL ${hud.boss.powerLevel.toLocaleString('pt-BR')}` : ''}
+                </span>
+              </div>
             </div>
-            <div className="relative mt-1 h-2.5 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
+            <div className="relative mt-1 h-2 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
               <div
                 className="absolute inset-y-0 left-0 bg-amber-200/80 origin-left"
-                style={{ transform: `scaleX(${hud.boss.ghostHp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+                style={{ transform: `scaleX(${hud.boss.ghostHp / Math.max(1, hud.boss.phaseMaxHp || hud.boss.maxHp)})`, width: '100%' }}
               />
               <div
                 className="absolute inset-y-0 left-0 bg-red-600 origin-left"
-                style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+                style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.phaseMaxHp || hud.boss.maxHp)})`, width: '100%' }}
               />
             </div>
           </div>
@@ -209,17 +237,40 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         </div>
       </div>
 
-      {/* Mobile Boss Bar */}
+      {/* Slim wide Mobile Boss Bar (stays clear of combat & touch buttons) */}
       {hud.boss && !hud.letterbox && (
-        <div className="sm:hidden mt-1.5 mx-auto w-full max-w-[320px] rpg-panel-amber rounded-md px-3 py-1.5">
-          <div className="flex justify-between text-[11px] font-bold">
-            <span className="font-display text-sm text-amber-300 truncate">{hud.boss.name}</span>
-            <span className="font-mono-num text-slate-300">F{hud.boss.phase}/{hud.boss.phases}</span>
+        <div className="sm:hidden mt-1 mx-auto w-[92vw] max-w-[420px] rpg-panel-amber rounded px-2.5 py-1">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-bold leading-none">
+            <span className="font-display text-xs text-amber-300 truncate">{hud.boss.name}</span>
+            <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: hud.boss.phases }).map((_, idx) => {
+                  const phaseNum = idx + 1;
+                  const remaining = phaseNum >= hud.boss!.phase;
+                  const current = phaseNum === hud.boss!.phase;
+                  return (
+                    <span
+                      key={phaseNum}
+                      className={`inline-block h-1.5 w-1.5 rounded-full ${
+                        current ? 'bg-amber-300' : remaining ? 'bg-red-500' : 'bg-slate-700'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="font-mono-num text-[9px] text-slate-300">
+                F{hud.boss.phase}/{hud.boss.phases}
+              </span>
+            </div>
           </div>
-          <div className="relative mt-1 h-2 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/70">
+          <div className="relative mt-1 h-1.5 w-full overflow-hidden rounded-[2px] bg-slate-950 border border-amber-500/60">
+            <div
+              className="absolute inset-y-0 left-0 bg-amber-200/75 origin-left"
+              style={{ transform: `scaleX(${hud.boss.ghostHp / Math.max(1, hud.boss.phaseMaxHp || hud.boss.maxHp)})`, width: '100%' }}
+            />
             <div
               className="absolute inset-y-0 left-0 bg-red-600 origin-left"
-              style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.maxHp)})`, width: '100%' }}
+              style={{ transform: `scaleX(${hud.boss.hp / Math.max(1, hud.boss.phaseMaxHp || hud.boss.maxHp)})`, width: '100%' }}
             />
           </div>
         </div>
@@ -346,7 +397,14 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
             color={hud.unlockedSkills.length > 1 ? 'border-amber-300' : 'border-slate-500'}
             cooldown={hud.specialCooldown}
             maxCd={hud.specialMaxCooldown}
-            locked={!hud.unlockedSkills.includes('dragon_pulse') && !hud.unlockedSkills.includes('tempest_blast') && !hud.unlockedSkills.includes('rebirth_nova') && !hud.unlockedSkills.includes('crimson_breaker')}
+            locked={
+              !hud.unlockedSkills.includes('dragon_pulse') &&
+              !hud.unlockedSkills.includes('tempest_blast') &&
+              !hud.unlockedSkills.includes('tempest_100') &&
+              !hud.unlockedSkills.includes('trio_kamehameha') &&
+              !hud.unlockedSkills.includes('rebirth_nova') &&
+              !hud.unlockedSkills.includes('crimson_breaker')
+            }
           />
           {(hud.maxKaiokenUnlocked ?? 0) > 0 && hud.playableCharacter !== 'abel' && (
             <HotbarSlot
@@ -358,10 +416,24 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
           )}
           <HotbarSlot
             keyLabel="T"
-            label={hud.lssjUnlocked ? 'LSSJ' : 'Ikari'}
-            color={hud.lssjActive ? 'border-emerald-300' : hud.transformed ? 'border-emerald-400' : 'border-slate-500'}
-            active={hud.lssjActive || hud.transformed}
-            locked={!hud.ikariUnlocked && !hud.lssjUnlocked}
+            label={
+              hud.equippedTransform && hud.equippedTransform !== 'base'
+                ? (TRANSFORMATIONS[hud.equippedTransform]?.shortLabel ?? hud.equippedTransform.toUpperCase())
+                : hud.lssjUnlocked
+                  ? 'LSSJ'
+                  : 'Ikari'
+            }
+            color={
+              hud.activeTransform && hud.activeTransform !== 'base'
+                ? 'border-amber-300'
+                : hud.lssjActive
+                  ? 'border-emerald-300'
+                  : hud.transformed
+                    ? 'border-emerald-400'
+                    : 'border-slate-500'
+            }
+            active={Boolean((hud.activeTransform && hud.activeTransform !== 'base') || hud.lssjActive || hud.transformed)}
+            locked={!hud.canTransform && !hud.ikariUnlocked && !hud.lssjUnlocked}
           />
         </div>
       </div>
