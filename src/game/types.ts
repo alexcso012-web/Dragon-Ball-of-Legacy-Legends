@@ -9,6 +9,8 @@ export type CharacterId =
   | 'liam_child'
   | 'liam_teen'
   | 'liam_ikari'
+  | 'liam_kaioken'
+  | 'liam_lssj'
   | 'yoru'
   | 'yoru_holding_baby'
   | 'abel'
@@ -23,6 +25,22 @@ export type CharacterId =
   | 'nappa'
   | 'vegeta'
   | 'great_ape_vegeta'
+  | 'kaiosama'
+  | 'kami'
+  | 'dende'
+  | 'moori'
+  | 'frieza_1'
+  | 'frieza_2'
+  | 'frieza_3'
+  | 'frieza_final'
+  | 'dodoria'
+  | 'zarbon'
+  | 'ginyu'
+  | 'recoome'
+  | 'burter'
+  | 'jeice'
+  | 'guldo'
+  | 'frieza_soldier'
   | 'announcer'
   | 'merchant'
   | 'elder'
@@ -60,7 +78,11 @@ export type StoryArc =
   | 'arc3_invasion'
   | 'arc4_brothers'
   | 'arc5_great_ape'
-  | 'final_rebirth';
+  | 'final_rebirth'
+  | 'arc1_5_aftermath'
+  | 'arc2_king_kai'
+  | 'arc2_namek'
+  | 'arc2_epilogue';
 
 export type TileType =
   | 'grass'
@@ -92,7 +114,20 @@ export type TileType =
   | 'fence'
   | 'lamp'
   | 'lab_floor'
-  | 'lab_wall';
+  | 'lab_wall'
+  | 'namek_grass'
+  | 'namek_water'
+  | 'namek_tree'
+  | 'namek_rock'
+  | 'namek_village_floor'
+  | 'namek_house'
+  | 'frieza_floor'
+  | 'frieza_wall'
+  | 'kai_grass'
+  | 'kai_road'
+  | 'snake_way'
+  | 'space_floor'
+  | 'space_wall';
 
 export interface MapPortal {
   id: string;
@@ -190,7 +225,21 @@ export type EnemyKind =
   | 'gohan_spar'
   | 'nappa_boss'
   | 'abel_return_boss'
-  | 'great_ape_vegeta_boss';
+  | 'great_ape_vegeta_boss'
+  | 'bubbles_trial'
+  | 'king_kai_spar'
+  | 'frieza_soldier'
+  | 'dodoria_boss'
+  | 'zarbon_boss'
+  | 'guldo_boss'
+  | 'recoome_boss'
+  | 'burter_boss'
+  | 'jeice_boss'
+  | 'ginyu_boss'
+  | 'frieza_1_boss'
+  | 'frieza_2_boss'
+  | 'frieza_3_boss'
+  | 'frieza_final_boss';
 
 export interface EnemyArchetype {
   kind: EnemyKind;
@@ -338,7 +387,22 @@ export type CutscenePropKind =
   | 'wood_bundle'
   | 'tea_set'
   | 'training_stick'
-  | 'crater_glow';
+  | 'crater_glow'
+  | 'capsule_ship'
+  | 'frieza_ship'
+  | 'dragon_ball'
+  | 'namek_dragon_ball'
+  | 'porunga'
+  | 'shenron'
+  | 'genkidama'
+  | 'death_beam'
+  | 'scouter_crack'
+  | 'gravity_ring'
+  | 'memorial_stone'
+  | 'bubbles_rock'
+  | 'healing_pod'
+  | 'namek_hut'
+  | 'liam_jacket';
 
 export type CutsceneAction =
   | { type: 'dialogue'; speaker: string; character?: CharacterId; expression?: Expression; text: string; useKeyPortrait?: boolean }
@@ -385,7 +449,24 @@ export type CutsceneAction =
   | { type: 'camera'; x: number; y: number; duration: number; zoom?: number; reset?: boolean }
   | {
       type: 'effect';
-      kind: 'flash' | 'shake' | 'aura_burst' | 'beam' | 'explosion' | 'pod_land' | 'impact' | 'smoke' | 'light_burst' | 'season_leaves' | 'season_snow' | 'season_petals' | 'fireflies';
+      kind:
+        | 'flash'
+        | 'shake'
+        | 'aura_burst'
+        | 'beam'
+        | 'explosion'
+        | 'pod_land'
+        | 'impact'
+        | 'smoke'
+        | 'light_burst'
+        | 'season_leaves'
+        | 'season_snow'
+        | 'season_petals'
+        | 'fireflies'
+        | 'kaioken_burst'
+        | 'lssj_lightning'
+        | 'genkidama_charge'
+        | 'death_beam';
       x?: number;
       y?: number;
       tx?: number;
@@ -396,13 +477,40 @@ export type CutsceneAction =
     }
   | { type: 'pod_crash'; x: number; y: number; duration: number; async?: boolean }
   | { type: 'prop'; id: string; kind: CutscenePropKind; x: number; y: number; open?: boolean; glow?: boolean; remove?: boolean }
-  | { type: 'tint'; tint: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'none'; alpha?: number; duration: number; async?: boolean }
+  | { type: 'tint'; tint: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'namek_day' | 'namek_storm' | 'otherworld' | 'space' | 'crimson' | 'none'; alpha?: number; duration: number; async?: boolean }
   | { type: 'fade'; to: number; color?: string; duration: number; async?: boolean }
-  | { type: 'sky_cut'; kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter' | 'none'; duration: number; async?: boolean }
+  | {
+      type: 'sky_cut';
+      kind:
+        | 'night_sky_pod'
+        | 'moonlight_crater'
+        | 'home_seasons_spring'
+        | 'home_seasons_summer'
+        | 'home_seasons_autumn'
+        | 'home_seasons_winter'
+        | 'space_launch'
+        | 'space_voyage'
+        | 'namek_orbit'
+        | 'namek_explosion'
+        | 'porunga_sky'
+        | 'shenron_sky'
+        | 'otherworld_snake_way'
+        | 'lssj_aura_sky'
+        | 'sunset_memorial'
+        | 'dawn_couple'
+        | 'none';
+      duration: number;
+      async?: boolean;
+    }
   | { type: 'banner'; title: string; subtitle?: string; duration: number }
   | { type: 'music'; track: string }
   | { type: 'ambience'; kind: 'night_forest' | 'indoor_warm' | 'none' }
   | { type: 'setFlag'; flag: string; value?: boolean }
+  | { type: 'setPlayable'; hero: 'liam' | 'abel' }
+  | { type: 'grantZenkai'; stage: number; powerLevel?: number }
+  | { type: 'setKaioken'; level: 0 | 2 | 3 | 5 | 10 | 20 | 25; maxUnlocked?: 0 | 2 | 3 | 5 | 10 | 20 | 25 }
+  | { type: 'unlockLssj' }
+  | { type: 'fly_move'; actor: string; x: number; y: number; duration: number; dir?: Direction; async?: boolean }
   | { type: 'unlockSkill'; skillId: string }
   | { type: 'healFull' }
   | { type: 'timeskip'; stage: 'child' | 'teen' | 'adult'; powerLevel: number; levelBoost?: number }
@@ -487,6 +595,15 @@ export interface SaveData {
   brokenDestructibles?: string[];
   rewardedQuests?: string[];
   trackedQuestId?: string | null;
+  kaiokenLevel?: 0 | 2 | 3 | 5 | 10 | 20 | 25;
+  maxKaiokenUnlocked?: number;
+  abelZenkaiStage?: number;
+  abelPowerLevel?: number;
+  lssjUnlocked?: boolean;
+  namekDragonBalls?: number;
+  liamDead?: boolean;
+  playableCharacter?: 'liam' | 'abel';
+  datingBulma?: boolean;
   settings: GameSettings;
 }
 
@@ -567,4 +684,12 @@ export interface HudSnapshot {
   collectiblesCount: number;
   damageTaken: number;
   playTimeSec: number;
+  playableCharacter?: 'liam' | 'abel';
+  kaiokenLevel?: number;
+  maxKaiokenUnlocked?: number;
+  lssjUnlocked?: boolean;
+  lssjActive?: boolean;
+  abelZenkaiStage?: number;
+  namekDragonBalls?: number;
+  datingBulma?: boolean;
 }

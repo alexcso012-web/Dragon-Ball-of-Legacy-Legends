@@ -23,11 +23,10 @@ export function EndingModal({ hud, onFreeRoam, onTitle }: EndingModalProps) {
 
         <div className="space-y-1.5">
           <h2 className="font-display text-4xl font-extrabold tracking-widest text-amber-300">
-            RENASCIMENTO
+            LEGADO DE NAMEKUSEI
           </h2>
           <p className="text-sm leading-relaxed text-slate-200 max-w-md mx-auto">
-            Observando os Guerreiros Z, Bulma, Gohan e seu irmão reconciliado Abel,
-            Liam fecha os olhos sorrindo sob o amanhecer dourado.
+            Após despertar como o Lendário Super Saiyajin e derrotar Freeza, Liam retorna à Terra como o guerreiro mais forte do planeta — ao lado de Bulma e de Abel, agora oficialmente um Guerreiro Z. Enquanto Goku permanece desaparecido no espaço, um novo amanhecer nasce sobre o legado de Yoru.
           </p>
           <p className="text-xs italic text-amber-200/90">
             “A força não determina quem você é. As suas escolhas determinam.”

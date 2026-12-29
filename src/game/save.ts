@@ -77,6 +77,15 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
     brokenDestructibles: [],
     rewardedQuests: [],
     trackedQuestId: null,
+    kaiokenLevel: 0,
+    maxKaiokenUnlocked: 0,
+    abelZenkaiStage: 0,
+    abelPowerLevel: 41000,
+    lssjUnlocked: false,
+    namekDragonBalls: 0,
+    liamDead: false,
+    playableCharacter: 'liam',
+    datingBulma: false,
     settings: { ...settings },
   };
   return { ...base, checksum: computeSaveChecksum(base) };

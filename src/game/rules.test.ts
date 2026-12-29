@@ -184,5 +184,5 @@ test('narrative power levels, boss phases, difficulty, tile solidity, PT-BR labe
   assert.equal(pickEnemyPolicy('forest_wolf', 80, 50, 0.5), 'strafe');
   assert.equal(pickEnemyPolicy('abel_return_boss', 110, 100, 0.6), 'charge');
   assert.equal(getArcLabel('prologue'), 'Prólogo · A Criança que Caiu na Terra');
-  assert.equal(getArcLabel('final_rebirth'), 'Arco Final · Renascimento');
+  assert.equal(getArcLabel('final_rebirth'), 'Arco Final · O Sacrifício de Liam');
 });

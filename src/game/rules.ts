@@ -40,7 +40,13 @@ export function isSolidTile(tile: TileType): boolean {
     tile === 'canyon_wall' ||
     tile === 'fence' ||
     tile === 'lamp' ||
-    tile === 'lab_wall'
+    tile === 'lab_wall' ||
+    tile === 'namek_water' ||
+    tile === 'namek_tree' ||
+    tile === 'namek_rock' ||
+    tile === 'namek_house' ||
+    tile === 'frieza_wall' ||
+    tile === 'space_wall'
   );
 }
 
@@ -88,6 +94,74 @@ export function computeEffectiveStats(
 
   return { maxHp, maxKi, str, def, kiPow, spd };
 }
+
+export type KaiokenTier = 0 | 2 | 3 | 5 | 10 | 20 | 25;
+
+export const KAIOKEN_TIERS: readonly KaiokenTier[] = [0, 2, 3, 5, 10, 20, 25];
+
+export interface KaiokenProfile {
+  level: KaiokenTier;
+  damageMult: number;
+  speedMult: number;
+  kiDrainPerSec: number;
+  hpRecoilPerSec: number; // fraction of maxHp per second (0 for safe tiers)
+  auraColor: string;
+  label: string;
+}
+
+export function getKaiokenProfile(level: KaiokenTier): KaiokenProfile {
+  switch (level) {
+    case 2:
+      return { level: 2, damageMult: 1.42, speedMult: 1.15, kiDrainPerSec: 3.5, hpRecoilPerSec: 0, auraColor: '#f87171', label: 'Kaioken x2' };
+    case 3:
+      return { level: 3, damageMult: 1.68, speedMult: 1.22, kiDrainPerSec: 5.5, hpRecoilPerSec: 0.008, auraColor: '#ef4444', label: 'Kaioken x3' };
+    case 5:
+      return { level: 5, damageMult: 2.0, speedMult: 1.3, kiDrainPerSec: 8.0, hpRecoilPerSec: 0.015, auraColor: '#dc2626', label: 'Kaioken x5' };
+    case 10:
+      return { level: 10, damageMult: 2.55, speedMult: 1.38, kiDrainPerSec: 12.0, hpRecoilPerSec: 0.028, auraColor: '#b91c1c', label: 'Kaioken x10' };
+    case 20:
+      return { level: 20, damageMult: 3.15, speedMult: 1.46, kiDrainPerSec: 17.0, hpRecoilPerSec: 0.044, auraColor: '#ff2a55', label: 'Kaioken x20' };
+    case 25:
+      return { level: 25, damageMult: 3.65, speedMult: 1.54, kiDrainPerSec: 22.0, hpRecoilPerSec: 0.062, auraColor: '#ff0040', label: 'Kaioken x25' };
+    default:
+      return { level: 0, damageMult: 1.0, speedMult: 1.0, kiDrainPerSec: 0, hpRecoilPerSec: 0, auraColor: '#38bdf8', label: '' };
+  }
+}
+
+export function getNextKaiokenTier(current: KaiokenTier, maxUnlocked: number): KaiokenTier {
+  const allowed = KAIOKEN_TIERS.filter((t) => t <= Math.max(0, maxUnlocked));
+  const idx = allowed.indexOf(current);
+  if (idx < 0 || idx >= allowed.length - 1) return 0;
+  return allowed[idx + 1];
+}
+
+export function getAbelZenkaiStats(stage: number): {
+  stage: number;
+  label: string;
+  powerLevel: number;
+  statMult: number;
+} {
+  const clamped = Math.max(0, Math.min(4, Math.floor(stage)));
+  switch (clamped) {
+    case 1:
+      return { stage: 1, label: 'Zenkai I · Sobrevivente de Namek', powerLevel: 95000, statMult: 1.18 };
+    case 2:
+      return { stage: 2, label: 'Zenkai II · Fúria Contra Ginyu', powerLevel: 210000, statMult: 1.38 };
+    case 3:
+      return { stage: 3, label: 'Zenkai III · Despertar Diante de Freeza', powerLevel: 580000, statMult: 1.65 };
+    case 4:
+      return { stage: 4, label: 'Zenkai IV · Orgulho de Irmão', powerLevel: 1450000, statMult: 1.95 };
+    default:
+      return { stage: 0, label: 'Base', powerLevel: 41000, statMult: 1.0 };
+  }
+}
+
+export const LSSJ_MULTIPLIERS = {
+  str: 3.1,
+  kiPow: 3.0,
+  def: 2.0,
+  spd: 1.52,
+} as const;
 
 export interface DamageInput {
   attackerPower: number;
@@ -286,6 +360,15 @@ export function validateSaveData(raw: unknown): SaveData | null {
     brokenDestructibles: Array.isArray(s.brokenDestructibles) ? s.brokenDestructibles : [],
     rewardedQuests: Array.isArray(s.rewardedQuests) ? s.rewardedQuests : [],
     trackedQuestId: typeof s.trackedQuestId === 'string' ? s.trackedQuestId : null,
+    kaiokenLevel: (typeof s.kaiokenLevel === 'number' && [0, 2, 3, 5, 10, 20, 25].includes(s.kaiokenLevel) ? s.kaiokenLevel : 0) as KaiokenTier,
+    maxKaiokenUnlocked: typeof s.maxKaiokenUnlocked === 'number' ? Math.max(0, Math.min(25, s.maxKaiokenUnlocked)) : 0,
+    abelZenkaiStage: typeof s.abelZenkaiStage === 'number' ? Math.max(0, Math.min(4, Math.floor(s.abelZenkaiStage))) : 0,
+    abelPowerLevel: typeof s.abelPowerLevel === 'number' ? Math.max(0, s.abelPowerLevel) : 41000,
+    lssjUnlocked: Boolean(s.lssjUnlocked),
+    namekDragonBalls: typeof s.namekDragonBalls === 'number' ? Math.max(0, Math.min(7, Math.floor(s.namekDragonBalls))) : 0,
+    liamDead: Boolean(s.liamDead),
+    playableCharacter: s.playableCharacter === 'abel' ? 'abel' : 'liam',
+    datingBulma: Boolean(s.datingBulma),
   };
 }
 
@@ -306,7 +389,15 @@ export function getArcLabel(arc: StoryArc): string {
     case 'arc5_great_ape':
       return 'Arco 5 · O Oozaru';
     case 'final_rebirth':
-      return 'Arco Final · Renascimento';
+      return 'Arco Final · O Sacrifício de Liam';
+    case 'arc1_5_aftermath':
+      return 'Interlúdio · O Peso do Silêncio';
+    case 'arc2_king_kai':
+      return 'Outro Mundo · Planeta do Sr. Kaioh';
+    case 'arc2_namek':
+      return 'Arco 2 · Saga de Namekusei';
+    case 'arc2_epilogue':
+      return 'Epílogo · Um Novo Amanhecer';
   }
 }
 
@@ -386,6 +477,13 @@ export function isNarrativePowerMatch(arc: StoryArc): number {
     case 'arc4_brothers':
     case 'arc5_great_ape':
     case 'final_rebirth':
+    case 'arc1_5_aftermath':
       return 45300;
+    case 'arc2_king_kai':
+      return 120000;
+    case 'arc2_namek':
+      return 480000;
+    case 'arc2_epilogue':
+      return 185000000;
   }
 }

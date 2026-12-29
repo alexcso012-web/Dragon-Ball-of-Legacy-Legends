@@ -11,5 +11,8 @@ export const GAME_ASSETS = {
     bulma: '/src/assets/images/bulma_remake_portrait_1798574417603.jpg',
     bulma_teen: '/src/assets/images/bulma_teen_portrait_1798574418442.jpg',
     vegeta: '/src/assets/images/portrait_vegeta_1798566930872.jpg',
+    liam_lssj: '/src/assets/images/liam_lssj_portrait_1798576421817.jpg',
+    frieza_final: '/src/assets/images/frieza_final_portrait_1798576422665.jpg',
+    kaiosama: '/src/assets/images/kaiosama_portrait_1798576433023.jpg',
   } as Record<string, string>,
 } as const;

@@ -42,16 +42,31 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         {/* Top-left: Liam Vitality & Power Level */}
         <div className={`rpg-panel rounded-md px-3 py-2 min-w-[215px] max-w-[270px] sm:max-w-[310px] transition-opacity ${hud.letterbox ? 'opacity-0' : 'opacity-100'}`}>
           <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-none">
-                LIAM
+                {hud.playableCharacter === 'abel' ? 'ABEL' : 'LIAM'}
               </span>
               <span className="font-mono-num text-[11px] font-bold text-slate-300">
                 NV.{hud.level}
               </span>
-              {hud.transformed && (
+              {hud.lssjActive && (
+                <span className="font-display text-xs font-extrabold tracking-wider text-emerald-300">
+                  LSSJ
+                </span>
+              )}
+              {!hud.lssjActive && hud.transformed && (
                 <span className="font-display text-xs font-extrabold tracking-wider text-emerald-400">
                   IKARI
+                </span>
+              )}
+              {(hud.kaiokenLevel ?? 0) > 0 && (
+                <span className="font-display text-xs font-extrabold tracking-wider text-rose-400">
+                  KK x{hud.kaiokenLevel}
+                </span>
+              )}
+              {hud.playableCharacter === 'abel' && (hud.abelZenkaiStage ?? 0) > 0 && (
+                <span className="font-display text-xs font-extrabold tracking-wider text-purple-300">
+                  ZENKAI {hud.abelZenkaiStage}
                 </span>
               )}
             </div>
@@ -296,18 +311,26 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
           <HotbarSlot keyLabel="U" label="Investida" color="border-amber-400" locked={hud.level < 2} />
           <HotbarSlot
             keyLabel="I"
-            label={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? special.name : 'Especial'}
-            color={hud.unlockedSkills.includes('dragon_pulse') || hud.unlockedSkills.includes('tempest_blast') ? 'border-amber-300' : 'border-slate-500'}
+            label={hud.unlockedSkills.length > 1 ? special.name : 'Especial'}
+            color={hud.unlockedSkills.length > 1 ? 'border-amber-300' : 'border-slate-500'}
             cooldown={hud.specialCooldown}
             maxCd={hud.specialMaxCooldown}
-            locked={!hud.unlockedSkills.includes('dragon_pulse') && !hud.unlockedSkills.includes('tempest_blast')}
+            locked={!hud.unlockedSkills.includes('dragon_pulse') && !hud.unlockedSkills.includes('tempest_blast') && !hud.unlockedSkills.includes('rebirth_nova') && !hud.unlockedSkills.includes('crimson_breaker')}
           />
+          {(hud.maxKaiokenUnlocked ?? 0) > 0 && hud.playableCharacter !== 'abel' && (
+            <HotbarSlot
+              keyLabel="V"
+              label={(hud.kaiokenLevel ?? 0) > 0 ? `KK x${hud.kaiokenLevel}` : 'Kaioken'}
+              color={(hud.kaiokenLevel ?? 0) > 0 ? 'border-rose-400' : 'border-red-900'}
+              active={(hud.kaiokenLevel ?? 0) > 0}
+            />
+          )}
           <HotbarSlot
             keyLabel="T"
-            label="Ikari"
-            color={hud.transformed ? 'border-emerald-400' : 'border-slate-500'}
-            active={hud.transformed}
-            locked={!hud.ikariUnlocked}
+            label={hud.lssjUnlocked ? 'LSSJ' : 'Ikari'}
+            color={hud.lssjActive ? 'border-emerald-300' : hud.transformed ? 'border-emerald-400' : 'border-slate-500'}
+            active={hud.lssjActive || hud.transformed}
+            locked={!hud.ikariUnlocked && !hud.lssjUnlocked}
           />
         </div>
       </div>

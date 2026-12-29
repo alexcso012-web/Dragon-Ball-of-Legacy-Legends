@@ -26,6 +26,12 @@ interface Palette {
   hasPowerPole?: boolean;
   hasHeadband?: boolean;
   hasBeads?: boolean;
+  kaiokenAura?: boolean;
+  lssjAura?: boolean;
+  friezaCrown?: 'horn1' | 'horn2' | 'alien3' | 'dome';
+  antennae?: boolean;
+  sunglasses?: boolean;
+  namekian?: boolean;
 }
 
 const CHAR_PALETTES: Record<CharacterId, Palette> = {
@@ -435,6 +441,290 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     pants: '#475569',
     boots: '#1e293b',
   },
+  liam_kaioken: {
+    hair: '#0f1420',
+    hairHi: '#f87171',
+    skin: '#f4b596',
+    skinShade: '#c26b58',
+    top: '#7f1d1d',
+    topShade: '#450a0a',
+    belt: '#ef4444',
+    pants: '#450a0a',
+    boots: '#1e293b',
+    accent: '#fca5a5',
+    hasKanji: true,
+    kaiokenAura: true,
+    scale: 1.03,
+  },
+  liam_lssj: {
+    hair: '#6ee7b7',
+    hairHi: '#fef08a',
+    skin: '#f2c8a2',
+    skinShade: '#c48d63',
+    top: '#1b3a6a',
+    topShade: '#0d1f3a',
+    belt: '#dc2626',
+    pants: '#1b3a6a',
+    boots: '#1e293b',
+    accent: '#fef08a',
+    hasKanji: true,
+    tallHair: true,
+    lssjAura: true,
+    scale: 1.12,
+  },
+  kaiosama: {
+    hair: '#1e1b4b',
+    hairHi: '#4338ca',
+    skin: '#38bdf8',
+    skinShade: '#0284c7',
+    top: '#312e81',
+    topShade: '#1e1b4b',
+    belt: '#facc15',
+    pants: '#1e1b4b',
+    boots: '#f8fafc',
+    accent: '#facc15',
+    antennae: true,
+    sunglasses: true,
+    mustache: true,
+    scale: 1.04,
+  },
+  kami: {
+    hair: '#f8fafc',
+    hairHi: '#e2e8f0',
+    skin: '#4ade80',
+    skinShade: '#15803d',
+    top: '#f8fafc',
+    topShade: '#cbd5e1',
+    belt: '#dc2626',
+    pants: '#f1f5f9',
+    boots: '#1e293b',
+    accent: '#fbbf24',
+    greenSkin: true,
+    bald: true,
+    namekian: true,
+    hasCape: true,
+    scale: 1.04,
+  },
+  dende: {
+    hair: '#4ade80',
+    hairHi: '#86efac',
+    skin: '#4ade80',
+    skinShade: '#16a34a',
+    top: '#7c2d12',
+    topShade: '#431407',
+    belt: '#f59e0b',
+    pants: '#fef3c7',
+    boots: '#7c2d12',
+    accent: '#38bdf8',
+    greenSkin: true,
+    bald: true,
+    namekian: true,
+    scale: 0.78,
+  },
+  moori: {
+    hair: '#22c55e',
+    hairHi: '#4ade80',
+    skin: '#22c55e',
+    skinShade: '#15803d',
+    top: '#1e3a8a',
+    topShade: '#172554',
+    belt: '#fbbf24',
+    pants: '#334155',
+    boots: '#1e293b',
+    accent: '#fef08a',
+    greenSkin: true,
+    bald: true,
+    namekian: true,
+    mustache: true,
+    scale: 1.02,
+  },
+  frieza_1: {
+    hair: '#a855f7',
+    hairHi: '#d8b4fe',
+    skin: '#f8fafc',
+    skinShade: '#cbd5e1',
+    top: '#7e22ce',
+    topShade: '#581c87',
+    belt: '#0f172a',
+    pants: '#e2e8f0',
+    boots: '#f8fafc',
+    accent: '#facc15',
+    hasArmor: true,
+    hasTail: true,
+    friezaCrown: 'horn1',
+    scale: 0.92,
+  },
+  frieza_2: {
+    hair: '#a855f7',
+    hairHi: '#d8b4fe',
+    skin: '#f8fafc',
+    skinShade: '#cbd5e1',
+    top: '#e2e8f0',
+    topShade: '#94a3b8',
+    belt: '#6b21a8',
+    pants: '#f8fafc',
+    boots: '#f8fafc',
+    accent: '#a855f7',
+    hasTail: true,
+    friezaCrown: 'horn2',
+    scale: 1.24,
+  },
+  frieza_3: {
+    hair: '#e2e8f0',
+    hairHi: '#f8fafc',
+    skin: '#f1f5f9',
+    skinShade: '#94a3b8',
+    top: '#e2e8f0',
+    topShade: '#64748b',
+    belt: '#581c87',
+    pants: '#f1f5f9',
+    boots: '#cbd5e1',
+    accent: '#a855f7',
+    hasTail: true,
+    friezaCrown: 'alien3',
+    scale: 1.2,
+  },
+  frieza_final: {
+    hair: '#9333ea',
+    hairHi: '#c084fc',
+    skin: '#f8fafc',
+    skinShade: '#cbd5e1',
+    top: '#f8fafc',
+    topShade: '#e2e8f0',
+    belt: '#7e22ce',
+    pants: '#f8fafc',
+    boots: '#f8fafc',
+    accent: '#ef4444',
+    hasTail: true,
+    friezaCrown: 'dome',
+    scale: 0.96,
+  },
+  dodoria: {
+    hair: '#ec4899',
+    hairHi: '#f9a8d4',
+    skin: '#ec4899',
+    skinShade: '#be185d',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#facc15',
+    hasArmor: true,
+    hasScouter: true,
+    bald: true,
+    scale: 1.18,
+  },
+  zarbon: {
+    hair: '#15803d',
+    hairHi: '#4ade80',
+    skin: '#5eead4',
+    skinShade: '#14b8a6',
+    top: '#1e3a8a',
+    topShade: '#0f172a',
+    belt: '#fbbf24',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#dc2626',
+    hasArmor: true,
+    hasCape: true,
+    longHair: true,
+    hasScouter: true,
+    scale: 1.04,
+  },
+  ginyu: {
+    hair: '#a855f7',
+    hairHi: '#d8b4fe',
+    skin: '#a855f7',
+    skinShade: '#7e22ce',
+    top: '#0f172a',
+    topShade: '#020617',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#facc15',
+    hasArmor: true,
+    hasScouter: true,
+    bald: true,
+    scale: 1.12,
+  },
+  recoome: {
+    hair: '#f97316',
+    hairHi: '#fdba74',
+    skin: '#f4c7a1',
+    skinShade: '#c68b59',
+    top: '#0f172a',
+    topShade: '#020617',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#ef4444',
+    hasArmor: true,
+    tallHair: true,
+    scale: 1.24,
+  },
+  burter: {
+    hair: '#2563eb',
+    hairHi: '#60a5fa',
+    skin: '#2563eb',
+    skinShade: '#1d4ed8',
+    top: '#0f172a',
+    topShade: '#020617',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#ef4444',
+    hasArmor: true,
+    bald: true,
+    scale: 1.2,
+  },
+  jeice: {
+    hair: '#f8fafc',
+    hairHi: '#e2e8f0',
+    skin: '#ef4444',
+    skinShade: '#b91c1c',
+    top: '#0f172a',
+    topShade: '#020617',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#fbbf24',
+    hasArmor: true,
+    longHair: true,
+    hasScouter: true,
+    scale: 1.0,
+  },
+  guldo: {
+    hair: '#84cc16',
+    hairHi: '#bef264',
+    skin: '#84cc16',
+    skinShade: '#4d7c0f',
+    top: '#0f172a',
+    topShade: '#020617',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#facc15',
+    hasArmor: true,
+    bald: true,
+    scale: 0.78,
+  },
+  frieza_soldier: {
+    hair: '#64748b',
+    hairHi: '#94a3b8',
+    skin: '#7dd3fc',
+    skinShade: '#0284c7',
+    top: '#334155',
+    topShade: '#1e293b',
+    belt: '#f8fafc',
+    pants: '#0f172a',
+    boots: '#f8fafc',
+    accent: '#ef4444',
+    hasArmor: true,
+    hasScouter: true,
+    bald: true,
+    scale: 1.0,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
@@ -471,6 +761,8 @@ export interface SpriteDrawOpts {
   tired?: boolean;
   scared?: boolean;
   laughing?: boolean;
+  kaiokenLevel?: number;
+  lssj?: boolean;
   time?: number;
 }
 
@@ -741,7 +1033,7 @@ export function drawCharacterSprite(
   const isBulma = id === 'bulma' || id === 'bulma_teen';
   const isLiamChild = id === 'liam_child';
   const isLiamTeen = id === 'liam_teen';
-  const isLiamAdult = id === 'liam' || id === 'liam_ikari';
+  const isLiamAdult = id === 'liam' || id === 'liam_ikari' || id === 'liam_kaioken' || id === 'liam_lssj';
   const isPiccolo = id === 'piccolo';
   const isVegeta = id === 'vegeta';
   const isAbel = id === 'abel';
@@ -781,8 +1073,57 @@ export function drawCharacterSprite(
   ctx.ellipse(0, 6, (torsoW * 0.68) * sc, 4.4 * sc, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ikari aura glow
-  if (pal.ikariAura || opts?.charging) {
+  // Transformation / Kaioken / LSSJ / Ikari aura glow
+  const kLvl = opts?.kaiokenLevel ?? 0;
+  const showLssj = Boolean(pal.lssjAura || opts?.lssj);
+  const showKaioken = Boolean(pal.kaiokenAura || kLvl > 0);
+  if (showLssj) {
+    const pulse = 1 + Math.sin(t * 22) * 0.18;
+    const g = ctx.createRadialGradient(0, -14 * sc, 4, 0, -14 * sc, 34 * sc * pulse);
+    g.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+    g.addColorStop(0.5, 'rgba(52, 211, 153, 0.42)');
+    g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, -14 * sc, 34 * sc * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const ang = t * 11 + i * (Math.PI / 4);
+      const sx = Math.cos(ang) * 18 * sc;
+      const sy = -10 * sc - ((t * 78 + i * 13) % 34);
+      px(ctx, sx, sy, 2, 9, i % 2 === 0 ? '#fef08a' : '#6ee7b7');
+    }
+    // Electric bio-lightning crackles
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const lx0 = Math.sin(t * 31) * 16;
+    const ly0 = -28 + Math.cos(t * 27) * 6;
+    ctx.moveTo(lx0, ly0);
+    ctx.lineTo(lx0 + 6, ly0 + 10);
+    ctx.lineTo(lx0 - 4, ly0 + 18);
+    ctx.lineTo(lx0 + 5, ly0 + 27);
+    ctx.stroke();
+  } else if (showKaioken) {
+    const intensity = Math.min(1, 0.45 + (kLvl > 0 ? Math.log2(kLvl) * 0.14 : 0.35));
+    const spread = 1 + (kLvl >= 20 ? 0.36 : kLvl >= 10 ? 0.24 : kLvl >= 5 ? 0.14 : 0.06);
+    const pulse = 1 + Math.sin(t * 20) * 0.16;
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.32 + intensity * 0.28})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -13 * sc, 19 * sc * spread * pulse, 27 * sc * spread * pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(254, 202, 202, ${0.26 + intensity * 0.18})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -13 * sc, 12 * sc * spread * pulse, 18 * sc * spread * pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const flames = kLvl >= 20 ? 10 : kLvl >= 10 ? 8 : 6;
+    for (let i = 0; i < flames; i++) {
+      const ang = t * 10 + i * ((Math.PI * 2) / flames);
+      const sx = Math.cos(ang) * 16 * sc * spread;
+      const sy = -10 * sc - ((t * 72 + i * 11) % 30);
+      px(ctx, sx, sy, 2, 8, i % 3 === 0 ? '#fecaca' : '#ef4444');
+    }
+  } else if (pal.ikariAura || opts?.charging) {
     const auraColor = pal.ikariAura ? 'rgba(34, 197, 94, 0.36)' : 'rgba(56, 189, 248, 0.30)';
     const rimColor = pal.ikariAura ? '#86efac' : '#bae6fd';
     const pulse = 1 + Math.sin(t * 16) * 0.14;
@@ -987,12 +1328,39 @@ export function drawCharacterSprite(
     px(ctx, 2, headY + 7, 3, 1, '#b56e52');
   }
 
-  // Piccolo pointed ears & iconic antennae
-  if (isPiccolo) {
+  // Piccolo / Namekian pointed ears & iconic antennae
+  if (isPiccolo || pal.namekian) {
     px(ctx, -halfHw - 2, headY + 3, 3, 4, pal.skinShade);
     px(ctx, halfHw - 1, headY + 3, 3, 4, pal.skinShade);
     px(ctx, -4, headY - 4, 2, 5, '#4ade80');
     px(ctx, 2, headY - 4, 2, 5, '#4ade80');
+  }
+  // King Kai antennae & sunglasses
+  if (pal.antennae) {
+    px(ctx, -5, headY - 6, 2, 6, '#0284c7');
+    px(ctx, 3, headY - 6, 2, 6, '#0284c7');
+    px(ctx, -6, headY - 7, 3, 2, '#7dd3fc');
+    px(ctx, 3, headY - 7, 3, 2, '#7dd3fc');
+    if (dir !== 'up' && pal.sunglasses) {
+      px(ctx, -5, headY + 3, 4, 3, '#020617');
+      px(ctx, 1, headY + 3, 4, 3, '#020617');
+      px(ctx, -1, headY + 4, 2, 1, '#020617');
+    }
+  }
+  // Frieza bio-armor crown & horns
+  if (pal.friezaCrown) {
+    px(ctx, -5, headY - 2, 10, 4, '#7e22ce');
+    px(ctx, -3, headY - 1, 6, 2, '#c084fc');
+    if (pal.friezaCrown === 'horn1') {
+      px(ctx, -halfHw - 3, headY - 2, 4, 2, '#1e293b');
+      px(ctx, halfHw - 1, headY - 2, 4, 2, '#1e293b');
+    } else if (pal.friezaCrown === 'horn2') {
+      px(ctx, -halfHw - 4, headY - 6, 3, 7, '#0f172a');
+      px(ctx, halfHw + 1, headY - 6, 3, 7, '#0f172a');
+    } else if (pal.friezaCrown === 'alien3') {
+      px(ctx, -4, headY - 7, 8, 6, '#cbd5e1');
+      px(ctx, -2, headY - 8, 4, 2, '#94a3b8');
+    }
   }
 
   // Hair & iconic silhouettes
@@ -1376,6 +1744,214 @@ export function drawCutsceneProp(
       px(ctx, -10, -2, 20, 4, '#451a03');
       px(ctx, -9, -1, 18, 2, '#d97706');
       px(ctx, -5, -2, 3, 4, '#fef3c7');
+      break;
+    }
+    case 'capsule_ship': {
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 38, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -16, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -17, 29, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(0, -10, 27, 0, Math.PI);
+      ctx.fill();
+      px(ctx, -18, -32, 36, 4, '#2563eb');
+      // Dome window
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.ellipse(0, -26, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(-6, -29, 6, 2);
+      // Capsule Corp legs
+      px(ctx, -28, 2, 10, 10, '#475569');
+      px(ctx, 18, 2, 10, 10, '#475569');
+      px(ctx, -5, 4, 10, 10, '#475569');
+      if (prop.open) {
+        px(ctx, -8, -10, 16, 14, '#1e293b');
+        px(ctx, -6, -8, 12, 12, '#fef08a');
+      }
+      break;
+    }
+    case 'frieza_ship': {
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 52, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 48, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 44, 21, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7e22ce';
+      ctx.beginPath();
+      ctx.arc(0, -14, 14, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -40, 2, 10, 12, '#64748b');
+      px(ctx, 30, 2, 10, 12, '#64748b');
+      px(ctx, -8, -6, 16, 8, '#a855f7');
+      break;
+    }
+    case 'dragon_ball':
+    case 'namek_dragon_ball': {
+      const r = prop.kind === 'namek_dragon_ball' ? 9 : 6;
+      const pulse = 0.25 + Math.sin(time * 6) * 0.15;
+      const g = ctx.createRadialGradient(0, -r, 1, 0, -r, r * 2.4);
+      g.addColorStop(0, `rgba(253, 224, 71, ${pulse + 0.35})`);
+      g.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -r, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(0, -r, r + 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(0, -r, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-r * 0.45, -r * 1.45, 3, 2);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-2, -r - 1, 2, 2);
+      ctx.fillRect(1, -r - 3, 2, 2);
+      break;
+    }
+    case 'porunga':
+    case 'shenron': {
+      const isP = prop.kind === 'porunga';
+      const bob = Math.sin(time * 3) * 4;
+      ctx.fillStyle = isP ? 'rgba(34,197,94,0.28)' : 'rgba(250,204,21,0.24)';
+      ctx.beginPath();
+      ctx.arc(0, -28 + bob, 44, 0, Math.PI * 2);
+      ctx.fill();
+      // Coiling green dragon torso
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath();
+      ctx.ellipse(0, -18 + bob, 22, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = isP ? '#22c55e' : '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(0, -22 + bob, 18, 25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Horns & glowing red eyes
+      px(ctx, -18, -56 + bob, 6, 14, '#fef08a');
+      px(ctx, 12, -56 + bob, 6, 14, '#fef08a');
+      px(ctx, -9, -40 + bob, 5, 3, '#ef4444');
+      px(ctx, 4, -40 + bob, 5, 3, '#ef4444');
+      break;
+    }
+    case 'genkidama': {
+      const pulse = 1 + Math.sin(time * 8) * 0.08;
+      const g = ctx.createRadialGradient(0, -56, 4, 0, -56, 44 * pulse);
+      g.addColorStop(0, '#f0f9ff');
+      g.addColorStop(0.5, '#38bdf8');
+      g.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -56, 44 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, -56, 20 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'death_beam': {
+      ctx.strokeStyle = '#d946ef';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-48, -10);
+      ctx.lineTo(48, -10);
+      ctx.stroke();
+      ctx.strokeStyle = '#fdf4ff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-48, -10);
+      ctx.lineTo(48, -10);
+      ctx.stroke();
+      break;
+    }
+    case 'scouter_crack': {
+      px(ctx, -6, -6, 12, 8, '#1e293b');
+      px(ctx, -4, -4, 8, 5, '#4ade80');
+      px(ctx, -2, -5, 1, 7, '#0f172a');
+      px(ctx, 0, -3, 3, 1, '#0f172a');
+      break;
+    }
+    case 'gravity_ring': {
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26 + Math.sin(time * 8) * 3, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+    case 'memorial_stone': {
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, -9, -18, 18, 22, '#334155');
+      px(ctx, -7, -16, 14, 18, '#64748b');
+      px(ctx, -5, -12, 10, 10, '#94a3b8');
+      px(ctx, -2, -10, 4, 2, '#f59e0b');
+      px(ctx, -1, -7, 2, 4, '#f59e0b');
+      // Small flower tribute
+      px(ctx, 9, -2, 4, 4, '#fef08a');
+      px(ctx, -11, -1, 4, 4, '#f472b6');
+      break;
+    }
+    case 'bubbles_rock': {
+      px(ctx, -10, -8, 20, 12, '#334155');
+      px(ctx, -8, -10, 16, 10, '#64748b');
+      break;
+    }
+    case 'healing_pod': {
+      px(ctx, -10, -24, 20, 28, '#1e293b');
+      px(ctx, -8, -22, 16, 22, '#38bdf8');
+      ctx.fillStyle = 'rgba(224,242,254,0.6)';
+      ctx.fillRect(-5, -18 + Math.sin(time * 4) * 3, 3, 3);
+      ctx.fillRect(2, -12 - Math.cos(time * 5) * 3, 2, 2);
+      px(ctx, -11, -26, 22, 4, '#e2e8f0');
+      px(ctx, -11, 2, 22, 5, '#e2e8f0');
+      break;
+    }
+    case 'namek_hut': {
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -8, 22, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(0, -7, 20, Math.PI, 0);
+      ctx.fill();
+      px(ctx, -20, -8, 40, 12, '#fde68a');
+      px(ctx, -6, -4, 12, 8, '#334155');
+      px(ctx, -2, -29, 4, 8, '#f59e0b');
+      break;
+    }
+    case 'liam_jacket': {
+      px(ctx, -8, -6, 16, 11, '#0f172a');
+      px(ctx, -7, -5, 14, 9, '#1b3a6a');
+      px(ctx, -2, -5, 4, 9, '#dc2626');
+      px(ctx, -5, -3, 2, 3, '#f59e0b');
       break;
     }
   }
@@ -1906,6 +2482,80 @@ export function drawTile(
       px(ctx, x, y, s, s, '#1e3a8a');
       px(ctx, x + 2, y + 4, s - 4, 14, '#38bdf8');
       px(ctx, x + 2, y + 20, s - 4, 10, '#f8fafc');
+      break;
+    case 'namek_grass':
+      px(ctx, x, y, s, s, hash % 4 === 0 ? '#12948a' : '#18a89d');
+      if (hash % 3 === 0) px(ctx, x + 5, y + 12, 3, 5, '#0d756d');
+      if (hash % 5 === 0) px(ctx, x + 20, y + 8, 4, 4, '#5eead4');
+      break;
+    case 'namek_water': {
+      px(ctx, x, y, s, s, '#0e7490');
+      const wOff = Math.sin(time * 2.4 + tx * 0.7 + ty * 0.5) * 3;
+      px(ctx, x + 3 + wOff, y + 9, 12, 2, '#67e8f9');
+      px(ctx, x + 13 - wOff, y + 22, 11, 2, '#a5f3fc');
+      break;
+    }
+    case 'namek_tree':
+      px(ctx, x, y, s, s, '#15988f');
+      px(ctx, x + 13, y + 14, 6, 16, '#854d0e');
+      ctx.fillStyle = '#0f3f4a';
+      ctx.beginPath();
+      ctx.arc(x + 16, y + 10, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.arc(x + 15, y + 9, 10, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, x + 11, y + 4, 5, 3, '#67e8f9');
+      break;
+    case 'namek_rock':
+      px(ctx, x, y, s, s, '#12948a');
+      px(ctx, x + 4, y + 9, 24, 18, '#0f766e');
+      px(ctx, x + 6, y + 7, 20, 14, '#14b8a6');
+      px(ctx, x + 8, y + 8, 12, 5, '#5eead4');
+      break;
+    case 'namek_village_floor':
+      px(ctx, x, y, s, s, '#d9f99d');
+      px(ctx, x + 2, y + 2, s - 4, s - 4, '#a7f3d0');
+      break;
+    case 'namek_house':
+      px(ctx, x, y, s, s, '#15988f');
+      px(ctx, x + 2, y + 6, 28, 22, '#fef3c7');
+      px(ctx, x + 4, y + 2, 24, 12, '#fde68a');
+      px(ctx, x + 11, y + 16, 10, 12, '#334155');
+      break;
+    case 'frieza_floor':
+      px(ctx, x, y, s, s, '#475569');
+      px(ctx, x + 1, y + 1, s - 2, s - 2, '#64748b');
+      if (hash % 4 === 0) px(ctx, x + 8, y + 8, 6, 6, '#334155');
+      break;
+    case 'frieza_wall':
+      px(ctx, x, y, s, s, '#1e293b');
+      px(ctx, x + 2, y + 2, s - 4, 10, '#7e22ce');
+      px(ctx, x + 2, y + 16, s - 4, 12, '#334155');
+      break;
+    case 'kai_grass':
+      px(ctx, x, y, s, s, hash % 3 === 0 ? '#16a34a' : '#22c55e');
+      if (hash % 5 === 0) px(ctx, x + 12, y + 16, 4, 4, '#86efac');
+      break;
+    case 'kai_road':
+      px(ctx, x, y, s, s, '#fde68a');
+      px(ctx, x + 2, y + 2, s - 4, s - 4, '#fef3c7');
+      break;
+    case 'snake_way':
+      px(ctx, x, y, s, s, '#e2e8f0');
+      px(ctx, x + 2, y + 4, s - 4, 6, '#94a3b8');
+      px(ctx, x + 2, y + 20, s - 4, 4, '#cbd5e1');
+      break;
+    case 'space_floor':
+      px(ctx, x, y, s, s, '#1e293b');
+      px(ctx, x + 1, y + 1, s - 2, s - 2, '#334155');
+      px(ctx, x + 12, y + 12, 8, 8, '#0ea5e9');
+      break;
+    case 'space_wall':
+      px(ctx, x, y, s, s, '#0f172a');
+      px(ctx, x + 2, y + 4, s - 4, 12, '#475569');
+      px(ctx, x + 2, y + 19, s - 4, 10, '#2563eb');
       break;
   }
 }

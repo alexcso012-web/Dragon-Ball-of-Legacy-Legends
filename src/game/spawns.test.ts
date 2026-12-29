@@ -4,7 +4,17 @@ import { ENEMY_ARCHETYPES, ITEMS, SKILLS } from './data/characters';
 import { WORLD_MAPS } from './data/maps';
 import { QUESTS } from './data/quests';
 import { CUTSCENES, DIALOGUES } from './data/story';
-import { calculateDamage, getDifficultyMultiplier } from './rules';
+import { NAMEK_CUTSCENES } from './data/storyNamek';
+import {
+  calculateDamage,
+  computeSaveChecksum,
+  getAbelZenkaiStats,
+  getDifficultyMultiplier,
+  getKaiokenProfile,
+  getNextKaiokenTier,
+  KAIOKEN_TIERS,
+  validateSaveData,
+} from './rules';
 import {
   canSpawnRespawn,
   findNextPortalToMap,
@@ -181,8 +191,8 @@ test('all maps have unique spawn IDs and valid boss/respawn flags', () => {
   }
 });
 
-test('quest audit: all 25 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
-  assert.equal(QUESTS.length, 25);
+test('quest audit: all 40 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
+  assert.equal(QUESTS.length, 40);
 
   const allSpawnIds = new Set<string>();
   const allNpcIds = new Set<string>();
@@ -448,5 +458,132 @@ test('origin story sequence chains seamlessly and uses valid characters, props, 
     false
   );
 });
+
+test('Namek Saga expansion: 30+ real animated cutscenes, death remake, LSSJ & epilogue chain', () => {
+  const newIds = Object.keys(NAMEK_CUTSCENES).filter((id) => id !== 'cs_final_rebirth');
+  assert.ok(newIds.length >= 30, `expected >= 30 new cutscenes, got ${newIds.length}`);
+
+  const visualActionTypes = new Set(['move', 'fly_move', 'anim', 'effect', 'camera', 'sky_cut', 'prop', 'emote']);
+  for (const [id, cs] of Object.entries(NAMEK_CUTSCENES)) {
+    const hasVisual = cs.actions.some((a) => visualActionTypes.has(a.type));
+    assert.ok(hasVisual, `cutscene ${id} must contain real visual/animation actions`);
+  }
+
+  assert.equal(CUTSCENES.cs_final_rebirth.onCompleteCutscene, 'cs_aftermath_battlefield');
+  assert.ok(
+    CUTSCENES.cs_final_rebirth.actions.some((a) => a.type === 'sky_cut' && a.kind === 'sunset_memorial'),
+    'remade Liam death must include sunset_memorial sky cut'
+  );
+  assert.ok(
+    CUTSCENES.cs_namek_lssj_awaken.actions.some((a) => a.type === 'unlockLssj'),
+    'LSSJ awakening cutscene must unlock LSSJ'
+  );
+  assert.ok(
+    CUTSCENES.cs_epilogue_liam_bulma_2.actions.some((a) => a.type === 'ending'),
+    'epilogue finale must trigger ending'
+  );
+});
+
+test('Kaioken x2–x25 scaling, Abel controlled Zenkai stages, and pre-Turn-3 save migration', () => {
+  let prevDmg = 0;
+  let prevRecoil = -1;
+  for (const tier of KAIOKEN_TIERS) {
+    const p = getKaiokenProfile(tier);
+    assert.ok(p.damageMult > prevDmg, `Kaioken x${tier} damage should strictly increase`);
+    assert.ok(p.hpRecoilPerSec >= prevRecoil, `Kaioken x${tier} HP recoil should be non-decreasing`);
+    prevDmg = p.damageMult;
+    prevRecoil = p.hpRecoilPerSec;
+  }
+  assert.equal(getNextKaiokenTier(0, 5), 2);
+  assert.equal(getNextKaiokenTier(5, 5), 0);
+  assert.equal(getNextKaiokenTier(20, 25), 25);
+  assert.equal(getNextKaiokenTier(25, 25), 0);
+
+  let prevPl = 0;
+  let prevMult = 0;
+  for (let s = 0; s <= 4; s++) {
+    const z = getAbelZenkaiStats(s);
+    assert.ok(z.powerLevel > prevPl, `Zenkai stage ${s} PL should strictly increase`);
+    assert.ok(z.statMult > prevMult, `Zenkai stage ${s} statMult should strictly increase`);
+    prevPl = z.powerLevel;
+    prevMult = z.statMult;
+  }
+
+  // Simulate loading a legacy save missing Turn 3 fields
+  const legacyBase = {
+    version: 2,
+    slotId: 'slot1',
+    slotName: 'Legado',
+    savedAt: '2026-01-01T00:00:00.000Z',
+    mapId: 'wasteland_battlefield',
+    x: 14,
+    y: 10,
+    dir: 'down' as const,
+    arc: 'final_rebirth' as const,
+    lifeStage: 'adult' as const,
+    stats: {
+      level: 14, xp: 10, xpToNext: 200, hp: 300, maxHp: 300, ki: 150, maxKi: 150,
+      str: 40, def: 30, kiPow: 42, spd: 20, skillPoints: 0, zeni: 500,
+      powerLevelNarrative: 90000, bulmaBond: 3, gohanBond: 2, abelBond: 2, yoruBond: 4,
+    },
+    equipment: { uniform: null, wrist: null, charm: null },
+    inventory: {},
+    unlockedSkills: ['ki_blast', 'ikari_form'],
+    equippedSpecial: 'dragon_pulse',
+    flags: { arc5_done: true },
+    counters: {},
+    openedChests: [],
+    collectibles: [],
+    discoveredMaps: ['wasteland_battlefield'],
+    spawnRegistry: {},
+    brokenDestructibles: [],
+    rewardedQuests: [],
+    trackedQuestId: null,
+    checkpoint: { mapId: 'wasteland_battlefield', x: 14, y: 10, dir: 'down' as const },
+    playTimeSec: 1200,
+    settings: {
+      musicVolume: 0.5,
+      sfxVolume: 0.7,
+      muted: false,
+      difficulty: 'balanced' as const,
+      touchOpacity: 0.8,
+      touchScale: 1,
+      touchSwap: false,
+      showTouchControls: 'auto' as const,
+    },
+  };
+  const migrated = validateSaveData({ ...legacyBase, checksum: computeSaveChecksum(legacyBase) });
+  assert.ok(migrated !== null, 'legacy save must migrate cleanly');
+  assert.equal(migrated.playableCharacter, 'liam');
+  assert.equal(migrated.maxKaiokenUnlocked, 0);
+  assert.equal(migrated.abelZenkaiStage, 0);
+  assert.equal(migrated.lssjUnlocked, false);
+  assert.equal(migrated.datingBulma, false);
+});
+
+test('Namek Saga and King Kai boss pacing escalates properly through Frieza Final Form', () => {
+  const keys = [
+    'king_kai_spar',
+    'dodoria_boss',
+    'zarbon_boss',
+    'guldo_boss',
+    'recoome_boss',
+    'ginyu_boss',
+    'frieza_1_boss',
+    'frieza_2_boss',
+    'frieza_3_boss',
+    'frieza_final_boss',
+  ] as const;
+  for (const k of keys) {
+    const b = ENEMY_ARCHETYPES[k];
+    assert.ok(b, `missing boss ${k}`);
+    assert.ok((b.phases ?? 0) >= 2, `boss ${k} should be multi-phase`);
+  }
+  assert.ok(ENEMY_ARCHETYPES.dodoria_boss.maxHp < ENEMY_ARCHETYPES.zarbon_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.frieza_1_boss.maxHp < ENEMY_ARCHETYPES.frieza_2_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.frieza_2_boss.maxHp < ENEMY_ARCHETYPES.frieza_3_boss.maxHp);
+  assert.ok(ENEMY_ARCHETYPES.frieza_3_boss.maxHp < ENEMY_ARCHETYPES.frieza_final_boss.maxHp);
+});
+
 
 

@@ -8,16 +8,21 @@ import {
   clampDt,
   computeEffectiveStats,
   consumeKi,
+  getAbelZenkaiStats,
   getArcLabel,
   getBossPhase,
   getDifficultyMultiplier,
+  getKaiokenProfile,
+  getNextKaiokenTier,
   grantXp,
   isSolidTile,
+  LSSJ_MULTIPLIERS,
   pickEnemyPolicy,
   resolveCircleRectCollision,
   spendSkillPoint,
   tickKiRegen,
   TILE_SIZE,
+  type KaiokenTier,
 } from './rules';
 import {
   beamsShouldClash,
@@ -314,6 +319,8 @@ export class GameEngine {
   private pDashCooldown = 0;
   private pAttackBuffer = 0;
   private pTransformed = false;
+  private pLssjActive = false;
+  private pKaiokenLevel: KaiokenTier = 0;
   private pGhostHp = 165;
   private pKneeling = false;
   private pScaleX = 1;
@@ -366,7 +373,12 @@ export class GameEngine {
   private csEffects: CutsceneFx[] = [];
   private csProps: CutscenePropRuntime[] = [];
   private csPodCrash: { x: number; y: number; elapsed: number; dur: number; impacted: boolean } | null = null;
-  private csTint: { kind: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'none'; alpha: number; targetAlpha: number; speed: number } = {
+  private csTint: {
+    kind: 'night' | 'dawn' | 'day' | 'dusk' | 'warm_indoor' | 'storm' | 'namek_day' | 'namek_storm' | 'otherworld' | 'space' | 'crimson' | 'none';
+    alpha: number;
+    targetAlpha: number;
+    speed: number;
+  } = {
     kind: 'none',
     alpha: 0,
     targetAlpha: 0,
@@ -376,7 +388,27 @@ export class GameEngine {
   private csFadeTarget = 0;
   private csFadeColor = '#090d16';
   private csFadeSpeed = 2;
-  private csSkyCut: { kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter'; elapsed: number; dur: number } | null = null;
+  private csSkyCut: {
+    kind:
+      | 'night_sky_pod'
+      | 'moonlight_crater'
+      | 'home_seasons_spring'
+      | 'home_seasons_summer'
+      | 'home_seasons_autumn'
+      | 'home_seasons_winter'
+      | 'space_launch'
+      | 'space_voyage'
+      | 'namek_orbit'
+      | 'namek_explosion'
+      | 'porunga_sky'
+      | 'shenron_sky'
+      | 'otherworld_snake_way'
+      | 'lssj_aura_sky'
+      | 'sunset_memorial'
+      | 'dawn_couple';
+    elapsed: number;
+    dur: number;
+  } | null = null;
 
   private dialogueQueue: DialogueLine[] = [];
   private dialogueIdx = 0;
@@ -610,6 +642,8 @@ export class GameEngine {
     this.pendingCutsceneTimer = 0;
     this.chargeAnimTimer = 0;
     this.pTransformed = false;
+    this.pLssjActive = false;
+    this.pKaiokenLevel = 0;
     this.pKneeling = false;
     this.shopOpen = false;
     this.travelOpen = false;
@@ -665,7 +699,23 @@ export class GameEngine {
     this.pendingCutsceneTimer = 0;
     this.chargeAnimTimer = 0;
     this.pTransformed = false;
+    this.pLssjActive = false;
+    this.pKaiokenLevel = 0;
     this.pKneeling = false;
+    this.save.kaiokenLevel = 0;
+    this.save.maxKaiokenUnlocked = this.save.maxKaiokenUnlocked ?? 0;
+    this.save.abelZenkaiStage = this.save.abelZenkaiStage ?? 0;
+    this.save.abelPowerLevel = this.save.abelPowerLevel ?? 41000;
+    this.save.lssjUnlocked = this.save.lssjUnlocked ?? false;
+    this.save.namekDragonBalls = this.save.namekDragonBalls ?? 0;
+    this.save.liamDead = this.save.liamDead ?? false;
+    this.save.playableCharacter = this.save.playableCharacter ?? 'liam';
+    this.save.datingBulma = this.save.datingBulma ?? false;
+    if (this.save.flags.arc5_done && !this.save.flags.aftermath_started) {
+      this.save.flags.game_completed = false;
+      this.pendingCutsceneId = 'cs_aftermath_battlefield';
+      this.pendingCutsceneTimer = 0.6;
+    }
     this.pAnim = null;
     this.pAnimTimer = 0;
     this.pEmote = null;
@@ -684,6 +734,8 @@ export class GameEngine {
     gameAudio.unlock();
     const cp = this.save.checkpoint;
     this.pTransformed = false;
+    this.pLssjActive = false;
+    this.pKaiokenLevel = 0;
     this.pKneeling = false;
     const eff = this.getEffectiveStats();
     this.save.stats.hp = eff.maxHp;
@@ -710,6 +762,8 @@ export class GameEngine {
     this.screen = 'playing';
     this.pKneeling = false;
     this.pTransformed = false;
+    this.pLssjActive = false;
+    this.pKaiokenLevel = 0;
     this.save.stats.hp = this.getEffectiveStats().maxHp;
     this.save.stats.ki = this.getEffectiveStats().maxKi;
     this.loadMap('yoru_home', 11, 10, 'down', true);
@@ -1007,16 +1061,40 @@ export class GameEngine {
   }
 
   private getEffectiveStats() {
-    return computeEffectiveStats(
+    const base = computeEffectiveStats(
       this.save.stats,
       this.save.equipment,
       (id) => getItemBonuses(id),
-      this.pTransformed
+      this.pTransformed && !this.pLssjActive
     );
+    let { maxHp, maxKi, str, def, kiPow, spd } = base;
+    if (this.save.playableCharacter === 'abel') {
+      const z = getAbelZenkaiStats(this.save.abelZenkaiStage ?? 0);
+      str = Math.round(str * z.statMult);
+      kiPow = Math.round(kiPow * z.statMult);
+      def = Math.round(def * (0.95 + z.statMult * 0.1));
+      spd = Math.round(spd * (0.95 + z.statMult * 0.08));
+    }
+    if (this.pLssjActive) {
+      str = Math.round(str * LSSJ_MULTIPLIERS.str);
+      kiPow = Math.round(kiPow * LSSJ_MULTIPLIERS.kiPow);
+      def = Math.round(def * LSSJ_MULTIPLIERS.def);
+      spd = Math.round(spd * LSSJ_MULTIPLIERS.spd);
+    }
+    if (this.pKaiokenLevel > 0) {
+      const kk = getKaiokenProfile(this.pKaiokenLevel);
+      str = Math.round(str * kk.damageMult);
+      kiPow = Math.round(kiPow * kk.damageMult);
+      spd = Math.round(spd * kk.speedMult);
+    }
+    return { maxHp, maxKi, str, def, kiPow, spd };
   }
 
   private getPlayerSpriteId(): CharacterId {
+    if (this.save.playableCharacter === 'abel') return 'abel';
+    if (this.pLssjActive) return 'liam_lssj';
     if (this.pTransformed) return 'liam_ikari';
+    if (this.pKaiokenLevel > 0) return 'liam_kaioken';
     if (this.save.lifeStage === 'child') return 'liam_child';
     if (this.save.lifeStage === 'teen') return 'liam_teen';
     return 'liam';
@@ -1517,7 +1595,8 @@ export class GameEngine {
         this.csWaitingForDialogue = true;
         this.emitHud();
         break;
-      case 'move': {
+      case 'move':
+      case 'fly_move': {
         let sx = this.px;
         let sy = this.py;
         if (action.actor !== 'player') {
@@ -1536,9 +1615,12 @@ export class GameEngine {
           elapsed: 0,
           dur: action.duration,
           dir: action.dir,
-          run: action.run,
+          run: action.type === 'fly_move' ? true : action.run,
           blocking: !action.async,
         });
+        if (action.type === 'fly_move') {
+          this.emitParticles(sx, sy - 8, 10, '#e0f2fe', 110, 3);
+        }
         this.csIndex += 1;
         break;
       }
@@ -1730,6 +1812,51 @@ export class GameEngine {
             );
           }
         }
+        if (action.kind === 'kaioken_burst') {
+          const kx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ky = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 12;
+          this.emitParticles(kx, ky, 42, action.color ?? '#ef4444', 220, 4.8);
+          this.triggerFlash('#fca5a5', 0.42);
+          this.addTrauma(0.62);
+          gameAudio.sfx('kaioken');
+        }
+        if (action.kind === 'lssj_lightning') {
+          const lx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const ly = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 14;
+          this.emitParticles(lx, ly, 46, '#34d399', 240, 5);
+          this.emitParticles(lx, ly, 24, '#fef08a', 190, 3.8);
+          this.triggerFlash('#a7f3d0', 0.65);
+          this.addTrauma(0.82);
+          gameAudio.sfx('power_up_lssj');
+        }
+        if (action.kind === 'genkidama_charge') {
+          const gx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const gy = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 32;
+          this.emitParticles(gx, gy, 44, '#38bdf8', 175, 4.6);
+          this.emitParticles(gx, gy, 20, '#e0f2fe', 120, 3.8);
+          this.triggerFlash('#bae6fd', 0.38);
+          gameAudio.sfx('genkidama');
+        }
+        if (action.kind === 'death_beam') {
+          const bx = action.x !== undefined ? action.x * TILE_SIZE + 16 : this.px;
+          const by = action.y !== undefined ? action.y * TILE_SIZE + 16 : this.py - 12;
+          const tx = action.tx !== undefined ? action.tx * TILE_SIZE + 16 : bx + 140;
+          const ty = action.ty !== undefined ? action.ty * TILE_SIZE + 16 : by;
+          this.csEffects.push({
+            kind: 'beam',
+            x: bx,
+            y: by,
+            tx,
+            ty,
+            color: action.color ?? '#f43f5e',
+            life: action.duration,
+            maxLife: Math.max(0.1, action.duration),
+          });
+          this.emitParticles(tx, ty, 30, '#fda4af', 195, 4.2);
+          this.triggerFlash('#fecdd3', 0.55);
+          this.addTrauma(0.75);
+          gameAudio.sfx('death_beam');
+        }
         if (!action.async) this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
@@ -1759,7 +1886,23 @@ export class GameEngine {
       }
       case 'tint': {
         this.csTint.kind = action.tint;
-        this.csTint.targetAlpha = action.tint === 'none' ? 0 : (action.alpha ?? (action.tint === 'night' ? 0.58 : action.tint === 'warm_indoor' ? 0.22 : 0.28));
+        const defaultAlpha =
+          action.tint === 'night'
+            ? 0.58
+            : action.tint === 'warm_indoor'
+              ? 0.22
+              : action.tint === 'space'
+                ? 0.45
+                : action.tint === 'crimson'
+                  ? 0.32
+                  : action.tint === 'namek_storm'
+                    ? 0.44
+                    : action.tint === 'namek_day'
+                      ? 0.16
+                      : action.tint === 'otherworld'
+                        ? 0.22
+                        : 0.28;
+        this.csTint.targetAlpha = action.tint === 'none' ? 0 : (action.alpha ?? defaultAlpha);
         this.csTint.speed = action.duration > 0 ? 1 / action.duration : 10;
         if (!action.async) this.csActionTimer = action.duration;
         this.csIndex += 1;
@@ -1870,6 +2013,67 @@ export class GameEngine {
         this.csActionTimer = action.duration;
         this.csIndex += 1;
         break;
+      case 'setPlayable':
+        this.save.playableCharacter = action.hero;
+        if (action.hero === 'abel') {
+          this.pLssjActive = false;
+          this.pKaiokenLevel = 0;
+          this.pTransformed = false;
+          this.showBanner('AGORA JOGÁVEL: ABEL', 'Defendendo o Legado Saiyajin', 2.4);
+        } else {
+          this.showBanner('AGORA JOGÁVEL: LIAM', 'Retorno do Guerreiro', 2.4);
+        }
+        this.csIndex += 1;
+        break;
+      case 'grantZenkai': {
+        const nextStage = Math.max(this.save.abelZenkaiStage ?? 0, Math.min(4, action.stage));
+        const z = getAbelZenkaiStats(nextStage);
+        this.save.abelZenkaiStage = z.stage;
+        this.save.abelPowerLevel = z.powerLevel;
+        this.emitParticles(this.px, this.py - 12, 34, '#c084fc', 190, 4.5);
+        this.triggerFlash('#e9d5ff', 0.45);
+        this.showToast(`Zenkai de Abel ${z.stage}/4 — PL ${z.powerLevel.toLocaleString('pt-BR')}!`);
+        this.csIndex += 1;
+        break;
+      }
+      case 'setKaioken': {
+        const lvl = action.level as KaiokenTier;
+        this.pKaiokenLevel = lvl;
+        this.save.kaiokenLevel = lvl;
+        if (lvl > (this.save.maxKaiokenUnlocked ?? 0)) {
+          this.save.maxKaiokenUnlocked = lvl;
+        }
+        if (action.maxUnlocked !== undefined && action.maxUnlocked > (this.save.maxKaiokenUnlocked ?? 0)) {
+          this.save.maxKaiokenUnlocked = action.maxUnlocked;
+        }
+        if (lvl > 0) {
+          this.emitParticles(this.px, this.py - 12, 32, getKaiokenProfile(lvl).auraColor, 185, 4.2);
+          gameAudio.sfx('kaioken');
+        }
+        this.csIndex += 1;
+        break;
+      }
+      case 'unlockLssj':
+        this.save.lssjUnlocked = true;
+        this.pLssjActive = true;
+        this.pTransformed = true;
+        this.pKaiokenLevel = 0;
+        if (!this.save.unlockedSkills.includes('lssj_form')) {
+          this.save.unlockedSkills.push('lssj_form');
+        }
+        if (!this.save.unlockedSkills.includes('rebirth_nova')) {
+          this.save.unlockedSkills.push('rebirth_nova');
+        }
+        this.save.equippedSpecial = 'rebirth_nova';
+        this.save.stats.powerLevelNarrative = 185000000;
+        this.emitParticles(this.px, this.py - 12, 54, '#34d399', 260, 5.2);
+        this.triggerFlash('#a7f3d0', 0.72);
+        this.addTrauma(0.88);
+        gameAudio.sfx('power_up_lssj');
+        gameAudio.playMusic('lssj');
+        this.showBanner('LENDÁRIO SUPER SAIYAJIN', 'O Poder Além dos Limites!', 3.0);
+        this.csIndex += 1;
+        break;
       case 'sfx':
         gameAudio.sfx(action.id);
         this.csIndex += 1;
@@ -1900,6 +2104,21 @@ export class GameEngine {
       this.save.arc = 'arc5_great_ape';
     } else if (flag === 'arc5_done') {
       this.save.arc = 'final_rebirth';
+    } else if (flag === 'aftermath_started') {
+      this.save.arc = 'arc1_5_aftermath';
+    } else if (flag === 'otherworld_arrived') {
+      this.save.arc = 'arc2_king_kai';
+      this.save.liamDead = true;
+    } else if (flag === 'namek_arrived') {
+      this.save.arc = 'arc2_namek';
+    } else if (flag === 'liam_resurrected') {
+      this.save.liamDead = false;
+      this.save.stats.powerLevelNarrative = 3800000;
+    } else if (flag === 'namek_epilogue_started') {
+      this.save.arc = 'arc2_epilogue';
+      this.save.datingBulma = true;
+    } else if (flag === 'namek_dragon_balls_gathered') {
+      this.save.namekDragonBalls = 7;
     }
   }
 
@@ -2088,6 +2307,9 @@ export class GameEngine {
     if (this.touchJustPressed.has('t')) {
       this.toggleIkari();
     }
+    if (this.touchJustPressed.has('v')) {
+      this.cycleKaioken();
+    }
     if (this.touchJustPressed.has('k') || this.touchJustPressed.has('x')) {
       this.tryKiBlast(eff.kiPow);
     }
@@ -2110,16 +2332,39 @@ export class GameEngine {
     this.pBlocking = wantBlock;
     this.pBlockTimer = Math.max(0, this.pBlockTimer - dt);
 
-    // Ki regen / charge / Ikari drain
+    // Ki regen / charge / Ikari / LSSJ / Kaioken drain & recoil
     const prevKi = this.save.stats.ki;
-    this.save.stats.ki = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed);
-    if (this.pTransformed && this.save.stats.ki <= 0.5) {
+    this.save.stats.ki = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed || this.pLssjActive);
+    if (this.pKaiokenLevel > 0) {
+      const kk = getKaiokenProfile(this.pKaiokenLevel);
+      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * dt);
+      if (kk.hpRecoilPerSec > 0) {
+        this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * eff.maxHp * dt);
+      }
+      if (Math.random() < 0.35) {
+        this.emitParticles(this.px + (Math.random() - 0.5) * 18, this.py - 12, 1, kk.auraColor, 65, 3);
+      }
+      if (this.save.stats.ki <= 0.5 || this.save.stats.hp <= eff.maxHp * 0.06) {
+        this.pKaiokenLevel = 0;
+        this.save.kaiokenLevel = 0;
+        this.showToast('Kaioken desativado — limite físico atingido!');
+      }
+    }
+    if ((this.pTransformed || this.pLssjActive) && this.save.stats.ki <= 0.5) {
       this.pTransformed = false;
-      this.showToast('Ikari Form desativada (Ki esgotado).');
+      this.pLssjActive = false;
+      this.showToast('Transformação desativada (Ki esgotado).');
       gameAudio.playMusic(this.map.music);
     }
     if (this.pCharging && this.save.stats.ki > prevKi && Math.random() < 0.35) {
-      this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 8, 1, this.pTransformed ? '#4ade80' : '#7dd3fc', 35, 3);
+      this.emitParticles(
+        this.px + (Math.random() - 0.5) * 20,
+        this.py - 8,
+        1,
+        this.pLssjActive ? '#34d399' : this.pKaiokenLevel > 0 ? '#ef4444' : this.pTransformed ? '#4ade80' : '#7dd3fc',
+        35,
+        3
+      );
     }
 
     // Dodge movement override
@@ -2132,7 +2377,7 @@ export class GameEngine {
         dir: this.pdir,
         life: 0.2,
         maxLife: 0.2,
-        color: this.pTransformed ? '#4ade80' : '#38bdf8',
+        color: this.pLssjActive ? '#34d399' : this.pKaiokenLevel > 0 ? '#ef4444' : this.pTransformed ? '#4ade80' : '#38bdf8',
       });
     } else if (this.pAttackTimer > 0) {
       this.pAttackTimer -= dt;
@@ -2497,6 +2742,78 @@ export class GameEngine {
   private trySpecial(kiPow: number) {
     if (this.pSpecialCooldown > 0) return;
     const eq = this.save.equippedSpecial;
+    if (eq === 'rebirth_nova' && this.save.unlockedSkills.includes('rebirth_nova')) {
+      const check = consumeKi(this.save.stats.ki, SKILLS.rebirth_nova.kiCost);
+      if (!check.ok) {
+        this.spawnFloat(this.px, this.py - 30, 'PRECISA 60 KI', '#6ee7b7');
+        return;
+      }
+      this.save.stats.ki = check.ki;
+      this.pSpecialCooldown = SKILLS.rebirth_nova.cooldown;
+      const dv = this.dirVector(this.pdir);
+      const angle = Math.atan2(dv.y, dv.x);
+      this.beams.push({
+        x: this.px + dv.x * 16,
+        y: this.py - 10 + dv.y * 12,
+        angle,
+        length: 410,
+        width: 48,
+        life: 0.85,
+        maxLife: 0.85,
+        color: '#10b981',
+        damage: Math.round(kiPow * 2.95 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        friendly: true,
+        tickTimer: 0,
+        skillName: 'Nova do Renascimento',
+      });
+      this.shockwaves.push({
+        x: this.px,
+        y: this.py,
+        radius: 18,
+        maxRadius: 120,
+        life: 0.45,
+        maxLife: 0.45,
+        damage: 0,
+        color: '#fde047',
+        hitPlayer: true,
+      });
+      this.emitParticles(this.px, this.py - 12, 42, '#34d399', 240, 5);
+      this.triggerFlash('#a7f3d0', 0.56);
+      this.addTrauma(0.76);
+      this.spawnFloat(this.px, this.py - 38, 'NOVA DO RENASCIMENTO!', '#6ee7b7', true);
+      gameAudio.sfx('power_up_lssj');
+      return;
+    }
+    if (eq === 'crimson_breaker' && this.save.unlockedSkills.includes('crimson_breaker')) {
+      const check = consumeKi(this.save.stats.ki, SKILLS.crimson_breaker.kiCost);
+      if (!check.ok) {
+        this.spawnFloat(this.px, this.py - 30, 'PRECISA 48 KI', '#fda4af');
+        return;
+      }
+      this.save.stats.ki = check.ki;
+      this.pSpecialCooldown = SKILLS.crimson_breaker.cooldown;
+      const dv = this.dirVector(this.pdir);
+      const angle = Math.atan2(dv.y, dv.x);
+      this.beams.push({
+        x: this.px + dv.x * 16,
+        y: this.py - 10 + dv.y * 12,
+        angle,
+        length: 365,
+        width: 34,
+        life: 0.72,
+        maxLife: 0.72,
+        color: '#f43f5e',
+        damage: Math.round(kiPow * 2.55 * getDifficultyMultiplier(this.settings.difficulty, 'player')),
+        friendly: true,
+        tickTimer: 0,
+        skillName: 'Destruidor Carmesim',
+      });
+      this.triggerFlash('#fecdd3', 0.42);
+      this.addTrauma(0.65);
+      this.spawnFloat(this.px, this.py - 38, 'DESTRUIDOR CARMESIM!', '#fb7185', true);
+      gameAudio.sfx('kaioken');
+      return;
+    }
     if (eq === 'tempest_blast' && this.save.unlockedSkills.includes('tempest_blast')) {
       const check = consumeKi(this.save.stats.ki, SKILLS.tempest_blast.kiCost);
       if (!check.ok) {
@@ -2580,7 +2897,68 @@ export class GameEngine {
     gameAudio.sfx('dodge');
   }
 
+  private cycleKaioken() {
+    if (this.save.playableCharacter === 'abel') {
+      this.showToast('Apenas Liam domina a técnica Kaioken.');
+      return;
+    }
+    const maxK = this.save.maxKaiokenUnlocked ?? 0;
+    if (maxK <= 0) {
+      this.showToast('O Kaioken é aprendido no Planeta do Senhor Kaioh.');
+      return;
+    }
+    const next = getNextKaiokenTier(this.pKaiokenLevel, maxK);
+    if (next > 0 && this.save.stats.ki < 20) {
+      this.showToast('Ki insuficiente para ativar o Kaioken.');
+      return;
+    }
+    this.pKaiokenLevel = next;
+    this.save.kaiokenLevel = next;
+    if (next === 0) {
+      this.showToast('Kaioken desativado.');
+    } else {
+      const prof = getKaiokenProfile(next);
+      this.emitParticles(this.px, this.py - 12, 28, prof.auraColor, 180, 4.2);
+      this.triggerFlash('#fca5a5', 0.28);
+      this.addTrauma(0.36);
+      this.spawnFloat(this.px, this.py - 40, prof.label.toUpperCase(), prof.auraColor, true);
+      this.showToast(`${prof.label} ativo!${prof.hpRecoilPerSec > 0 ? ' (Recuo físico ativo)' : ''}`);
+      gameAudio.sfx('kaioken');
+    }
+    this.emitHud();
+  }
+
   private toggleIkari() {
+    if (this.save.playableCharacter === 'abel') {
+      this.showToast('Abel luta com seu poder Zenkai Saiyajin.');
+      return;
+    }
+    if (this.save.lssjUnlocked) {
+      if (this.pLssjActive) {
+        this.pLssjActive = false;
+        this.pTransformed = false;
+        gameAudio.playMusic(this.map.music);
+        this.showToast('Retornou à forma base.');
+      } else {
+        if (this.save.stats.ki < 35) {
+          this.showToast('Precisa de pelo menos 35 de Ki para o Lendário Super Saiyajin.');
+          return;
+        }
+        this.pLssjActive = true;
+        this.pTransformed = true;
+        this.pKaiokenLevel = 0;
+        this.save.kaiokenLevel = 0;
+        this.triggerFlash('#a7f3d0', 0.58);
+        this.addTrauma(0.75);
+        this.emitParticles(this.px, this.py - 12, 48, '#34d399', 240, 5.2);
+        this.emitParticles(this.px, this.py - 12, 22, '#fef08a', 190, 4);
+        this.spawnFloat(this.px, this.py - 44, 'LSSJ!', '#6ee7b7', true);
+        gameAudio.sfx('power_up_lssj');
+        gameAudio.playMusic('lssj');
+      }
+      this.emitHud();
+      return;
+    }
     if (!this.save.unlockedSkills.includes('ikari_form')) {
       this.showToast('A Ikari Form ainda não foi desbloqueada.');
       return;
@@ -2760,6 +3138,52 @@ export class GameEngine {
         if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
         if (e.attackPatternIdx === 1) return 'barrage';
         return dist > 105 ? 'ranged' : 'slam';
+      case 'king_kai_spar':
+        if (e.attackPatternIdx === 0) return 'guard';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'barrage';
+        return dist > 78 ? 'charge' : 'melee';
+      case 'dodoria_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (e.attackPatternIdx === 2) return 'charge';
+        return dist > 90 ? 'ranged' : 'melee';
+      case 'zarbon_boss':
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 3) return 'beam';
+        return dist > 84 ? 'charge' : 'melee';
+      case 'guldo_boss':
+        if (e.attackPatternIdx === 0) return 'guard';
+        return dist > 70 ? 'barrage' : 'ranged';
+      case 'recoome_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
+        return dist > 80 ? 'charge' : 'melee';
+      case 'burter_boss':
+        if (e.attackPatternIdx === 0 || e.attackPatternIdx === 2) return 'charge';
+        return 'barrage';
+      case 'jeice_boss':
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 3) return 'beam';
+        return dist > 85 ? 'ranged' : 'melee';
+      case 'ginyu_boss':
+        if (p >= 3 && e.attackPatternIdx === 0) return 'beam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'guard';
+        return dist > 82 ? 'barrage' : 'charge';
+      case 'frieza_1_boss':
+        if (p >= 2 && e.attackPatternIdx === 0) return 'barrage';
+        return dist > 88 ? 'ranged' : 'melee';
+      case 'frieza_2_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
+        return dist > 84 ? 'charge' : 'melee';
+      case 'frieza_3_boss':
+        if (e.attackPatternIdx === 1 || e.attackPatternIdx === 3) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 0) return 'beam';
+        return 'charge';
+      case 'frieza_final_boss':
+        if (p >= 3 && e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (e.attackPatternIdx === 2) return 'slam';
+        return dist > 92 ? 'beam' : 'charge';
       default:
         return dist > 78 ? 'ranged' : 'melee';
     }
@@ -3873,6 +4297,8 @@ export class GameEngine {
             scared: this.pAnim === 'scared',
             laughing: this.pAnim === 'laugh',
             tired: this.pAnim === 'tired',
+            kaiokenLevel: this.pKaiokenLevel,
+            lssj: this.pLssjActive,
             time: this.time,
           });
           ctx.restore();
@@ -4192,6 +4618,26 @@ export class GameEngine {
       } else if (this.csTint.kind === 'storm') {
         ctx.fillStyle = `rgba(15, 23, 42, ${a})`;
         ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'namek_day') {
+        ctx.fillStyle = `rgba(16, 185, 129, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'namek_storm') {
+        ctx.fillStyle = `rgba(2, 44, 34, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'otherworld') {
+        ctx.fillStyle = `rgba(253, 224, 71, ${a * 0.55})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+        const og = ctx.createRadialGradient(this.viewW * 0.5, this.viewH * 0.1, 20, this.viewW * 0.5, this.viewH * 0.1, this.viewW * 0.65);
+        og.addColorStop(0, `rgba(244, 114, 182, ${a * 0.3})`);
+        og.addColorStop(1, 'rgba(244, 114, 182, 0)');
+        ctx.fillStyle = og;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'space') {
+        ctx.fillStyle = `rgba(3, 7, 24, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      } else if (this.csTint.kind === 'crimson') {
+        ctx.fillStyle = `rgba(153, 27, 27, ${a})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
       }
     } else if (this.map.timeTint === 'dawn') {
       ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
@@ -4229,7 +4675,23 @@ export class GameEngine {
 
   private renderSkyCut(
     ctx: CanvasRenderingContext2D,
-    kind: 'night_sky_pod' | 'moonlight_crater' | 'home_seasons_spring' | 'home_seasons_summer' | 'home_seasons_autumn' | 'home_seasons_winter',
+    kind:
+      | 'night_sky_pod'
+      | 'moonlight_crater'
+      | 'home_seasons_spring'
+      | 'home_seasons_summer'
+      | 'home_seasons_autumn'
+      | 'home_seasons_winter'
+      | 'space_launch'
+      | 'space_voyage'
+      | 'namek_orbit'
+      | 'namek_explosion'
+      | 'porunga_sky'
+      | 'shenron_sky'
+      | 'otherworld_snake_way'
+      | 'lssj_aura_sky'
+      | 'sunset_memorial'
+      | 'dawn_couple',
     p: number
   ) {
     const w = this.viewW;
@@ -4324,6 +4786,184 @@ export class GameEngine {
       glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
+    } else if (kind === 'space_launch') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#020617');
+      grad.addColorStop(0.55, '#0f2942');
+      grad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      const sx = w * 0.5;
+      const sy = h * (0.85 - p * 0.72);
+      const exhaust = ctx.createLinearGradient(sx, sy, sx, sy + 180);
+      exhaust.addColorStop(0, '#fef08a');
+      exhaust.addColorStop(0.5, '#f97316');
+      exhaust.addColorStop(1, 'rgba(249,115,22,0)');
+      ctx.fillStyle = exhaust;
+      ctx.fillRect(sx - 18, sy, 36, 180);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(sx - 12, sy - 6, 24, 10);
+      ctx.font = '800 28px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fillText('PARTIDA PARA NAMEKUSEI', w * 0.5, h * 0.14);
+    } else if (kind === 'space_voyage') {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) {
+        const sx = (w - ((i * 137 + t * (90 + (i % 4) * 55)) % (w + 60))) + 30;
+        const sy = (i * 89) % h;
+        ctx.fillStyle = i % 3 === 0 ? '#bae6fd' : '#f8fafc';
+        ctx.fillRect(sx, sy, 6 + (i % 3) * 4, 2);
+      }
+      const shipX = w * (0.28 + p * 0.42);
+      const shipY = h * 0.5 + Math.sin(t * 2.5) * 10;
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(shipX - 58, shipY - 8, 42, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(shipX, shipY, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(shipX - 8, shipY - 22, 16, 44);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(shipX + 10, shipY - 4, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'namek_orbit') {
+      ctx.fillStyle = '#030816';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 55; i++) {
+        ctx.fillStyle = 'rgba(241,245,249,0.75)';
+        ctx.fillRect((i * 163) % w, (i * 97) % h, 2, 2);
+      }
+      const pr = Math.min(w, h) * 0.28;
+      const g = ctx.createRadialGradient(w * 0.52 - pr * 0.3, h * 0.5 - pr * 0.25, 10, w * 0.52, h * 0.5, pr);
+      g.addColorStop(0, '#6ee7b7');
+      g.addColorStop(0.65, '#059669');
+      g.addColorStop(1, '#064e3b');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(w * 0.52, h * 0.5, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '800 30px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText('PLANETA NAMEKUSEI', w * 0.5, h * 0.16);
+    } else if (kind === 'namek_explosion') {
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.max(w, h) * (0.25 + p * 0.7));
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.3, '#fef08a');
+      grad.addColorStop(0.6, '#f97316');
+      grad.addColorStop(0.85, '#dc2626');
+      grad.addColorStop(1, '#090d16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (kind === 'porunga_sky' || kind === 'shenron_sky') {
+      const isPorunga = kind === 'porunga_sky';
+      ctx.fillStyle = isPorunga ? '#041f1a' : '#08170e';
+      ctx.fillRect(0, 0, w, h);
+      const glow = ctx.createRadialGradient(w * 0.5, h * 0.52, 20, w * 0.5, h * 0.52, w * 0.42);
+      glow.addColorStop(0, 'rgba(253, 224, 71, 0.75)');
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = isPorunga ? '#10b981' : '#22c55e';
+      ctx.lineWidth = isPorunga ? 44 : 26;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.25, h * 0.88);
+      ctx.bezierCurveTo(w * 0.12, h * 0.55, w * 0.88, h * 0.55, w * 0.5, h * 0.26);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(w * 0.46, h * 0.24, 7, 0, Math.PI * 2);
+      ctx.arc(w * 0.54, h * 0.24, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '800 30px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(isPorunga ? 'PORUNGA, O DRAGÃO DE NAMEK' : 'SHENLONG', w * 0.5, h * 0.12);
+    } else if (kind === 'otherworld_snake_way') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#be185d');
+      grad.addColorStop(0.5, '#f59e0b');
+      grad.addColorStop(1, '#fef08a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      ctx.bezierCurveTo(w * 0.3, h * 0.48, w * 0.7, h * 0.82, w, h * 0.52);
+      ctx.stroke();
+      ctx.font = '800 28px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15,23,42,0.85)';
+      ctx.fillText('CAMINHO DA SERPENTE · OUTRO MUNDO', w * 0.5, h * 0.18);
+    } else if (kind === 'lssj_aura_sky') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#022c22');
+      grad.addColorStop(0.5, '#10b981');
+      grad.addColorStop(1, '#fef08a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 14; i++) {
+        const bx = ((i * 97 + t * 180) % w);
+        ctx.strokeStyle = i % 2 === 0 ? '#a7f3d0' : '#fef08a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + Math.sin(t * 25 + i) * 32, h * 0.45);
+        ctx.lineTo(bx - Math.cos(t * 22 + i) * 26, h);
+        ctx.stroke();
+      }
+      ctx.font = '800 34px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('O LENDÁRIO SUPER SAIYAJIN DESPERTOU', w * 0.5, h * 0.5);
+    } else if (kind === 'sunset_memorial') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#1e1b4b');
+      grad.addColorStop(0.5, '#be123c');
+      grad.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.62, 54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, h * 0.68, w, h * 0.32);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(w * 0.5 - 16, h * 0.55, 32, 46);
+    } else if (kind === 'dawn_couple') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(0.55, '#fda4af');
+      grad.addColorStop(1, '#fef08a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.66, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      ctx.beginPath();
+      ctx.arc(w * 0.46, h * 0.61, 10, 0, Math.PI * 2);
+      ctx.arc(w * 0.54, h * 0.62, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(w * 0.44, h * 0.64, 14, 28);
+      ctx.fillRect(w * 0.52, h * 0.65, 13, 27);
+      ctx.font = '800 30px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15,23,42,0.8)';
+      ctx.fillText('UM NOVO AMANHECER', w * 0.5, h * 0.2);
     } else {
       // Seasonal time-lapse montage window over Yoru's home!
       const isSpring = kind === 'home_seasons_spring';
@@ -4608,6 +5248,14 @@ export class GameEngine {
       collectiblesCount: this.save.collectibles.length,
       damageTaken: this.save.counters.damage_taken ?? 0,
       playTimeSec: Math.floor(this.save.playTimeSec),
+      playableCharacter: this.save.playableCharacter ?? 'liam',
+      kaiokenLevel: this.pKaiokenLevel,
+      maxKaiokenUnlocked: this.save.maxKaiokenUnlocked ?? 0,
+      lssjUnlocked: this.save.lssjUnlocked ?? false,
+      lssjActive: this.pLssjActive,
+      abelZenkaiStage: this.save.abelZenkaiStage ?? 0,
+      namekDragonBalls: this.save.namekDragonBalls ?? 0,
+      datingBulma: this.save.datingBulma ?? false,
     };
 
     this.onHudUpdate(snap);

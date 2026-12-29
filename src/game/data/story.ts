@@ -1,4 +1,5 @@
 import type { CutsceneDef, DialogueLine } from '../types';
+import { NAMEK_CUTSCENES, NAMEK_DIALOGUES } from './storyNamek';
 
 export const CUTSCENES: Record<string, CutsceneDef> = {
   cs_origin_arrival: {
@@ -844,6 +845,7 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'ending' },
     ],
   },
+  ...NAMEK_CUTSCENES,
 };
 
 export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>) => DialogueLine[]> = {
@@ -1177,4 +1179,5 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
   abel_after: () => [
     { speaker: 'Abel', character: 'abel', expression: 'sad', useKeyPortrait: true, text: '...Passei anos alimentando raiva em vez de entender o que você protegia. Não caia aqui, irmão.' },
   ],
+  ...NAMEK_DIALOGUES,
 };
