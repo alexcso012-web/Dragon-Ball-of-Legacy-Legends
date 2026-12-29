@@ -39,8 +39,8 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
           {/* Bespoke inline SVG Title Lockup */}
           <div className="flex flex-col items-start gap-2">
             <svg
-              viewBox="0 0 460 132"
-              className="w-[300px] sm:w-[410px] lg:w-[460px] h-auto"
+              viewBox="0 0 520 136"
+              className="w-[300px] sm:w-[430px] lg:w-[490px] h-auto overflow-visible"
               role="img"
               aria-label="Dragon Ball Legends — O Legado Saiyajin"
             >
@@ -81,10 +81,12 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 stroke="#090d16"
                 strokeWidth="7"
                 paintOrder="stroke fill"
-                fontFamily="'Barlow Condensed', sans-serif"
+                fontFamily="'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', 'Liberation Sans Narrow', sans-serif"
                 fontWeight="800"
                 fontSize="50"
-                letterSpacing="1.5"
+                letterSpacing="1"
+                textLength="500"
+                lengthAdjust="spacingAndGlyphs"
               >
                 DRAGON BALL LEGENDS
               </text>
@@ -95,10 +97,10 @@ export function TitleScreen({ recentSave, onNewGame, onContinue, onOpenLoad }: T
                 stroke="#090d16"
                 strokeWidth="5"
                 paintOrder="stroke fill"
-                fontFamily="'Barlow Condensed', sans-serif"
+                fontFamily="'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', 'Liberation Sans Narrow', sans-serif"
                 fontWeight="700"
                 fontSize="28"
-                letterSpacing="4"
+                letterSpacing="3.5"
               >
                 O LEGADO SAIYAJIN
               </text>
