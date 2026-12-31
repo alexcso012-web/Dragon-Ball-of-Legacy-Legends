@@ -1,4 +1,5 @@
 import type { QuestDef } from '../types';
+import { ARC4_QUESTS } from './questsArc4';
 
 export const QUESTS: QuestDef[] = [
   // MISSÕES PRINCIPAIS
@@ -1256,4 +1257,9 @@ export const QUESTS: QuestDef[] = [
     visibleWhenFlag: 'arc3_hana_lessons_done',
     completedWhenFlag: 'side_arc3_hana_trust_done',
   },
+  ...ARC4_QUESTS.map((q) => ({
+    ...q,
+    locationName: q.locationName ?? q.targetMap ?? 'Mapa Atual',
+    nextStep: q.nextStep ?? q.objective,
+  })),
 ];

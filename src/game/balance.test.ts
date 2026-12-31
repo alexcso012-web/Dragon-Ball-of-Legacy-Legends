@@ -373,7 +373,7 @@ test('independent boss phase HP bars refill cleanly and drain full bar to 0 with
 });
 
 test('transformation selection preserves Ikari after LSSJ unlock, stays decoupled from special, and migrates saves', () => {
-  assert.equal(TRANSFORM_ORDER.length, 6);
+  assert.equal(TRANSFORM_ORDER.length, 10);
   for (const id of TRANSFORM_ORDER) {
     assert.ok(TRANSFORMATIONS[id], `missing transformation definition ${id}`);
   }

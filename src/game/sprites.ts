@@ -984,6 +984,304 @@ const CHAR_PALETTES: Record<CharacterId, Palette> = {
     friezaCrown: 'horn1',
     scale: 0.72,
   },
+  // =========================================================
+  // ARCO 4 — O ÚLTIMO LEGADO
+  // =========================================================
+  liam_lssj3: {
+    hair: '#fde047',
+    hairHi: '#bef264',
+    skin: '#f3c59e',
+    skinShade: '#ce9266',
+    top: '#1d3a68',
+    topShade: '#0f2342',
+    belt: '#dc2626',
+    pants: '#1d3a68',
+    boots: '#1e293b',
+    accent: '#d97706',
+    hasKanji: true,
+    longHair: true,
+    ikariAura: true,
+    tallHair: true,
+    scale: 1.12,
+  },
+  liam_ssj4: {
+    // Dragon Ball Daima-inspired: unified red/magenta head hair + body fur, red eyes + crimson rim, primal compact retro silhouette
+    hair: '#be123c',
+    hairHi: '#fb7185',
+    skin: '#f4c7a1',
+    skinShade: '#d5a078',
+    top: '#be123c', // red/magenta furred torso
+    topShade: '#881337',
+    belt: '#facc15',
+    pants: '#1e3a8a',
+    boots: '#1e293b',
+    accent: '#f4c7a1',
+    hasTail: true,
+    longHair: true,
+    tallHair: true,
+    scale: 1.03,
+  },
+  liam_reborn: {
+    // Mature adult evolution honoring Yoru's childhood outfit: black, crimson red, gold trim + back kanji 「再生」
+    hair: '#0f172a',
+    hairHi: '#334155',
+    skin: '#f1c29a',
+    skinShade: '#c88c60',
+    top: '#111827',
+    topShade: '#020617',
+    belt: '#dc2626',
+    pants: '#18181b',
+    boots: '#0f172a',
+    accent: '#eab308',
+    hasKanji: true,
+    scale: 1.1,
+  },
+  abel_ssj_ikari: {
+    // SSJ Full Power + Ikari (wild controlled golden-emerald aura & dark/crimson Saiyan armor)
+    hair: '#facc15',
+    hairHi: '#4ade80',
+    skin: '#ebc09c',
+    skinShade: '#c7936a',
+    top: '#1f2937',
+    topShade: '#0f172a',
+    belt: '#991b1b',
+    pants: '#111827',
+    boots: '#e2e8f0',
+    accent: '#facc15',
+    hasArmor: true,
+    hasCape: true,
+    ikariAura: true,
+    scale: 1.08,
+  },
+  liabel: {
+    // Metamoru fusion of Liam & Abel: dark navy/gold padded vest + crimson sash
+    hair: '#0f172a',
+    hairHi: '#475569',
+    skin: '#f2c49c',
+    skinShade: '#cb9368',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#dc2626',
+    pants: '#f8fafc',
+    boots: '#1e293b',
+    accent: '#facc15',
+    tallHair: true,
+    scale: 1.12,
+  },
+  liabel_lssj_ikari2: {
+    // Exclusive Liabel evolution: crimson + emerald legend aura
+    hair: '#bef264',
+    hairHi: '#f43f5e',
+    skin: '#f2c49c',
+    skinShade: '#cb9368',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#dc2626',
+    pants: '#f8fafc',
+    boots: '#1e293b',
+    accent: '#facc15',
+    ikariAura: true,
+    tallHair: true,
+    scale: 1.15,
+  },
+  goten: {
+    hair: '#0f172a',
+    hairHi: '#334155',
+    skin: '#f7cfb0',
+    skinShade: '#d8a580',
+    top: '#ea580c',
+    topShade: '#c2410c',
+    belt: '#1d4ed8',
+    pants: '#ea580c',
+    boots: '#1e3a8a',
+    accent: '#1d4ed8',
+    scale: 0.76,
+  },
+  bra: {
+    hair: '#14b8a6',
+    hairHi: '#5eead4',
+    skin: '#fae0c8',
+    skinShade: '#dda985',
+    top: '#f43f5e',
+    topShade: '#be123c',
+    belt: '#facc15',
+    pants: '#f8fafc',
+    boots: '#7c2d12',
+    accent: '#fde047',
+    longHair: true,
+    scale: 0.74,
+  },
+  ayame: {
+    // 6-year-old daughter of Abel & Hana (subtle latent power shimmer)
+    hair: '#1f2937',
+    hairHi: '#991b1b',
+    skin: '#fae0c8',
+    skinShade: '#dba582',
+    top: '#fef3c7',
+    topShade: '#d6c596',
+    belt: '#dc2626',
+    pants: '#7f1d1d',
+    boots: '#451a03',
+    accent: '#f59e0b',
+    longHair: true,
+    scale: 0.68,
+  },
+  renji_kid: {
+    // 10-year-old rebellious son of Abel & Hana
+    hair: '#0f172a',
+    hairHi: '#7f1d1d',
+    skin: '#f1c29a',
+    skinShade: '#cc956c',
+    top: '#7f1d1d',
+    topShade: '#450a0a',
+    belt: '#facc15',
+    pants: '#1e293b',
+    boots: '#e2e8f0',
+    accent: '#dc2626',
+    tallHair: true,
+    scale: 0.84,
+  },
+  majin_buu: {
+    hair: '#f9a8d4',
+    hairHi: '#fbcfe8',
+    skin: '#f472b6',
+    skinShade: '#db2777',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#facc15',
+    pants: '#f8fafc',
+    boots: '#92400e',
+    accent: '#facc15',
+    hasCape: true,
+    bald: true,
+    scale: 1.24,
+  },
+  good_buu: {
+    hair: '#fbcfe8',
+    hairHi: '#fce7f3',
+    skin: '#f9a8d4',
+    skinShade: '#ec4899',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#facc15',
+    pants: '#f8fafc',
+    boots: '#92400e',
+    accent: '#facc15',
+    hasCape: true,
+    bald: true,
+    scale: 1.2,
+  },
+  buutenks: {
+    hair: '#f472b6',
+    hairHi: '#fbcfe8',
+    skin: '#f472b6',
+    skinShade: '#db2777',
+    top: '#1e293b',
+    topShade: '#0f172a',
+    belt: '#facc15',
+    pants: '#f8fafc',
+    boots: '#1e293b',
+    accent: '#facc15',
+    bald: true,
+    scale: 1.18,
+  },
+  buuhan: {
+    hair: '#f472b6',
+    hairHi: '#fbcfe8',
+    skin: '#ec4899',
+    skinShade: '#be185d',
+    top: '#ea580c',
+    topShade: '#9a3412',
+    belt: '#1d4ed8',
+    pants: '#f8fafc',
+    boots: '#1e293b',
+    accent: '#1d4ed8',
+    bald: true,
+    scale: 1.22,
+  },
+  kid_buu: {
+    hair: '#f472b6',
+    hairHi: '#fbcfe8',
+    skin: '#f472b6',
+    skinShade: '#be185d',
+    top: '#f472b6',
+    topShade: '#db2777',
+    belt: '#0f172a',
+    pants: '#f8fafc',
+    boots: '#1e293b',
+    accent: '#facc15',
+    bald: true,
+    scale: 0.9,
+  },
+  vegetto: {
+    hair: '#0f172a',
+    hairHi: '#334155',
+    skin: '#f4c7a1',
+    skinShade: '#d5a078',
+    top: '#1d4ed8',
+    topShade: '#1e3a8a',
+    belt: '#0ea5e9',
+    pants: '#1d4ed8',
+    boots: '#f8fafc',
+    accent: '#ea580c',
+    tallHair: true,
+    scale: 1.09,
+  },
+  mr_satan: {
+    hair: '#1f2937',
+    hairHi: '#4b5563',
+    skin: '#f3c59e',
+    skinShade: '#cc956c',
+    top: '#78350f',
+    topShade: '#451a03',
+    belt: '#facc15',
+    pants: '#f8fafc',
+    boots: '#451a03',
+    accent: '#facc15',
+    hasCape: true,
+    mustache: true,
+    scale: 1.12,
+  },
+  junior_fighter_a: {
+    hair: '#334155',
+    hairHi: '#64748b',
+    skin: '#f4c7a1',
+    skinShade: '#d5a078',
+    top: '#0284c7',
+    topShade: '#0c4a6e',
+    belt: '#facc15',
+    pants: '#0284c7',
+    boots: '#1e293b',
+    accent: '#facc15',
+    scale: 0.78,
+  },
+  junior_fighter_b: {
+    hair: '#7c2d12',
+    hairHi: '#ea580c',
+    skin: '#f4c7a1',
+    skinShade: '#d5a078',
+    top: '#16a34a',
+    topShade: '#14532d',
+    belt: '#f8fafc',
+    pants: '#16a34a',
+    boots: '#1e293b',
+    accent: '#f8fafc',
+    scale: 0.8,
+  },
+  yoru_tourney_rival: {
+    hair: '#475569',
+    hairHi: '#94a3b8',
+    skin: '#e8bc96',
+    skinShade: '#c48f68',
+    top: '#334155',
+    topShade: '#0f172a',
+    belt: '#facc15',
+    pants: '#1e293b',
+    boots: '#111827',
+    accent: '#f59e0b',
+    mustache: true,
+    scale: 1.06,
+  },
 };
 
 function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
@@ -1348,14 +1646,22 @@ export function drawCharacterSprite(
     id === 'liam_lssj' ||
     id === 'liam_lssj_fp' ||
     id === 'liam_lssj2' ||
+    id === 'liam_lssj3' ||
+    id === 'liam_ssj4' ||
+    id === 'liam_reborn' ||
     id === 'liam_torn';
-  const isAbelGroup = id === 'abel' || id === 'abel_lssj' || id === 'abel_lssj2';
+  const isAbelGroup = id === 'abel' || id === 'abel_lssj' || id === 'abel_lssj2' || id === 'abel_ssj_ikari';
+  const isLiabelGroup = id === 'liabel' || id === 'liabel_lssj_ikari2';
+  const isSsj4 = id === 'liam_ssj4';
   const isSuperHair =
     id === 'liam_lssj' ||
     id === 'liam_lssj_fp' ||
     id === 'liam_lssj2' ||
+    id === 'liam_lssj3' ||
     id === 'abel_lssj' ||
     id === 'abel_lssj2' ||
+    id === 'abel_ssj_ikari' ||
+    id === 'liabel_lssj_ikari2' ||
     id === 'goku_ssj';
   const isPiccolo = id === 'piccolo';
   const isVegeta = id === 'vegeta';
@@ -1792,13 +2098,27 @@ export function drawCharacterSprite(
       px(ctx, -3, torsoTop + 1, 6, 4, pal.accent);
       px(ctx, -1, torsoTop + 2, 2, 3, pal.skin);
     }
-    // Rebirth kanji 「再生」 emblem on teen/adult Liam's back
+    // Rebirth kanji 「再生」 emblem on teen/adult/reborn Liam's back
     if (pal.hasKanji && dir === 'up') {
-      px(ctx, -4, torsoTop + 3, 8, 8, '#fef3c7');
-      px(ctx, -3, torsoTop + 4, 6, 6, '#dc2626');
+      const boxCol = id === 'liam_reborn' ? '#eab308' : '#fef3c7';
+      const innerCol = id === 'liam_reborn' ? '#991b1b' : '#dc2626';
+      px(ctx, -4, torsoTop + 3, 8, 8, boxCol);
+      px(ctx, -3, torsoTop + 4, 6, 6, innerCol);
       px(ctx, -2, torsoTop + 5, 4, 1, '#fef3c7');
       px(ctx, 0, torsoTop + 5, 1, 4, '#fef3c7');
       px(ctx, -2, torsoTop + 7, 4, 1, '#fef3c7');
+    }
+    // Liabel Metamoru fusion padded gold shoulder trim
+    if (isLiabelGroup) {
+      px(ctx, -halfSw - 1, torsoTop, 4, 3, '#facc15');
+      px(ctx, halfSw - 3, torsoTop, 4, 3, '#facc15');
+      px(ctx, -2, torsoTop + 2, 4, torsoH - 3, pal.skin);
+    }
+    // SSJ4 Daima chest fur framing
+    if (isSsj4 && dir === 'down') {
+      px(ctx, -2, torsoTop + 2, 4, torsoH - 3, pal.skin);
+      px(ctx, -halfSw, torsoTop + 1, 3, 2, pal.hairHi);
+      px(ctx, halfSw - 3, torsoTop + 1, 3, 2, pal.hairHi);
     }
     px(ctx, -halfWw - 1, -6, waistW + 2, 3, pal.belt);
     if (dir === 'down') px(ctx, -2, -4, 4, 4, pal.belt);
@@ -2144,8 +2464,9 @@ export function drawCharacterSprite(
     !opts?.crying &&
     Math.sin(t * 0.72 + x * 0.37 + idSeed * 1.13) > 0.996;
   if (dir !== 'up') {
-    const eyeCol =
-      pal.ikariAura || isSuperHair
+    const eyeCol = isSsj4
+      ? '#dc2626'
+      : pal.ikariAura || isSuperHair
         ? '#10b981'
         : isBulma
           ? '#0284c7'
@@ -2156,7 +2477,7 @@ export function drawCharacterSprite(
               : isFriezaClan
                 ? '#dc2626'
                 : '#0f172a';
-    const browCol = isSuperHair ? '#4d7c0f' : isYoru ? '#292524' : pal.hair;
+    const browCol = isSsj4 ? '#9f1239' : isSuperHair ? '#4d7c0f' : isYoru ? '#292524' : pal.hair;
     const lashCol = '#1e1b18';
     const ey = headY + 5;
     if (isBlinking || opts?.sleeping || opts?.laughing) {
@@ -2174,6 +2495,13 @@ export function drawCharacterSprite(
     } else if (dir === 'down') {
       px(ctx, -4, ey, 3, 3, '#ffffff');
       px(ctx, 1, ey, 3, 3, '#ffffff');
+      // Daima SSJ4 crimson eye-rim contour
+      if (isSsj4) {
+        px(ctx, -5, ey - 1, 5, 1, '#9f1239');
+        px(ctx, 0, ey - 1, 5, 1, '#9f1239');
+        px(ctx, -5, ey, 1, 3, '#9f1239');
+        px(ctx, 4, ey, 1, 3, '#9f1239');
+      }
       px(ctx, -3, ey, 2, 3, eyeCol);
       px(ctx, 2, ey, 2, 3, eyeCol);
       px(ctx, -3, ey, 1, 1, '#ffffff');

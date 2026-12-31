@@ -219,6 +219,7 @@ export default function App() {
         <EndingModal
           hud={hud}
           onFreeRoam={() => engine?.continuePostGame()}
+          onContinueArc4={hud.canContinueToArc4 ? () => engine?.continueToArc4() : undefined}
           onTitle={() => {
             refreshRecent();
             engine?.returnToTitle();

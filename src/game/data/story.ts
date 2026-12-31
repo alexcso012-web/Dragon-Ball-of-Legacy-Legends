@@ -1,6 +1,7 @@
 import type { CutsceneDef, DialogueContext, DialogueLine } from '../types';
 import { NAMEK_CUTSCENES, NAMEK_DIALOGUES } from './storyNamek';
 import { ARC3_CUTSCENES, ARC3_DIALOGUES } from './storyArc3';
+import { ARC4_CUTSCENES, ARC4_DIALOGUES } from './storyArc4';
 
 export const CUTSCENES: Record<string, CutsceneDef> = {
   cs_origin_arrival: {
@@ -982,6 +983,7 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Heh... ninguém morreu hoje, certo? Nem Kuririn, nem Gohan, nem Piccolo... nem o meu irmão.' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Diga à mamãe... que o kimono 「再生」 dela me trouxe até aqui. Fico feliz por ter escolhido a Terra.' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Cercado pela família que lutou para proteger — olhando para os Guerreiros Z e para o irmão reconciliado — Liam morre sorrindo sob a alvorada dourada.' },
+      { type: 'setFlag', flag: 'arc5_done', value: true },
       { type: 'ending' },
     ],
   },
@@ -1111,6 +1113,7 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
   },
   ...NAMEK_CUTSCENES,
   ...ARC3_CUTSCENES,
+  ...ARC4_CUTSCENES,
 };
 
 export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
@@ -1550,4 +1553,5 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
   ],
   ...NAMEK_DIALOGUES,
   ...ARC3_DIALOGUES,
+  ...ARC4_DIALOGUES,
 };

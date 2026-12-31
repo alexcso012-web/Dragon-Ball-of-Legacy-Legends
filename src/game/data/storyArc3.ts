@@ -736,6 +736,7 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'sky_cut', kind: 'family_dawn_sky', duration: 3.4 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Obrigada por tudo, Liam. Onde quer que esteja... nossa família nunca vai te esquecer.' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'smiling', text: 'Sob o céu dourado, o legado de Goku e Liam permanece vivo em Bulma, Trunks, Yoru, Abel, Gohan e Hana. Uma nova geração desperta — pronta para proteger o amanhã.' },
+      { type: 'setFlag', flag: 'arc3_epilogue_done', value: true },
       { type: 'ending' },
     ],
   },

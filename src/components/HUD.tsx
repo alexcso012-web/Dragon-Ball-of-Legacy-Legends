@@ -135,6 +135,22 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
             </div>
           </div>
 
+          {hud.activeStageGate && (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded border border-amber-400/70 bg-amber-950/55 px-2 py-0.5 text-[9px] font-bold text-amber-200">
+              <span className="truncate">{hud.activeStageGate.title.replace(/^Etapa \d+ · /, '')}</span>
+              <span className="font-mono-num shrink-0">
+                Obrig. {hud.activeStageGate.completedCount}/{hud.activeStageGate.totalCount}
+              </span>
+            </div>
+          )}
+
+          {hud.yoruSupportActive && (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded border border-emerald-400/70 bg-emerald-950/60 px-2 py-0.5 text-[9px] font-bold text-emerald-200">
+              <span>Suporte de Yoru Ativo</span>
+              <span>CURA + KI</span>
+            </div>
+          )}
+
           {hud.activeMealBuff && hud.activeMealBuff.remainingSec > 0 && (
             <div className="mt-1 flex items-center justify-between gap-2 rounded border border-emerald-500/60 bg-emerald-950/55 px-2 py-0.5 text-[9px] font-bold text-emerald-200">
               <span className="truncate">{hud.activeMealBuff.name}</span>
@@ -276,6 +292,13 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         </div>
       )}
 
+      {/* Buu Regeneration Warning */}
+      {hud.buuRegenNotice && !hud.letterbox && (
+        <div className="pointer-events-none fixed left-1/2 top-24 sm:top-20 -translate-x-1/2 rounded border border-pink-400/80 bg-pink-950/85 px-3.5 py-1 text-xs font-bold text-pink-200 shadow-lg">
+          {hud.buuRegenNotice}
+        </div>
+      )}
+
       {/* Center Area Banner */}
       {hud.areaBanner && (
         <div
@@ -403,7 +426,12 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
               !hud.unlockedSkills.includes('tempest_100') &&
               !hud.unlockedSkills.includes('trio_kamehameha') &&
               !hud.unlockedSkills.includes('rebirth_nova') &&
-              !hud.unlockedSkills.includes('crimson_breaker')
+              !hud.unlockedSkills.includes('crimson_breaker') &&
+              !hud.unlockedSkills.includes('shine_break_cannon') &&
+              !hud.unlockedSkills.includes('liabel_ikari_combo') &&
+              !hud.unlockedSkills.includes('dragon_pulse_ssj4') &&
+              !hud.unlockedSkills.includes('tempest_barrage_ssj4') &&
+              !hud.unlockedSkills.includes('dragon_fist_ssj4')
             }
           />
           {(hud.maxKaiokenUnlocked ?? 0) > 0 && hud.playableCharacter !== 'abel' && (

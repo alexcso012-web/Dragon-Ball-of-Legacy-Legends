@@ -2,7 +2,17 @@ export type GameScreen = 'title' | 'playing' | 'paused' | 'gameover' | 'ending';
 
 export type Direction = 'down' | 'up' | 'left' | 'right';
 
-export type TransformId = 'base' | 'ikari' | 'kaioken' | 'lssj' | 'lssj_fp' | 'lssj2';
+export type TransformId =
+  | 'base'
+  | 'ikari'
+  | 'kaioken'
+  | 'lssj'
+  | 'lssj_fp'
+  | 'lssj2'
+  | 'lssj3'
+  | 'ssj_ikari'
+  | 'lssj_ikari2'
+  | 'ssj4';
 
 export type CharacterId =
   | 'liam'
@@ -16,11 +26,17 @@ export type CharacterId =
   | 'liam_lssj'
   | 'liam_lssj_fp'
   | 'liam_lssj2'
+  | 'liam_lssj3'
+  | 'liam_ssj4'
+  | 'liam_reborn'
   | 'yoru'
   | 'yoru_holding_baby'
   | 'abel'
   | 'abel_lssj'
   | 'abel_lssj2'
+  | 'abel_ssj_ikari'
+  | 'liabel'
+  | 'liabel_lssj_ikari2'
   | 'goku'
   | 'goku_ssj'
   | 'goku_child'
@@ -69,7 +85,21 @@ export type CharacterId =
   | 'fighter_d'
   | 'villager_kid'
   | 'civilian_a'
-  | 'civilian_b';
+  | 'civilian_b'
+  | 'goten'
+  | 'bra'
+  | 'ayame'
+  | 'renji_kid'
+  | 'majin_buu'
+  | 'good_buu'
+  | 'buutenks'
+  | 'buuhan'
+  | 'kid_buu'
+  | 'vegetto'
+  | 'mr_satan'
+  | 'junior_fighter_a'
+  | 'junior_fighter_b'
+  | 'yoru_tourney_rival';
 
 export type Expression =
   | 'neutral'
@@ -105,7 +135,18 @@ export type StoryArc =
   | 'arc3_nova_geracao'
   | 'arc3_androids'
   | 'arc3_cell_games'
-  | 'arc3_epilogue';
+  | 'arc3_epilogue'
+  | 'arc4_seven_years'
+  | 'arc4_reunion'
+  | 'arc4_tournament_25'
+  | 'arc4_brothers_duel'
+  | 'arc4_kids_training'
+  | 'arc4_majin_buu'
+  | 'arc4_abel_ikari'
+  | 'arc4_buutenks'
+  | 'arc4_buuhan_fusion'
+  | 'arc4_kid_buu'
+  | 'arc4_epilogue_reborn';
 
 export type TileType =
   | 'grass'
@@ -270,7 +311,18 @@ export type EnemyKind =
   | 'android_20_boss'
   | 'cell_perfect_boss'
   | 'cell_jr_boss'
-  | 'cell_super_boss';
+  | 'cell_super_boss'
+  | 'junior_rival_a'
+  | 'junior_rival_b'
+  | 'yoru_rival_1'
+  | 'yoru_rival_2'
+  | 'abel_tourney25_base'
+  | 'abel_tourney25_lssj'
+  | 'abel_tourney25_lssj2'
+  | 'majin_buu_boss'
+  | 'buutenks_boss'
+  | 'buuhan_boss'
+  | 'kid_buu_boss';
 
 export interface EnemyArchetype {
   kind: EnemyKind;
@@ -384,6 +436,9 @@ export interface QuestDef {
   rewardItem?: string;
   visibleWhenFlag?: string;
   completedWhenFlag: string;
+  stageId?: string;
+  mandatoryForStage?: string;
+  involvedCharacters?: string[];
 }
 
 export interface DialogueChoice {
@@ -399,7 +454,7 @@ export interface DialogueChoice {
 }
 
 export interface DialogueContext {
-  playableCharacter: 'liam' | 'abel' | 'hana' | 'gohan';
+  playableCharacter: 'liam' | 'abel' | 'hana' | 'gohan' | 'yoru' | 'trunks_kid' | 'liabel';
   arc: StoryArc;
   lifeStage: 'child' | 'teen' | 'adult';
   datingBulma: boolean;
@@ -556,6 +611,15 @@ export type CutsceneAction =
         | 'trio_kamehameha_sky'
         | 'liam_sacrifice_sky'
         | 'family_dawn_sky'
+        | 'reunion_kiss_sky'
+        | 'lssj3_awaken_sky'
+        | 'ssj_ikari_sky'
+        | 'shine_break_sky'
+        | 'liabel_fusion_sky'
+        | 'genkidama_struggle_sky'
+        | 'ssj4_daima_sky'
+        | 'dragon_fist_sky'
+        | 'reborn_epilogue_sky'
         | 'none';
       duration: number;
       async?: boolean;
@@ -564,14 +628,18 @@ export type CutsceneAction =
   | { type: 'music'; track: string }
   | { type: 'ambience'; kind: 'night_forest' | 'indoor_warm' | 'none' }
   | { type: 'setFlag'; flag: string; value?: boolean }
-  | { type: 'setPlayable'; hero: 'liam' | 'abel' | 'hana' | 'gohan' }
+  | { type: 'setPlayable'; hero: 'liam' | 'abel' | 'hana' | 'gohan' | 'yoru' | 'trunks_kid' | 'liabel' }
   | { type: 'grantZenkai'; stage: number; powerLevel?: number }
   | { type: 'setKaioken'; level: 0 | 2 | 3 | 5 | 10 | 20 | 25; maxUnlocked?: 0 | 2 | 3 | 5 | 10 | 20 | 25 }
   | { type: 'unlockLssj' }
   | { type: 'unlockLssjFp' }
   | { type: 'unlockLssj2' }
+  | { type: 'unlockLssj3' }
   | { type: 'unlockAbelLssj' }
   | { type: 'unlockAbelLssj2' }
+  | { type: 'unlockAbelSsjIkari' }
+  | { type: 'unlockLiabelFusion' }
+  | { type: 'unlockSsj4' }
   | { type: 'fly_move'; actor: string; x: number; y: number; duration: number; dir?: Direction; async?: boolean }
   | { type: 'unlockSkill'; skillId: string }
   | { type: 'healFull' }
@@ -677,18 +745,48 @@ export interface SaveData {
   lssjUnlocked?: boolean;
   lssjFpUnlocked?: boolean;
   lssj2Unlocked?: boolean;
+  lssj3Unlocked?: boolean;
   abelLssjUnlocked?: boolean;
   abelLssj2Unlocked?: boolean;
+  ssjIkariUnlocked?: boolean;
+  lssjIkari2Unlocked?: boolean;
+  liabelUnlocked?: boolean;
+  ssj4Unlocked?: boolean;
   equippedTransform?: TransformId;
   namekDragonBalls?: number;
   liamDead?: boolean;
-  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan';
+  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan' | 'yoru' | 'trunks_kid' | 'liabel';
   datingBulma?: boolean;
   zOrbs?: number;
   skillLevels?: Record<string, number>;
   activeMealBuff?: ActiveMealBuff | null;
   trainingCompleted?: string[];
   settings: GameSettings;
+}
+
+export interface StageGateQuestRef {
+  id: string;
+  title: string;
+  completed: boolean;
+  locationName: string;
+  targetMap: string;
+  targetNpc?: string;
+  targetNpcName?: string;
+  involvedCharacters: string[];
+  objective: string;
+}
+
+export interface StageGateSnapshot {
+  stageId: string;
+  stageNumber: number;
+  title: string;
+  unlockCondition: string;
+  completedCount: number;
+  totalCount: number;
+  allMandatoryDone: boolean;
+  pendingQuests: StageGateQuestRef[];
+  completedQuests: StageGateQuestRef[];
+  missingSafetyWarnings: string[];
 }
 
 export interface HudSnapshot {
@@ -769,14 +867,19 @@ export interface HudSnapshot {
   collectiblesCount: number;
   damageTaken: number;
   playTimeSec: number;
-  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan';
+  playableCharacter?: 'liam' | 'abel' | 'hana' | 'gohan' | 'yoru' | 'trunks_kid' | 'liabel';
   kaiokenLevel?: number;
   maxKaiokenUnlocked?: number;
   lssjUnlocked?: boolean;
   lssjFpUnlocked?: boolean;
   lssj2Unlocked?: boolean;
+  lssj3Unlocked?: boolean;
   abelLssjUnlocked?: boolean;
   abelLssj2Unlocked?: boolean;
+  ssjIkariUnlocked?: boolean;
+  lssjIkari2Unlocked?: boolean;
+  liabelUnlocked?: boolean;
+  ssj4Unlocked?: boolean;
   lssjActive?: boolean;
   equippedTransform?: TransformId;
   activeTransform?: TransformId;
@@ -788,6 +891,11 @@ export interface HudSnapshot {
   kiDef?: number;
   activeMealBuff?: { name: string; remainingSec: number } | null;
   trainingHud?: { title: string; progress: number; target: number; timeLeft: number } | null;
+  activeStageGate?: StageGateSnapshot | null;
+  buuRegenNotice?: string | null;
+  yoruSupportActive?: boolean;
+  endingTitle?: string | null;
+  canContinueToArc4?: boolean;
   debugStats?: {
     fps: number;
     updateMs: number;

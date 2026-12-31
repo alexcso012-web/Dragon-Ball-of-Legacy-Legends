@@ -16,6 +16,7 @@ import { QUESTS } from '../game/data/quests';
 import { getStatUpgradePreview, type UpgradableAttr } from '../game/rules';
 import { deleteSlot, listSaveSlots } from '../game/save';
 import { parseAndValidateImportedSave, triggerSaveDownload } from '../game/saveIO';
+import { getActiveArc4StageGate } from '../game/stageGates';
 import type { GameSettings, SaveData, StoryArc, TransformId } from '../game/types';
 
 type Tab = 'status' | 'skills' | 'transforms' | 'items' | 'quests' | 'save' | 'settings';
@@ -568,6 +569,61 @@ export function MenuModal({
 
           {tab === 'quests' && (
             <div className="space-y-2.5">
+              {(() => {
+                const activeGate = getActiveArc4StageGate(save.flags, QUESTS, WORLD_MAPS);
+                if (!activeGate) return null;
+                return (
+                  <div className="rounded border-2 border-amber-400/85 bg-amber-950/30 p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-tight">
+                          {activeGate.title}
+                        </div>
+                        <div className="text-[11px] text-amber-100/90">
+                          {activeGate.unlockCondition}
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded border px-2 py-0.5 font-mono-num text-xs font-bold ${
+                          activeGate.allMandatoryDone
+                            ? 'border-emerald-400 bg-emerald-950/70 text-emerald-300'
+                            : 'border-amber-400 bg-slate-950/70 text-amber-200'
+                        }`}
+                      >
+                        Obrigatórias: {activeGate.completedCount}/{activeGate.totalCount}
+                      </span>
+                    </div>
+                    <div className="grid gap-1.5 sm:grid-cols-2 text-[11px]">
+                      {[...activeGate.completedQuests, ...activeGate.pendingQuests].map((mq) => (
+                        <div
+                          key={mq.id}
+                          className={`rounded border px-2 py-1 ${
+                            mq.completed
+                              ? 'border-emerald-700/70 bg-emerald-950/30 text-emerald-200'
+                              : 'border-slate-700 bg-slate-950/60 text-slate-200'
+                          }`}
+                        >
+                          <div className="font-bold truncate">
+                            {mq.completed ? '✓ ' : '• '}
+                            {mq.title}
+                          </div>
+                          {!mq.completed && (
+                            <div className="text-[10px] text-slate-400 truncate">
+                              {mq.locationName}
+                              {mq.involvedCharacters.length > 0 ? ` · ${mq.involvedCharacters.join(', ')}` : ''}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    {activeGate.missingSafetyWarnings.length > 0 && (
+                      <div className="rounded border border-rose-500/70 bg-rose-950/40 px-2.5 py-1 text-[10px] text-rose-200">
+                        Aviso de integridade: {activeGate.missingSafetyWarnings.join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {QUESTS.filter((q) => !q.visibleWhenFlag || save.flags[q.visibleWhenFlag]).map((q) => {
                 const done = Boolean(save.flags[q.completedWhenFlag]);
                 const tracked = save.trackedQuestId === q.id;
@@ -594,6 +650,17 @@ export function MenuModal({
                   arc3_androids: 13,
                   arc3_cell_games: 14,
                   arc3_epilogue: 15,
+                  arc4_seven_years: 16,
+                  arc4_reunion: 17,
+                  arc4_tournament_25: 18,
+                  arc4_brothers_duel: 19,
+                  arc4_kids_training: 20,
+                  arc4_majin_buu: 21,
+                  arc4_abel_ikari: 22,
+                  arc4_buutenks: 23,
+                  arc4_buuhan_fusion: 24,
+                  arc4_kid_buu: 25,
+                  arc4_epilogue_reborn: 26,
                 };
                 const earlierArcOpen =
                   !done && q.kind === 'side' && (arcRank[save.arc] ?? 0) > (arcRank[q.arc] ?? 0) + 1;

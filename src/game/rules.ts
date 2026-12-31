@@ -185,9 +185,42 @@ export const LSSJ2_MULTIPLIERS = {
   spd: 1.48,
 } as const;
 
+export const LSSJ3_MULTIPLIERS = {
+  str: 3.85,
+  kiPow: 3.78,
+  def: 2.1,
+  kiDef: 2.0,
+  spd: 1.62,
+} as const;
+
+export const SSJ_IKARI_MULTIPLIERS = {
+  str: 4.05,
+  kiPow: 3.95,
+  def: 2.25,
+  kiDef: 2.15,
+  spd: 1.66,
+} as const;
+
+export const LSSJ_IKARI2_MULTIPLIERS = {
+  str: 4.75,
+  kiPow: 4.68,
+  def: 2.55,
+  kiDef: 2.45,
+  spd: 1.76,
+} as const;
+
+export const SSJ4_MULTIPLIERS = {
+  str: 5.35,
+  kiPow: 5.25,
+  def: 2.8,
+  kiDef: 2.7,
+  spd: 1.84,
+} as const;
+
 export function getBaseCharacterFamily(id: string): string {
   if (id === 'liam' || id.startsWith('liam_')) return 'liam';
   if (id === 'abel' || id.startsWith('abel_')) return 'abel';
+  if (id === 'liabel' || id.startsWith('liabel_')) return 'liabel';
   if (id === 'goku' || id.startsWith('goku_')) return 'goku';
   if (id === 'bulma' || id.startsWith('bulma_')) return 'bulma';
   if (id === 'yoru' || id.startsWith('yoru_')) return 'yoru';
@@ -195,6 +228,7 @@ export function getBaseCharacterFamily(id: string): string {
   if (id === 'trunks_future' || id === 'trunks_kid') return 'trunks';
   if (id === 'frieza_1' || id === 'frieza_2' || id === 'frieza_3' || id === 'frieza_final' || id === 'frieza_wounded' || id === 'mecha_frieza') return 'frieza';
   if (id === 'cell_perfect' || id === 'cell_super') return 'cell';
+  if (id === 'majin_buu' || id === 'good_buu' || id === 'buutenks' || id === 'buuhan' || id === 'kid_buu') return 'buu';
   return id;
 }
 
@@ -567,9 +601,14 @@ export function validateSaveData(raw: unknown): SaveData | null {
     lssjUnlocked: Boolean(s.lssjUnlocked),
     lssjFpUnlocked: Boolean(s.lssjFpUnlocked),
     lssj2Unlocked: Boolean(s.lssj2Unlocked),
+    lssj3Unlocked: Boolean(s.lssj3Unlocked),
     abelLssjUnlocked: Boolean(s.abelLssjUnlocked),
     abelLssj2Unlocked: Boolean(s.abelLssj2Unlocked),
-    equippedTransform: (['base', 'ikari', 'kaioken', 'lssj', 'lssj_fp', 'lssj2'].includes(s.equippedTransform ?? '')
+    ssjIkariUnlocked: Boolean(s.ssjIkariUnlocked),
+    lssjIkari2Unlocked: Boolean(s.lssjIkari2Unlocked),
+    liabelUnlocked: Boolean(s.liabelUnlocked),
+    ssj4Unlocked: Boolean(s.ssj4Unlocked),
+    equippedTransform: (['base', 'ikari', 'kaioken', 'lssj', 'lssj_fp', 'lssj2', 'lssj3', 'ssj_ikari', 'lssj_ikari2', 'ssj4'].includes(s.equippedTransform ?? '')
       ? s.equippedTransform
       : s.lssjUnlocked
         ? 'lssj'
@@ -581,7 +620,12 @@ export function validateSaveData(raw: unknown): SaveData | null {
     namekDragonBalls: typeof s.namekDragonBalls === 'number' ? Math.max(0, Math.min(7, Math.floor(s.namekDragonBalls))) : 0,
     liamDead: Boolean(s.liamDead),
     playableCharacter:
-      s.playableCharacter === 'abel' || s.playableCharacter === 'hana' || s.playableCharacter === 'gohan'
+      s.playableCharacter === 'abel' ||
+      s.playableCharacter === 'hana' ||
+      s.playableCharacter === 'gohan' ||
+      s.playableCharacter === 'yoru' ||
+      s.playableCharacter === 'trunks_kid' ||
+      s.playableCharacter === 'liabel'
         ? s.playableCharacter
         : 'liam',
     datingBulma: Boolean(s.datingBulma),
@@ -625,7 +669,29 @@ export function getArcLabel(arc: StoryArc): string {
     case 'arc3_cell_games':
       return 'Arco 3 · Jogos de Cell';
     case 'arc3_epilogue':
-      return 'Epílogo Final · O Legado de Liam';
+      return 'Epílogo · O Legado de Liam';
+    case 'arc4_seven_years':
+      return 'Arco 4 · Sete Anos Depois';
+    case 'arc4_reunion':
+      return 'Arco 4 · O Reencontro';
+    case 'arc4_tournament_25':
+      return 'Arco 4 · 25º Torneio';
+    case 'arc4_brothers_duel':
+      return 'Arco 4 · Liam vs. Abel';
+    case 'arc4_kids_training':
+      return 'Arco 4 · Treino dos Pequenos';
+    case 'arc4_majin_buu':
+      return 'Arco 4 · Majin Buu';
+    case 'arc4_abel_ikari':
+      return 'Arco 4 · O Despertar do Ikari';
+    case 'arc4_buutenks':
+      return 'Arco 4 · Abel vs. Buutenks';
+    case 'arc4_buuhan_fusion':
+      return 'Arco 4 · Buuhan & Liabel';
+    case 'arc4_kid_buu':
+      return 'Arco 4 · Kid Buu';
+    case 'arc4_epilogue_reborn':
+      return 'Epílogo · O Lendário Renascido';
   }
 }
 
@@ -871,5 +937,23 @@ export function isNarrativePowerMatch(arc: StoryArc): number {
       return 1250000000;
     case 'arc3_epilogue':
       return 1500000000;
+    case 'arc4_seven_years':
+    case 'arc4_reunion':
+      return 1900000000;
+    case 'arc4_tournament_25':
+    case 'arc4_brothers_duel':
+    case 'arc4_kids_training':
+      return 2800000000;
+    case 'arc4_majin_buu':
+      return 8500000000;
+    case 'arc4_abel_ikari':
+    case 'arc4_buutenks':
+      return 9200000000;
+    case 'arc4_buuhan_fusion':
+      return 24000000000;
+    case 'arc4_kid_buu':
+      return 48000000000;
+    case 'arc4_epilogue_reborn':
+      return 52000000000;
   }
 }

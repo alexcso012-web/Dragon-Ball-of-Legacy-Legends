@@ -571,14 +571,114 @@ export const TRANSFORMATIONS: Record<TransformId, TransformationDef> = {
     kiDrainPerSec: 4.0,
     hpRecoilPerSec: 0.004,
   },
+  lssj3: {
+    id: 'lssj3',
+    name: 'Lendário Super Saiyajin 3',
+    shortLabel: 'LSSJ 3',
+    desc: 'Cabelo longo esmeralda-dourado e pressão descomunal que supera Goku nesta era. Domina Majin Buu, mas cobra um desgaste severo.',
+    requirements: 'Despertar contra Majin Buu (Arco 4 — Etapa 6)',
+    benefits: ['FOR ×4.85 · Poder de Ki ×4.78', 'DEF ×2.45 · KiDEF ×2.35', 'VEL ×1.76 · Rajadas sísmicas'],
+    costs: 'Drena ~7.2% do Ki máximo por segundo',
+    drawbacks: 'Recuo de HP contínuo e esgotamento rápido fora do Outro Mundo',
+    auraColor: '#6ee7b7',
+    accentColor: '#fde047',
+    strMult: 4.85,
+    kiPowMult: 4.78,
+    defMult: 2.45,
+    kiDefMult: 2.35,
+    spdMult: 1.76,
+    kiDrainPerSec: 7.2,
+    hpRecoilPerSec: 0.012,
+  },
+  ssj_ikari: {
+    id: 'ssj_ikari',
+    name: 'Super Saiyajin Ikari',
+    shortLabel: 'SSJ IKARI',
+    desc: 'Fusão natural entre SSJ Poder Total e a fúria controlada do Ikari. Caminho próprio de Abel que supera levemente o LSSJ3 de Liam.',
+    requirements: 'Arco 4 — Etapa 7 (Meditação, disciplina e perda de Hana)',
+    benefits: ['FOR ×5.05 · Poder de Ki ×4.95', 'DEF ×2.60 · KiDEF ×2.50', 'VEL ×1.80 · Contra-ataques precisos'],
+    costs: 'Drena ~4.8% do Ki máximo por segundo',
+    drawbacks: 'Exige foco emocional constante para não perder o controle',
+    auraColor: '#facc15',
+    accentColor: '#16a34a',
+    strMult: 5.05,
+    kiPowMult: 4.95,
+    defMult: 2.6,
+    kiDefMult: 2.5,
+    spdMult: 1.8,
+    kiDrainPerSec: 4.8,
+    hpRecoilPerSec: 0.005,
+  },
+  lssj_ikari2: {
+    id: 'lssj_ikari2',
+    name: 'Lendário SSJ Ikari 2',
+    shortLabel: 'IKARI 2',
+    desc: 'Forma exclusiva da fusão Liabel. Une o poder lendário de Liam e a fúria disciplinada de Abel com relâmpagos esmeralda-carmesim.',
+    requirements: 'Fusão Metamoru de Liam e Abel contra Buuhan (Arco 4 — Etapa 9)',
+    benefits: ['FOR ×5.85 · Poder de Ki ×5.75', 'DEF ×2.85 · KiDEF ×2.75', 'VEL ×1.92 · Aura bicolor lendária'],
+    costs: 'Drena ~5.6% do Ki máximo por segundo',
+    drawbacks: 'Reduz a duração estável da fusão em combate intenso',
+    auraColor: '#ef4444',
+    accentColor: '#4ade80',
+    strMult: 5.85,
+    kiPowMult: 5.75,
+    defMult: 2.85,
+    kiDefMult: 2.75,
+    spdMult: 1.92,
+    kiDrainPerSec: 5.6,
+    hpRecoilPerSec: 0.006,
+  },
+  ssj4: {
+    id: 'ssj4',
+    name: 'Super Saiyajin 4',
+    shortLabel: 'SSJ 4',
+    desc: 'O despertar final inspirado no visual Daima: cabelo e pelagem vermelha/magenta, olhos vermelhos e força primal absoluta.',
+    requirements: 'Conter a Genkidama contra Kid Buu (Arco 4 — Etapa 10)',
+    benefits: ['FOR ×6.45 · Poder de Ki ×6.35', 'DEF ×3.15 · KiDEF ×3.00', 'VEL ×2.05 · Pulso, Rajada e Golpe do Dragão'],
+    costs: 'Drena ~5.0% do Ki máximo por segundo',
+    drawbacks: 'Exige toda a força espiritual restante do guerreiro',
+    auraColor: '#f43f5e',
+    accentColor: '#fb7185',
+    strMult: 6.45,
+    kiPowMult: 6.35,
+    defMult: 3.15,
+    kiDefMult: 3.0,
+    spdMult: 2.05,
+    kiDrainPerSec: 5.0,
+    hpRecoilPerSec: 0.004,
+  },
 };
 
-export const TRANSFORM_ORDER: readonly TransformId[] = ['base', 'ikari', 'kaioken', 'lssj', 'lssj_fp', 'lssj2'];
+export const TRANSFORM_ORDER: readonly TransformId[] = [
+  'base',
+  'ikari',
+  'kaioken',
+  'lssj',
+  'lssj_fp',
+  'lssj2',
+  'lssj3',
+  'ssj_ikari',
+  'lssj_ikari2',
+  'ssj4',
+];
 
-export function isTransformUnlocked(
-  id: TransformId,
-  state: Pick<SaveData, 'flags' | 'maxKaiokenUnlocked' | 'lssjUnlocked' | 'lssjFpUnlocked' | 'lssj2Unlocked' | 'abelLssjUnlocked' | 'abelLssj2Unlocked' | 'playableCharacter'>
-): boolean {
+type TransformStateSlice = Pick<
+  SaveData,
+  | 'flags'
+  | 'maxKaiokenUnlocked'
+  | 'lssjUnlocked'
+  | 'lssjFpUnlocked'
+  | 'lssj2Unlocked'
+  | 'lssj3Unlocked'
+  | 'abelLssjUnlocked'
+  | 'abelLssj2Unlocked'
+  | 'ssjIkariUnlocked'
+  | 'lssjIkari2Unlocked'
+  | 'ssj4Unlocked'
+  | 'playableCharacter'
+>;
+
+export function isTransformUnlocked(id: TransformId, state: TransformStateSlice): boolean {
   const hero = state.playableCharacter ?? 'liam';
   switch (id) {
     case 'base':
@@ -597,12 +697,18 @@ export function isTransformUnlocked(
       return hero === 'abel'
         ? Boolean(state.abelLssj2Unlocked || state.flags?.abel_lssj2_unlocked)
         : Boolean(state.lssj2Unlocked || state.flags?.lssj2_unlocked || state.abelLssj2Unlocked || state.flags?.abel_lssj2_unlocked);
+    case 'lssj3':
+      return Boolean(state.lssj3Unlocked || state.flags?.lssj3_unlocked);
+    case 'ssj_ikari':
+      return Boolean(state.ssjIkariUnlocked || state.flags?.ssj_ikari_unlocked);
+    case 'lssj_ikari2':
+      return Boolean(state.lssjIkari2Unlocked || state.flags?.lssj_ikari2_unlocked);
+    case 'ssj4':
+      return Boolean(state.ssj4Unlocked || state.flags?.ssj4_unlocked);
   }
 }
 
-export function getUnlockedTransforms(
-  state: Pick<SaveData, 'flags' | 'maxKaiokenUnlocked' | 'lssjUnlocked' | 'lssjFpUnlocked' | 'lssj2Unlocked' | 'abelLssjUnlocked' | 'abelLssj2Unlocked' | 'playableCharacter'>
-): TransformId[] {
+export function getUnlockedTransforms(state: TransformStateSlice): TransformId[] {
   return TRANSFORM_ORDER.filter((id) => isTransformUnlocked(id, state));
 }
 

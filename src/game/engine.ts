@@ -39,8 +39,12 @@ import {
   grantXp,
   isSolidTile,
   LSSJ2_MULTIPLIERS,
+  LSSJ3_MULTIPLIERS,
   LSSJ_FP_MULTIPLIERS,
+  LSSJ_IKARI2_MULTIPLIERS,
   LSSJ_MULTIPLIERS,
+  SSJ4_MULTIPLIERS,
+  SSJ_IKARI_MULTIPLIERS,
   pickEnemyPolicy,
   resolveCircleRectCollision,
   spendSkillPoint,
@@ -49,6 +53,12 @@ import {
   type KaiokenTier,
   type UpgradableAttr,
 } from './rules';
+import {
+  ARC4_STAGE_GATES,
+  getActiveArc4StageGate,
+  getBlockingGateForCutscene,
+  getBlockingGateForPortal,
+} from './stageGates';
 import {
   beamsShouldClash,
   type BeamClashState,
@@ -459,10 +469,23 @@ export class GameEngine {
       | 'tempest_blast_sky'
       | 'trio_kamehameha_sky'
       | 'liam_sacrifice_sky'
-      | 'family_dawn_sky';
+      | 'family_dawn_sky'
+      | 'reunion_kiss_sky'
+      | 'lssj3_awaken_sky'
+      | 'ssj_ikari_sky'
+      | 'shine_break_sky'
+      | 'liabel_fusion_sky'
+      | 'genkidama_struggle_sky'
+      | 'ssj4_daima_sky'
+      | 'dragon_fist_sky'
+      | 'reborn_epilogue_sky';
     elapsed: number;
     dur: number;
   } | null = null;
+  private buuRegenTimer = 0;
+  private buuRegenNotice: { text: string; timer: number } | null = null;
+  private yoruSupportTimer = 0;
+  private yoruSupportActive = false;
 
   private dialogueQueue: DialogueLine[] = [];
   private dialogueIdx = 0;
@@ -773,6 +796,28 @@ export class GameEngine {
     this.save.liamDead = this.save.liamDead ?? false;
     this.save.playableCharacter = this.save.playableCharacter ?? 'liam';
     this.save.datingBulma = this.save.datingBulma ?? false;
+    let repairedArc3Epilogue = false;
+    let repairedArc4Epilogue = false;
+    if (
+      (this.save.flags.arc3_epilogue_started ||
+        (this.save.flags.arc3_cell_super_defeated && this.save.flags.game_completed)) &&
+      !this.save.flags.arc3_epilogue_done
+    ) {
+      this.save.flags.arc3_epilogue_done = true;
+      this.updateArcFromFlag('arc3_epilogue_done');
+      this.syncQuestCompletions();
+      repairedArc3Epilogue = true;
+    }
+    if (
+      this.save.flags.a4_s11_reborn_done &&
+      this.save.flags.game_completed &&
+      !this.save.flags.arc4_epilogue_done
+    ) {
+      this.save.flags.arc4_epilogue_done = true;
+      this.updateArcFromFlag('arc4_epilogue_done');
+      this.syncQuestCompletions();
+      repairedArc4Epilogue = true;
+    }
     if (this.save.flags.arc5_done && !this.save.flags.aftermath_started) {
       this.save.flags.game_completed = false;
       this.pendingCutsceneId = 'cs_aftermath_battlefield';
@@ -789,6 +834,12 @@ export class GameEngine {
     this.screen = 'playing';
     this.syncBodyState();
     gameAudio.sfx('save');
+    if (repairedArc3Epilogue || repairedArc4Epilogue) {
+      this.saveGame('autosave', false);
+      if (repairedArc3Epilogue && !this.save.flags.arc4_started) {
+        this.showToast('Progresso da Saga Cell restaurado! Fale com Bulma ou siga no pátio para iniciar a Saga Buu (Arco 4).');
+      }
+    }
     this.emitHud();
   }
 
@@ -834,6 +885,25 @@ export class GameEngine {
     this.syncBodyState();
     this.showToast('Exploração livre liberada! Descubra todos os segredos.');
     this.emitHud();
+  }
+
+  public continueToArc4() {
+    this.screen = 'playing';
+    this.pKneeling = false;
+    this.pTransformed = false;
+    this.pLssjActive = false;
+    this.pActiveTransform = 'base';
+    this.pKaiokenLevel = 0;
+    this.save.playableCharacter = 'liam';
+    this.save.flags.arc4_started = true;
+    this.save.flags.arc4_unlocked = true;
+    this.save.arc = 'arc4_seven_years';
+    this.save.stats.hp = this.getEffectiveStats().maxHp;
+    this.save.stats.ki = this.getEffectiveStats().maxKi;
+    this.loadMap('briefs_home', 11, 10, 'down', true);
+    this.syncBodyState();
+    this.saveGame('autosave', false);
+    this.startCutscene('cs_arc4_01_seven_years_intro');
   }
 
   public setPaused(paused: boolean) {
@@ -1266,8 +1336,50 @@ export class GameEngine {
       def = Math.round(def * 1.12);
       kiDef = Math.round(kiDef * 1.16);
       spd = Math.round(spd * 1.12);
+    } else if (this.save.playableCharacter === 'yoru') {
+      str = Math.round(str * 1.08);
+      kiPow = Math.round(kiPow * 1.12);
+      def = Math.round(def * 1.18);
+      kiDef = Math.round(kiDef * 1.22);
+      spd = Math.round(spd * 1.24);
+    } else if (this.save.playableCharacter === 'trunks_kid') {
+      str = Math.round(str * 1.12);
+      kiPow = Math.round(kiPow * 1.1);
+      def = Math.round(def * 1.05);
+      kiDef = Math.round(kiDef * 1.05);
+      spd = Math.round(spd * 1.22);
+    } else if (this.save.playableCharacter === 'liabel') {
+      str = Math.round(str * 1.48);
+      kiPow = Math.round(kiPow * 1.5);
+      def = Math.round(def * 1.35);
+      kiDef = Math.round(kiDef * 1.38);
+      spd = Math.round(spd * 1.36);
     }
-    if (this.pActiveTransform === 'lssj2') {
+    if (this.pActiveTransform === 'ssj4') {
+      str = Math.round(str * (SSJ4_MULTIPLIERS.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (SSJ4_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
+      def = Math.round(def * SSJ4_MULTIPLIERS.def);
+      kiDef = Math.round(kiDef * SSJ4_MULTIPLIERS.kiDef);
+      spd = Math.round(spd * SSJ4_MULTIPLIERS.spd);
+    } else if (this.pActiveTransform === 'lssj_ikari2') {
+      str = Math.round(str * (LSSJ_IKARI2_MULTIPLIERS.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (LSSJ_IKARI2_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
+      def = Math.round(def * LSSJ_IKARI2_MULTIPLIERS.def);
+      kiDef = Math.round(kiDef * LSSJ_IKARI2_MULTIPLIERS.kiDef);
+      spd = Math.round(spd * LSSJ_IKARI2_MULTIPLIERS.spd);
+    } else if (this.pActiveTransform === 'ssj_ikari') {
+      str = Math.round(str * (SSJ_IKARI_MULTIPLIERS.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (SSJ_IKARI_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
+      def = Math.round(def * SSJ_IKARI_MULTIPLIERS.def);
+      kiDef = Math.round(kiDef * SSJ_IKARI_MULTIPLIERS.kiDef);
+      spd = Math.round(spd * SSJ_IKARI_MULTIPLIERS.spd);
+    } else if (this.pActiveTransform === 'lssj3') {
+      str = Math.round(str * (LSSJ3_MULTIPLIERS.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (LSSJ3_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
+      def = Math.round(def * LSSJ3_MULTIPLIERS.def);
+      kiDef = Math.round(kiDef * LSSJ3_MULTIPLIERS.kiDef);
+      spd = Math.round(spd * LSSJ3_MULTIPLIERS.spd);
+    } else if (this.pActiveTransform === 'lssj2') {
       str = Math.round(str * (LSSJ2_MULTIPLIERS.str + tree.lssjDmgBonus));
       kiPow = Math.round(kiPow * (LSSJ2_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
       def = Math.round(def * LSSJ2_MULTIPLIERS.def);
@@ -1297,17 +1409,29 @@ export class GameEngine {
 
   private getPlayerSpriteId(): CharacterId {
     if (this.save.playableCharacter === 'abel') {
+      if (this.pActiveTransform === 'ssj_ikari') return 'abel_ssj_ikari';
       if (this.pActiveTransform === 'lssj2') return 'abel_lssj2';
       if (this.pActiveTransform === 'lssj' || this.pActiveTransform === 'lssj_fp' || this.pLssjActive) return 'abel_lssj';
       return 'abel';
     }
+    if (this.save.playableCharacter === 'liabel') {
+      if (this.pActiveTransform === 'lssj_ikari2' || this.pActiveTransform === 'lssj2' || this.pLssjActive) {
+        return 'liabel_lssj_ikari2';
+      }
+      return 'liabel';
+    }
+    if (this.save.playableCharacter === 'yoru') return 'yoru';
+    if (this.save.playableCharacter === 'trunks_kid') return 'trunks_kid';
     if (this.save.playableCharacter === 'hana') return 'hana';
     if (this.save.playableCharacter === 'gohan') return 'gohan';
+    if (this.pActiveTransform === 'ssj4') return 'liam_ssj4';
+    if (this.pActiveTransform === 'lssj3') return 'liam_lssj3';
     if (this.pActiveTransform === 'lssj2') return 'liam_lssj2';
     if (this.pActiveTransform === 'lssj_fp') return 'liam_lssj_fp';
     if (this.pLssjActive || this.pActiveTransform === 'lssj') return 'liam_lssj';
     if (this.pTransformed || this.pActiveTransform === 'ikari') return 'liam_ikari';
     if (this.pKaiokenLevel > 0) return 'liam_kaioken';
+    if (this.save.flags.a4_s11_reborn_done || this.save.flags.arc4_epilogue_done) return 'liam_reborn';
     if (this.save.flags.liam_kimono_torn && !this.save.flags.arc3_started) return 'liam_torn';
     if (this.save.lifeStage === 'child') return 'liam_child';
     if (this.save.lifeStage === 'teen') return 'liam_teen';
@@ -1641,6 +1765,24 @@ export class GameEngine {
     if (changed) {
       this.save.rewardedQuests = Array.from(rewarded);
     }
+    this.syncArc4StageExitFlags();
+  }
+
+  private syncArc4StageExitFlags() {
+    const flags = this.save.flags;
+    if (!flags.arc4_started) return;
+    for (const gate of ARC4_STAGE_GATES) {
+      if (gate.entryFlag && !flags[gate.entryFlag]) continue;
+      if (flags[gate.exitFlag]) continue;
+      const allMandatoryDone = gate.mandatoryQuestIds.every((qid) => {
+        const q = QUESTS.find((item) => item.id === qid);
+        return q ? Boolean(flags[q.completedWhenFlag]) : false;
+      });
+      if (allMandatoryDone) {
+        flags[gate.exitFlag] = true;
+        this.updateArcFromFlag(gate.exitFlag);
+      }
+    }
   }
 
   private clearCutsceneVisuals() {
@@ -1689,6 +1831,14 @@ export class GameEngine {
   private startCutscene(id: string) {
     const cs = CUTSCENES[id];
     if (!cs) return;
+    const blocking = getBlockingGateForCutscene(id, this.save.flags, QUESTS);
+    if (blocking) {
+      this.showToast(
+        `Bloqueado! Conclua as missões obrigatórias da ${blocking.gate.title} (${blocking.status.completedCount}/${blocking.status.totalCount}) antes de avançar.`
+      );
+      this.emitHud();
+      return;
+    }
     this.prepareForCutscene();
     this.activeCutscene = cs;
     this.csIndex = 0;
@@ -2318,14 +2468,22 @@ export class GameEngine {
         this.csIndex += 1;
         break;
       }
-      case 'ending':
+      case 'ending': {
+        const endFlag = this.activeCutscene?.onCompleteFlag;
         this.activeCutscene = null;
+        if (endFlag) {
+          this.save.flags[endFlag] = true;
+          this.updateArcFromFlag(endFlag);
+        }
+        this.syncQuestCompletions();
+        this.refreshMapEntities();
         this.save.flags.game_completed = true;
         this.saveGame('autosave', false);
         this.screen = 'ending';
         this.syncBodyState();
         this.emitHud();
         return;
+      }
       case 'wait':
         this.csActionTimer = action.duration;
         this.csIndex += 1;
@@ -2342,6 +2500,14 @@ export class GameEngine {
           this.showBanner('AGORA JOGÁVEL: HANA', 'Instinto Selvagem Saiyajin', 2.4);
         } else if (action.hero === 'gohan') {
           this.showBanner('AGORA JOGÁVEL: GOHAN', 'Herdeiro da Força', 2.4);
+        } else if (action.hero === 'yoru') {
+          this.showBanner('AGORA JOGÁVEL: YORU', 'A Despedida da Mestra no 25º Torneio', 2.6);
+        } else if (action.hero === 'trunks_kid') {
+          this.showBanner('AGORA JOGÁVEL: TRUNKS', 'Final do Torneio Infantil', 2.6);
+        } else if (action.hero === 'liabel') {
+          this.showBanner('AGORA JOGÁVEL: LIABEL', 'A Fusão Metamoru dos Irmãos!', 2.8);
+          this.save.liabelUnlocked = true;
+          this.save.flags.liabel_unlocked = true;
         } else {
           this.showBanner('AGORA JOGÁVEL: LIAM', 'Retorno do Guerreiro', 2.4);
         }
@@ -2469,6 +2635,79 @@ export class GameEngine {
         this.showBanner('ABEL · LSSJ 2', 'Raios da Fúria Protetora!', 3.2);
         this.csIndex += 1;
         break;
+      case 'unlockLssj3':
+        this.save.lssj3Unlocked = true;
+        this.save.flags.lssj3_unlocked = true;
+        this.save.equippedTransform = 'lssj3';
+        this.pActiveTransform = 'lssj3';
+        this.pLssjActive = true;
+        this.pTransformed = true;
+        this.pKaiokenLevel = 0;
+        this.save.stats.powerLevelNarrative = Math.max(this.save.stats.powerLevelNarrative, 980000000);
+        this.emitParticles(this.px, this.py - 12, 80, '#fde047', 310, 6.2);
+        this.triggerFlash('#fef9c3', 0.85);
+        this.addTrauma(0.95);
+        gameAudio.sfx('power_up_lssj');
+        gameAudio.playMusic('lssj');
+        this.showBanner('LENDÁRIO SUPER SAIYAJIN 3', 'Poder Ofensivo Supremo · Dreno Elevado!', 3.4);
+        this.csIndex += 1;
+        break;
+      case 'unlockAbelSsjIkari':
+        this.save.ssjIkariUnlocked = true;
+        this.save.flags.ssj_ikari_unlocked = true;
+        if (this.save.playableCharacter === 'abel') {
+          this.save.equippedTransform = 'ssj_ikari';
+          this.pActiveTransform = 'ssj_ikari';
+          this.pLssjActive = true;
+          this.pTransformed = true;
+        }
+        this.emitParticles(this.px, this.py - 12, 84, '#f59e0b', 320, 6.4);
+        this.triggerFlash('#fef3c7', 0.88);
+        this.addTrauma(0.96);
+        gameAudio.sfx('power_up_lssj');
+        this.showBanner('ABEL · SSJ IKARI', 'SSJ Poder Total + Ikari — Além do LSSJ3!', 3.4);
+        this.csIndex += 1;
+        break;
+      case 'unlockLiabelFusion':
+        this.save.liabelUnlocked = true;
+        this.save.lssjIkari2Unlocked = true;
+        this.save.flags.liabel_unlocked = true;
+        this.save.flags.lssj_ikari2_unlocked = true;
+        this.save.playableCharacter = 'liabel';
+        this.save.equippedTransform = 'lssj_ikari2';
+        this.pActiveTransform = 'lssj_ikari2';
+        this.pLssjActive = true;
+        this.pTransformed = true;
+        this.pKaiokenLevel = 0;
+        this.emitParticles(this.px, this.py - 12, 88, '#ef4444', 330, 6.5);
+        this.triggerFlash('#fecaca', 0.9);
+        this.addTrauma(0.98);
+        gameAudio.sfx('power_up_lssj');
+        this.showBanner('LIABEL · LSSJ IKARI 2', 'A Fusão Suprema de Liam e Abel!', 3.4);
+        this.csIndex += 1;
+        break;
+      case 'unlockSsj4':
+        this.save.ssj4Unlocked = true;
+        this.save.flags.ssj4_unlocked = true;
+        this.save.playableCharacter = 'liam';
+        this.save.equippedTransform = 'ssj4';
+        this.pActiveTransform = 'ssj4';
+        this.pLssjActive = true;
+        this.pTransformed = true;
+        this.pKaiokenLevel = 0;
+        this.save.stats.powerLevelNarrative = Math.max(this.save.stats.powerLevelNarrative, 2500000000);
+        for (const sk of ['dragon_pulse_ssj4', 'tempest_barrage_ssj4', 'dragon_fist_ssj4']) {
+          if (!this.save.unlockedSkills.includes(sk)) this.save.unlockedSkills.push(sk);
+        }
+        this.save.equippedSpecial = 'dragon_fist_ssj4';
+        this.emitParticles(this.px, this.py - 12, 96, '#dc2626', 350, 6.8);
+        this.triggerFlash('#fee2e2', 0.92);
+        this.addTrauma(1.0);
+        gameAudio.sfx('power_up_lssj');
+        gameAudio.playMusic('final_battle');
+        this.showBanner('SUPER SAIYAJIN 4', 'O Poder Instintivo Carmesim Desperta!', 3.6);
+        this.csIndex += 1;
+        break;
       case 'sfx':
         gameAudio.sfx(action.id);
         this.csIndex += 1;
@@ -2523,6 +2762,28 @@ export class GameEngine {
       this.save.arc = 'arc3_epilogue';
     } else if (flag === 'namek_dragon_balls_gathered') {
       this.save.namekDragonBalls = 7;
+    } else if (flag === 'arc4_started') {
+      this.save.arc = 'arc4_seven_years';
+    } else if (flag === 'arc4_s01_done') {
+      this.save.arc = 'arc4_reunion';
+    } else if (flag === 'arc4_s02_done') {
+      this.save.arc = 'arc4_tournament_25';
+    } else if (flag === 'arc4_s03_done') {
+      this.save.arc = 'arc4_brothers_duel';
+    } else if (flag === 'arc4_s04_done') {
+      this.save.arc = 'arc4_kids_training';
+    } else if (flag === 'arc4_s05_done') {
+      this.save.arc = 'arc4_majin_buu';
+    } else if (flag === 'arc4_s06_done') {
+      this.save.arc = 'arc4_abel_ikari';
+    } else if (flag === 'arc4_s07_done') {
+      this.save.arc = 'arc4_buutenks';
+    } else if (flag === 'arc4_s08_done') {
+      this.save.arc = 'arc4_buuhan_fusion';
+    } else if (flag === 'arc4_s09_done') {
+      this.save.arc = 'arc4_kid_buu';
+    } else if (flag === 'arc4_s10_done') {
+      this.save.arc = 'arc4_epilogue_reborn';
     }
   }
 
@@ -2540,6 +2801,10 @@ export class GameEngine {
     if (this.toast) {
       this.toast.timer -= dt;
       if (this.toast.timer <= 0) this.toast = null;
+    }
+    if (this.buuRegenNotice) {
+      this.buuRegenNotice.timer -= dt;
+      if (this.buuRegenNotice.timer <= 0) this.buuRegenNotice = null;
     }
 
     // Typewriter reveal ticks smoothly even during pause? No, only playing.
@@ -2679,6 +2944,28 @@ export class GameEngine {
         this.respawnCheckTimer = 0;
         this.refreshMapEntities();
       }
+
+      // Active Yoru support during Buuhan & Kid Buu battles (Arco 4)
+      const supportFight = this.enemies.some(
+        (e) => (e.kind === 'buuhan_boss' || e.kind === 'kid_buu_boss') && e.state !== 'ko'
+      );
+      this.yoruSupportActive =
+        supportFight && Boolean(this.save.flags.a4_yoru_support_enabled || this.save.flags.a4_s10_yoru_done);
+      if (this.yoruSupportActive) {
+        this.yoruSupportTimer += dt;
+        if (this.yoruSupportTimer >= 5.5) {
+          this.yoruSupportTimer = 0;
+          const eff = this.getEffectiveStats();
+          const hpHeal = Math.max(12, Math.round(eff.maxHp * 0.08));
+          const kiHeal = Math.max(12, Math.round(eff.maxKi * 0.14));
+          this.save.stats.hp = Math.min(eff.maxHp, this.save.stats.hp + hpHeal);
+          this.save.stats.ki = Math.min(eff.maxKi, this.save.stats.ki + kiHeal);
+          this.emitParticles(this.px, this.py - 12, 14, '#86efac', 110, 3.6);
+          this.spawnFloat(this.px, this.py - 36, `SUPORTE YORU +${hpHeal} HP`, '#86efac', false);
+        }
+      } else {
+        this.yoruSupportTimer = 0;
+      }
     }
 
     this.updateNpcs(dt);
@@ -2802,6 +3089,21 @@ export class GameEngine {
         this.showToast('Kaioken desativado — limite físico atingido!');
       }
     }
+    if (this.pActiveTransform === 'lssj3') {
+      // LSSJ3: colossal offensive power with heavy Ki drain & mild physical recoil
+      const effDrain = 5.4 * tree.ikariDrainMult * kiDrainMult * dt;
+      this.save.stats.ki = Math.max(0, this.save.stats.ki - effDrain);
+      if (this.save.stats.hp > eff.maxHp * 0.12) {
+        this.save.stats.hp = Math.max(eff.maxHp * 0.12, this.save.stats.hp - eff.maxHp * 0.008 * dt);
+      }
+      if (Math.random() < 0.35) {
+        this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 12, 1, '#fde047', 85, 3.4);
+      }
+    } else if (this.pActiveTransform === 'ssj4') {
+      if (Math.random() < 0.38) {
+        this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 12, 1, '#ef4444', 95, 3.6);
+      }
+    }
     if ((this.pTransformed || this.pLssjActive || this.pActiveTransform !== 'base') && this.save.stats.ki <= 0.5) {
       this.pTransformed = false;
       this.pLssjActive = false;
@@ -2809,15 +3111,24 @@ export class GameEngine {
       this.showToast('Transformação desativada (Ki esgotado).');
       gameAudio.playMusic(this.map.music);
     }
+    const auraColor =
+      this.pActiveTransform === 'ssj4'
+        ? '#dc2626'
+        : this.pActiveTransform === 'lssj_ikari2'
+          ? '#f87171'
+          : this.pActiveTransform === 'ssj_ikari'
+            ? '#f59e0b'
+            : this.pActiveTransform === 'lssj3'
+              ? '#fde047'
+              : this.pLssjActive
+                ? '#34d399'
+                : this.pKaiokenLevel > 0
+                  ? '#ef4444'
+                  : this.pTransformed
+                    ? '#4ade80'
+                    : '#7dd3fc';
     if (this.pCharging && this.save.stats.ki > prevKi && Math.random() < 0.35) {
-      this.emitParticles(
-        this.px + (Math.random() - 0.5) * 20,
-        this.py - 8,
-        1,
-        this.pLssjActive ? '#34d399' : this.pKaiokenLevel > 0 ? '#ef4444' : this.pTransformed ? '#4ade80' : '#7dd3fc',
-        35,
-        3
-      );
+      this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 8, 1, auraColor, 35, 3);
     }
 
     // Dodge movement override
@@ -2830,7 +3141,7 @@ export class GameEngine {
         dir: this.pdir,
         life: 0.2,
         maxLife: 0.2,
-        color: this.pLssjActive ? '#34d399' : this.pKaiokenLevel > 0 ? '#ef4444' : this.pTransformed ? '#4ade80' : '#38bdf8',
+        color: auraColor,
       });
     } else if (this.pAttackTimer > 0) {
       this.pAttackTimer -= dt;
@@ -3351,6 +3662,96 @@ export class GameEngine {
     const kiEff = computeKiEfficiencyMult(eff.kiPow, eff.maxKi);
     const scaledKiPow = kiPow * tree.kiPowMult;
     const eq = this.save.equippedSpecial;
+    if (
+      (eq === 'shine_break_cannon' ||
+        eq === 'liabel_ikari_combo' ||
+        eq === 'dragon_pulse_ssj4' ||
+        eq === 'tempest_barrage_ssj4' ||
+        eq === 'dragon_fist_ssj4') &&
+      this.save.unlockedSkills.includes(eq)
+    ) {
+      const sk = SKILLS[eq];
+      const check = consumeKi(this.save.stats.ki, Math.max(14, Math.round(sk.kiCost * tree.kiCostMult * kiEff)));
+      if (!check.ok) {
+        this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', sk.color);
+        return;
+      }
+      this.save.stats.ki = check.ki;
+      this.pSpecialCooldown = sk.cooldown * tree.specialCdMult;
+      this.specialSpamCount = Math.min(6, this.specialSpamCount + 1);
+      this.specialSpamDecay = 4.6;
+      const dv = this.dirVector(this.pdir);
+      const angle = Math.atan2(dv.y, dv.x);
+      const diffPlayer = getDifficultyMultiplier(this.settings.difficulty, 'player');
+      if (eq === 'tempest_barrage_ssj4') {
+        for (let idx = -2; idx <= 2; idx++) {
+          const ang = angle + idx * 0.12;
+          this.projectiles.push({
+            x: this.px + Math.cos(ang) * 18,
+            y: this.py - 10 + Math.sin(ang) * 14,
+            vx: Math.cos(ang) * 440,
+            vy: Math.sin(ang) * 440,
+            radius: 11,
+            damage: Math.round(scaledKiPow * 1.18 * diffPlayer),
+            friendly: true,
+            life: 1.0,
+            color: sk.color,
+            coreColor: '#fef08a',
+            kind: 'dragon',
+          });
+        }
+        this.triggerFlash('#fecaca', 0.45);
+        this.addTrauma(0.68);
+      } else if (eq === 'dragon_pulse_ssj4') {
+        this.projectiles.push({
+          x: this.px + dv.x * 20,
+          y: this.py - 10 + dv.y * 14,
+          vx: dv.x * 460,
+          vy: dv.y * 460,
+          radius: 18,
+          damage: Math.round(scaledKiPow * 2.85 * diffPlayer),
+          friendly: true,
+          life: 1.15,
+          color: sk.color,
+          coreColor: '#fee2e2',
+          kind: 'dragon',
+        });
+        this.triggerFlash('#fee2e2', 0.52);
+        this.addTrauma(0.75);
+      } else {
+        this.beams.push({
+          x: this.px + dv.x * 16,
+          y: this.py - 10 + dv.y * 12,
+          angle,
+          length: eq === 'dragon_fist_ssj4' ? 430 : 395,
+          width: eq === 'dragon_fist_ssj4' ? 54 : 44,
+          life: 0.92,
+          maxLife: 0.92,
+          color: sk.color,
+          damage: Math.round(scaledKiPow * (eq === 'dragon_fist_ssj4' ? 3.25 : 2.75) * diffPlayer),
+          friendly: true,
+          tickTimer: 0,
+          skillName: sk.name,
+        });
+        this.shockwaves.push({
+          x: this.px,
+          y: this.py,
+          radius: 16,
+          maxRadius: eq === 'dragon_fist_ssj4' ? 140 : 112,
+          life: 0.46,
+          maxLife: 0.46,
+          damage: 0,
+          color: eq === 'shine_break_cannon' ? '#facc15' : '#ef4444',
+          hitPlayer: true,
+        });
+        this.triggerFlash(eq === 'shine_break_cannon' ? '#fef08a' : '#fecaca', 0.62);
+        this.addTrauma(eq === 'dragon_fist_ssj4' ? 0.9 : 0.76);
+      }
+      this.emitParticles(this.px, this.py - 12, 42, sk.color, 250, 5.2);
+      this.spawnFloat(this.px, this.py - 44, `${sk.name.toUpperCase()}!`, sk.color, true);
+      gameAudio.sfx('power_up_lssj');
+      return;
+    }
     if (eq === 'rebirth_nova' && this.save.unlockedSkills.includes('rebirth_nova')) {
       const check = consumeKi(this.save.stats.ki, Math.max(16, Math.round(SKILLS.rebirth_nova.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
@@ -3643,7 +4044,22 @@ export class GameEngine {
       return;
     }
 
-    const minKi = equipped === 'lssj2' ? 42 : equipped === 'lssj_fp' ? 32 : equipped === 'lssj' ? 35 : 25;
+    const minKi =
+      equipped === 'lssj3'
+        ? 50
+        : equipped === 'ssj4'
+          ? 44
+          : equipped === 'lssj_ikari2'
+            ? 46
+            : equipped === 'ssj_ikari'
+              ? 40
+              : equipped === 'lssj2'
+                ? 42
+                : equipped === 'lssj_fp'
+                  ? 32
+                  : equipped === 'lssj'
+                    ? 35
+                    : 25;
     if (this.save.stats.ki < minKi) {
       this.showToast(`Precisa de pelo menos ${minKi} de Ki para ${TRANSFORMATIONS[equipped].name}.`);
       return;
@@ -3653,11 +4069,19 @@ export class GameEngine {
     this.pKaiokenLevel = 0;
     this.save.kaiokenLevel = 0;
     this.pTransformed = true;
-    this.pLssjActive = equipped === 'lssj' || equipped === 'lssj_fp' || equipped === 'lssj2';
+    this.pLssjActive =
+      equipped === 'lssj' ||
+      equipped === 'lssj_fp' ||
+      equipped === 'lssj2' ||
+      equipped === 'lssj3' ||
+      equipped === 'ssj_ikari' ||
+      equipped === 'lssj_ikari2' ||
+      equipped === 'ssj4';
     const def = TRANSFORMATIONS[equipped];
-    this.triggerFlash(def.auraColor, equipped === 'lssj2' ? 0.68 : 0.5);
-    this.addTrauma(equipped === 'lssj2' ? 0.85 : 0.65);
-    this.emitParticles(this.px, this.py - 12, equipped === 'lssj2' ? 56 : 42, def.auraColor, 240, 5.2);
+    const intense = equipped === 'lssj2' || equipped === 'lssj3' || equipped === 'ssj_ikari' || equipped === 'lssj_ikari2' || equipped === 'ssj4';
+    this.triggerFlash(def.auraColor, intense ? 0.72 : 0.5);
+    this.addTrauma(intense ? 0.88 : 0.65);
+    this.emitParticles(this.px, this.py - 12, intense ? 64 : 42, def.auraColor, 250, 5.4);
     if (this.pLssjActive) {
       this.emitParticles(this.px, this.py - 12, 22, def.accentColor, 195, 4);
       gameAudio.sfx('power_up_lssj');
@@ -3933,6 +4357,35 @@ export class GameEngine {
         if (e.attackPatternIdx === 1) return 'barrage';
         if (e.attackPatternIdx === 2) return 'slam';
         return p >= 2 ? 'guard' : 'charge';
+      case 'junior_rival_a':
+      case 'junior_rival_b':
+        return e.attackPatternIdx % 2 === 0 ? 'charge' : 'melee';
+      case 'yoru_rival_1':
+      case 'yoru_rival_2':
+        if (e.attackPatternIdx === 1) return 'guard';
+        return dist > 78 ? 'ranged' : 'charge';
+      case 'abel_tourney25_base':
+      case 'abel_tourney25_lssj':
+      case 'abel_tourney25_lssj2':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'barrage';
+        return dist > 80 ? 'charge' : 'melee';
+      case 'majin_buu_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
+        return 'charge';
+      case 'buutenks_boss':
+      case 'buuhan_boss':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'guard';
+        return 'slam';
+      case 'kid_buu_boss':
+        if (e.attackPatternIdx === 0) return 'barrage';
+        if (e.attackPatternIdx === 1) return 'charge';
+        if (e.attackPatternIdx === 2) return 'beam';
+        return 'slam';
       default:
         return dist > 78 ? 'ranged' : 'melee';
     }
@@ -3961,6 +4414,29 @@ export class GameEngine {
       }
 
       if (e.arch.behavior === 'dummy') continue;
+
+      // Majin Buu real regeneration mechanic (prominent for majin_buu_boss vs LSSJ3)
+      if (
+        e.kind === 'majin_buu_boss' ||
+        e.kind === 'buutenks_boss' ||
+        e.kind === 'buuhan_boss' ||
+        e.kind === 'kid_buu_boss'
+      ) {
+        const regenInterval = e.kind === 'majin_buu_boss' ? 4.8 : 7.5;
+        const regenPct = e.kind === 'majin_buu_boss' ? 0.14 : 0.06;
+        if (e.hp > 0 && e.hp < e.maxHp * 0.88) {
+          this.buuRegenTimer += dt;
+          if (this.buuRegenTimer >= regenInterval) {
+            this.buuRegenTimer = 0;
+            const healAmt = Math.max(25, Math.round(e.maxHp * regenPct));
+            e.hp = Math.min(e.maxHp, e.hp + healAmt);
+            this.emitParticles(e.x, e.y - 14, 22, '#f9a8d4', 110, 4.2);
+            this.spawnFloat(e.x, e.y - 40, `REGEN +${healAmt}`, '#f472b6', true);
+            this.buuRegenNotice = { text: `${e.arch.name} regenerou +${healAmt} HP!`, timer: 2.4 };
+            gameAudio.sfx('pickup');
+          }
+        }
+      }
 
       const dx = this.px - e.x;
       const dy = this.py - e.y;
@@ -4080,9 +4556,15 @@ export class GameEngine {
     const projCol =
       e.kind === 'great_ape_vegeta_boss'
         ? '#ef4444'
-        : e.kind === 'abel_return_boss' || e.kind === 'abel_tournament'
-          ? '#a855f7'
-          : '#f97316';
+        : e.kind === 'majin_buu_boss' || e.kind === 'buutenks_boss' || e.kind === 'buuhan_boss' || e.kind === 'kid_buu_boss'
+          ? '#f472b6'
+          : e.kind === 'abel_return_boss' ||
+              e.kind === 'abel_tournament' ||
+              e.kind === 'abel_tourney25_base' ||
+              e.kind === 'abel_tourney25_lssj' ||
+              e.kind === 'abel_tourney25_lssj2'
+            ? '#a855f7'
+            : '#f97316';
 
     if (attack === 'guard') {
       e.state = 'guard';
@@ -4529,6 +5011,16 @@ export class GameEngine {
 
     for (const portal of this.map.portals) {
       if (ptx >= portal.x && ptx <= portal.x + portal.w && pty >= portal.y && pty <= portal.y + portal.h) {
+        const blocking = getBlockingGateForPortal(portal.id, this.save.flags, QUESTS);
+        if (blocking) {
+          this.showToast(
+            `Etapa bloqueada! Conclua ${blocking.status.completedCount}/${blocking.status.totalCount} missões obrigatórias da ${blocking.gate.title}.`
+          );
+          const dv = this.dirVector(portal.direction);
+          this.px -= dv.x * 26;
+          this.py -= dv.y * 26;
+          return;
+        }
         if (portal.requiredFlag && !this.save.flags[portal.requiredFlag]) {
           this.showToast(portal.blockedMessage ?? 'Este caminho está bloqueado por enquanto.');
           const dv = this.dirVector(portal.direction);
@@ -5499,7 +5991,16 @@ export class GameEngine {
       | 'tempest_blast_sky'
       | 'trio_kamehameha_sky'
       | 'liam_sacrifice_sky'
-      | 'family_dawn_sky',
+      | 'family_dawn_sky'
+      | 'reunion_kiss_sky'
+      | 'lssj3_awaken_sky'
+      | 'ssj_ikari_sky'
+      | 'shine_break_sky'
+      | 'liabel_fusion_sky'
+      | 'genkidama_struggle_sky'
+      | 'ssj4_daima_sky'
+      | 'dragon_fist_sky'
+      | 'reborn_epilogue_sky',
     p: number
   ) {
     const w = this.viewW;
@@ -6216,6 +6717,140 @@ export class GameEngine {
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.fillText(title, w * 0.5, h * 0.18);
+    } else if (
+      kind === 'reunion_kiss_sky' ||
+      kind === 'lssj3_awaken_sky' ||
+      kind === 'ssj_ikari_sky' ||
+      kind === 'shine_break_sky' ||
+      kind === 'liabel_fusion_sky' ||
+      kind === 'genkidama_struggle_sky' ||
+      kind === 'ssj4_daima_sky' ||
+      kind === 'dragon_fist_sky' ||
+      kind === 'reborn_epilogue_sky'
+    ) {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      if (kind === 'reunion_kiss_sky' || kind === 'reborn_epilogue_sky') {
+        grad.addColorStop(0, kind === 'reborn_epilogue_sky' ? '#09090b' : '#312e81');
+        grad.addColorStop(0.5, kind === 'reborn_epilogue_sky' ? '#7f1d1d' : '#f472b6');
+        grad.addColorStop(1, '#fef08a');
+      } else if (kind === 'lssj3_awaken_sky') {
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.5, '#15803d');
+        grad.addColorStop(1, '#fde047');
+      } else if (kind === 'ssj_ikari_sky' || kind === 'shine_break_sky') {
+        grad.addColorStop(0, '#020617');
+        grad.addColorStop(0.45, '#b45309');
+        grad.addColorStop(1, '#fef08a');
+      } else if (kind === 'liabel_fusion_sky') {
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(0.5, '#15803d');
+        grad.addColorStop(1, '#dc2626');
+      } else if (kind === 'genkidama_struggle_sky') {
+        grad.addColorStop(0, '#0c4a6e');
+        grad.addColorStop(0.55, '#0284c7');
+        grad.addColorStop(1, '#1e1b4b');
+      } else {
+        grad.addColorStop(0, '#1c0505');
+        grad.addColorStop(0.5, '#991b1b');
+        grad.addColorStop(1, '#fbbf24');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Dynamic speedlines / aura burst
+      const cx = w * 0.5;
+      const cy = h * 0.56;
+      const burstR = 46 + p * 185;
+      const rad = ctx.createRadialGradient(cx, cy, 8, cx, cy, burstR);
+      rad.addColorStop(0, 'rgba(255,255,255,0.92)');
+      rad.addColorStop(
+        0.45,
+        kind === 'genkidama_struggle_sky'
+          ? 'rgba(56,189,248,0.75)'
+          : kind === 'lssj3_awaken_sky'
+            ? 'rgba(74,222,128,0.75)'
+            : kind === 'ssj_ikari_sky' || kind === 'shine_break_sky'
+              ? 'rgba(250,204,21,0.78)'
+              : 'rgba(239,68,68,0.75)'
+      );
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, burstR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sprite centerpiece per sky cut
+      ctx.save();
+      if (kind === 'reunion_kiss_sky') {
+        ctx.translate(cx - 28, cy + 36);
+        ctx.scale(2.2, 2.2);
+        drawCharacterSprite(ctx, 'liam', 0, 0, 'right', 0, { smiling: true, time: t });
+        ctx.restore();
+        ctx.save();
+        ctx.translate(cx + 28, cy + 36);
+        ctx.scale(2.2, 2.2);
+        drawCharacterSprite(ctx, 'bulma', 0, 0, 'left', 0, { smiling: true, time: t });
+      } else if (kind === 'lssj3_awaken_sky') {
+        ctx.translate(cx, cy + 44);
+        ctx.scale(2.8, 2.8);
+        drawCharacterSprite(ctx, 'liam_lssj3', 0, 0, 'down', 0, { charging: true, lssj: true, lssj2: true, time: t });
+      } else if (kind === 'ssj_ikari_sky' || kind === 'shine_break_sky') {
+        ctx.translate(kind === 'shine_break_sky' ? w * 0.28 : cx, cy + 42);
+        ctx.scale(2.6, 2.6);
+        drawCharacterSprite(ctx, 'abel_ssj_ikari', 0, 0, kind === 'shine_break_sky' ? 'right' : 'down', 0, {
+          charging: true,
+          attacking: kind === 'shine_break_sky',
+          lssj: true,
+          time: t,
+        });
+      } else if (kind === 'liabel_fusion_sky') {
+        ctx.translate(cx, cy + 46);
+        ctx.scale(2.8, 2.8);
+        drawCharacterSprite(ctx, 'liabel_lssj_ikari2', 0, 0, 'down', 0, { charging: true, lssj: true, lssj2: true, time: t });
+      } else if (kind === 'genkidama_struggle_sky') {
+        ctx.translate(cx, cy + 62);
+        ctx.scale(2.4, 2.4);
+        drawCharacterSprite(ctx, 'liam', 0, 0, 'up', 0, { charging: true, time: t });
+      } else if (kind === 'ssj4_daima_sky') {
+        ctx.translate(cx, cy + 48);
+        ctx.scale(3.0, 3.0);
+        drawCharacterSprite(ctx, 'liam_ssj4', 0, 0, 'down', 0, { charging: true, time: t });
+      } else if (kind === 'dragon_fist_sky') {
+        // Golden spiraling dragon trail behind SSJ4 Liam
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        for (let sx = 0; sx < w * Math.min(1, p * 1.25); sx += 16) {
+          const sy = cy + Math.sin(sx * 0.035 - t * 24) * 38;
+          if (sx === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.translate(w * (0.2 + p * 0.56), cy + 18);
+        ctx.scale(2.6, 2.6);
+        drawCharacterSprite(ctx, 'liam_ssj4', 0, 0, 'right', 0, { attacking: true, time: t });
+      } else {
+        ctx.translate(cx, cy + 48);
+        ctx.scale(2.9, 2.9);
+        drawCharacterSprite(ctx, 'liam_reborn', 0, 0, 'down', 0, { smiling: true, time: t });
+      }
+      ctx.restore();
+
+      const labelMap: Record<string, string> = {
+        reunion_kiss_sky: 'O REENCONTRO · LIAM & BULMA',
+        lssj3_awaken_sky: 'LENDÁRIO SUPER SAIYAJIN 3',
+        ssj_ikari_sky: 'ABEL · SUPER SAIYAJIN IKARI',
+        shine_break_sky: 'SHINE BREAK CANNON!',
+        liabel_fusion_sky: 'FUSÃO METAMORU · LIABEL',
+        genkidama_struggle_sky: 'A GENKIDAMA DESVIADA!',
+        ssj4_daima_sky: 'DESPERTAR · SUPER SAIYAJIN 4',
+        dragon_fist_sky: 'GOLPE DO DRAGÃO!',
+        reborn_epilogue_sky: 'O LENDÁRIO RENASCIDO · 「再生」',
+      };
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillText(labelMap[kind] ?? '', w * 0.5, h * 0.14);
     } else {
       // Seasonal time-lapse montage window over Yoru's home!
       const isSpring = kind === 'home_seasons_spring';
@@ -6507,6 +7142,11 @@ export class GameEngine {
       lssjUnlocked: this.save.lssjUnlocked ?? false,
       lssjFpUnlocked: this.save.lssjFpUnlocked ?? false,
       lssj2Unlocked: this.save.lssj2Unlocked ?? false,
+      lssj3Unlocked: this.save.lssj3Unlocked ?? false,
+      ssjIkariUnlocked: this.save.ssjIkariUnlocked ?? false,
+      lssjIkari2Unlocked: this.save.lssjIkari2Unlocked ?? false,
+      liabelUnlocked: this.save.liabelUnlocked ?? false,
+      ssj4Unlocked: this.save.ssj4Unlocked ?? false,
       abelLssjUnlocked: this.save.abelLssjUnlocked ?? false,
       abelLssj2Unlocked: this.save.abelLssj2Unlocked ?? false,
       lssjActive: this.pLssjActive,
@@ -6521,6 +7161,15 @@ export class GameEngine {
       activeMealBuff: this.save.activeMealBuff
         ? { name: this.save.activeMealBuff.name, remainingSec: Math.ceil(this.save.activeMealBuff.remainingSec) }
         : null,
+      activeStageGate: getActiveArc4StageGate(this.save.flags, QUESTS, WORLD_MAPS),
+      buuRegenNotice: this.buuRegenNotice?.text ?? null,
+      yoruSupportActive: this.yoruSupportActive,
+      endingTitle: this.save.flags.arc4_epilogue_done
+        ? 'O LENDÁRIO RENASCIDO'
+        : this.save.flags.arc3_epilogue_done
+          ? 'LEGADO DA NOVA GERAÇÃO'
+          : 'LEGADO DE NAMEKUSEI',
+      canContinueToArc4: Boolean(this.save.flags.arc3_epilogue_done && !this.save.flags.arc4_started),
       trainingHud: this.activeTraining
         ? {
             title: this.activeTraining.title,
