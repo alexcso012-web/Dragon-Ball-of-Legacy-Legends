@@ -258,8 +258,9 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'move', actor: 'cs_ab_13', x: 15.6, y: 10.4, duration: 0.6, dir: 'right' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'emotional', useKeyPortrait: true, text: 'Nunca mais, Hana. Você não é uma arma de ninguém aqui. Se um dia quiser partir, a porta está aberta... mas eu gostaria muito que ficasse.' },
       { type: 'emote', actor: 'cs_hn_13', emote: 'heart', duration: 0.9 },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Abel... amigo. Proteger... lar.' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Meses de paciência transformam o medo em confiança entre os dois guerreiros adultos. Mas um novo aviso do futuro rompe a tranquilidade...' },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: '(Pousa a mão sobre o punho ainda enfaixado de Abel, respirando devagar.) Aqui... coração quieto. Abel... lar.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Então vamos proteger esse silêncio juntos. Eu nunca mais vou deixar o mundo gritar mais alto que a sua paz.' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Meses de paciência transformam o medo em confiança entre os dois guerreiros. Do lado de fora, porém, uma sombra artificial já mede o poder da Terra...' },
       { type: 'remove', actor: 'cs_ab_13' },
       { type: 'remove', actor: 'cs_hn_13' },
     ],
@@ -496,7 +497,10 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'effect', kind: 'shake', duration: 0.45 },
       { type: 'effect', kind: 'aura_burst', x: 12.2, y: 8.5, color: '#86efac', duration: 0.5 },
       { type: 'effect', kind: 'aura_burst', x: 15.2, y: 8.5, color: '#84cc16', duration: 0.5 },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj_fp', expression: 'determined', useKeyPortrait: true, text: 'Prepare-se, Cell — este ringue será o seu limite!' },
+      { type: 'dialogue', speaker: 'Cell Perfeito', character: 'cell_perfect', expression: 'smiling', text: 'Sinta como até o chão treme quando dois poderes perfeitos respiram no mesmo ringue. A plateia inteira — e sua família ali atrás — está assistindo.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Não cai na provocação dele, Liam! Ele quer testar sua fúria antes de mostrar tudo!' },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'determined', text: 'Liam... forte. Nós... aqui.' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj_fp', expression: 'determined', useKeyPortrait: true, text: 'Eu ouvi vocês. Prepare-se, Cell — este ringue será o seu limite!' },
       { type: 'camera', x: 13.5, y: 8.5, reset: true, duration: 0.35 },
       { type: 'startBoss', spawnId: 'boss_cell_perfect' },
     ],
@@ -892,6 +896,12 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
         expression: postSacrifice ? 'sad' : 'affectionate',
         useKeyPortrait: true,
         text,
+        choices: [
+          ...(flags.arc4_started && !flags.s_a4_yoru_tea_done
+            ? [{ label: 'Tomar chá de bambu e recordar o vale (Opcional)', setFlag: 's_a4_yoru_tea_done', affection: 1, bondKey: 'yoruBond' as const }]
+            : []),
+          { label: 'Obrigado por tudo, mãe.' },
+        ],
       },
     ];
   },
@@ -933,6 +943,9 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
           : []),
         ...(!flags.side_arc3_hana_trust_done && flags.arc3_hana_lessons_done
           ? [{ label: 'Caminhar sob as estrelas com Abel e Hana', startCutscene: 'cs_side_arc3_hana_trust_walk', affection: 1, bondKey: 'abelBond' as const }]
+          : []),
+        ...(flags.arc4_started && !flags.arc4_hana_dead && !flags.s_a4_hana_garden_done
+          ? [{ label: 'Cuidar das flores para o amanhã (Opcional)', setFlag: 's_a4_hana_garden_done', affection: 1, bondKey: 'abelBond' as const }]
           : []),
         { label: 'Sorrir para Hana.' },
       ],

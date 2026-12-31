@@ -22,7 +22,7 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Sete anos de paz se passaram desde os Jogos de Cell. A Terra cresceu, as crianças ficaram mais fortes... e Abel e Hana agora formam um casal maduro, unidos há sete anos.' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Pronta para mais um round, Hana? Prometo não pegar leve hoje só porque é nosso aniversário de sete anos.' },
       { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'determined', text: 'Quem deveria se preocupar com o placar é você, Abel. Desde que aprendi a ler seus ombros, sua esquerda está aberta.' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Antes de seguir para o 25º Torneio, cumpra todas as 5 missões obrigatórias da Etapa 1 com Abel, Hana, Trunks, Yoru e Gohan.' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Aproveite esta manhã tranquila na Residência Briefs para conversar com Abel, Hana, Trunks, Yoru e Gohan antes de partir para o 25º Torneio.' },
       { type: 'camera', x: 12, y: 9.5, zoom: 1.0, reset: true, duration: 0.5 },
     ],
   },
@@ -110,7 +110,7 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 2 — O REENCONTRO ----------
   cs_arc4_03_reunion_intro: {
     id: 'cs_arc4_03_reunion_intro',
-    title: 'Etapa 2 · O Reencontro',
+    title: 'O Reencontro',
     onCompleteFlag: 'arc4_reunion_seen',
     actions: [
       { type: 'music', track: 'emotional' },
@@ -217,7 +217,7 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 3 — 25º TORNEIO DE ARTES MARCIAIS ----------
   cs_arc4_09_tourney_arrival: {
     id: 'cs_arc4_09_tourney_arrival',
-    title: 'Etapa 3 · 25º Torneio Mundial',
+    title: '25º Torneio Mundial',
     onCompleteFlag: 'arc4_wt25_arrived',
     actions: [
       { type: 'music', track: 'tournament' },
@@ -319,7 +319,7 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 4 — LIAM VS. ABEL (3 FASES) ----------
   cs_arc4_14_brothers_intro: {
     id: 'cs_arc4_14_brothers_intro',
-    title: 'Etapa 4 · Liam vs. Abel (Fase 1: Base)',
+    title: 'Liam vs. Abel (Fase 1: Base)',
     onCompleteFlag: 'arc4_duel_base_start',
     actions: [
       { type: 'music', track: 'battle' },
@@ -381,11 +381,11 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 5 — TREINO DE TRUNKS E GOTEN & DESPEDIDA DE GOKU ----------
   cs_arc4_18_lookout_kids_intro: {
     id: 'cs_arc4_18_lookout_kids_intro',
-    title: 'Etapa 5 · Plataforma Celeste',
+    title: 'Plataforma Celeste',
     onCompleteFlag: 'arc4_lookout_intro_seen',
     actions: [
       { type: 'music', track: 'peace' },
-      { type: 'banner', title: 'ETAPA 5 · TREINAMENTO', subtitle: 'Trunks e Goten na Plataforma Celeste', duration: 2.6 },
+      { type: 'banner', title: 'PLATAFORMA CELESTE', subtitle: 'O Treino de Trunks e Goten', duration: 2.6 },
       { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'smiling', text: 'Antes de uma ameaça nova aparecer, vamos passar tudo que pudermos para o Trunks e o Goten!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'happy', useKeyPortrait: true, text: 'Cada um ensina do seu jeito: eu cuido de base e controle, o Abel cobra postura e precisão.' },
       { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'determined', text: 'Beleza! Quem dominar primeiro vai ser o líder!' },
@@ -412,11 +412,11 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 6 — LIAM VS. MAJIN BUU (LSSJ3) ----------
   cs_arc4_22_buu_threat_intro: {
     id: 'cs_arc4_22_buu_threat_intro',
-    title: 'Etapa 6 · O Despertar de Majin Buu',
+    title: 'O Despertar de Majin Buu',
     onCompleteFlag: 'arc4_buu_intro_seen',
     actions: [
       { type: 'music', track: 'tension' },
-      { type: 'banner', title: 'ETAPA 6 · MAJIN BUU', subtitle: 'A Ameaça de Regeneração Infinita', duration: 2.8 },
+      { type: 'banner', title: 'MAJIN BUU', subtitle: 'A Ameaça de Regeneração Infinita', duration: 2.8 },
       { type: 'effect', kind: 'shake', duration: 0.5 },
       { type: 'dialogue', speaker: 'Majin Buu', character: 'majin_buu', expression: 'happy', text: 'Buu gostou de lutar! Você parece forte... Buu quer ver seu máximo!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Eu não tenho mais muito tempo na Terra... então vou mostrar algo além do LSSJ2 para ganhar tempo!' },
@@ -474,11 +474,11 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 7 — ABEL E O DESPERTAR DO IKARI ----------
   cs_arc4_26_abel_training_intro: {
     id: 'cs_arc4_26_abel_training_intro',
-    title: 'Etapa 7 · O Caminho de Abel',
+    title: 'O Caminho de Abel',
     onCompleteFlag: 'arc4_abel_arc_seen',
     actions: [
       { type: 'music', track: 'aftermath' },
-      { type: 'banner', title: 'ETAPA 7 · O DESPERTAR', subtitle: 'Abel Busca Sua Própria Forma', duration: 2.6 },
+      { type: 'banner', title: 'O DESPERTAR', subtitle: 'Abel Busca Sua Própria Forma', duration: 2.6 },
       { type: 'setPlayable', hero: 'abel' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'O LSSJ3 não é meu estilo. Eu sempre fui disciplina e fúria controlada. Se eu quiser parar Majin Buu, preciso domar o Ikari por completo.' },
       { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: 'Então pare de tentar correr atrás da sombra do seu irmão. Medite, ouça sua própria energia... e não deixe a raiva te cegar.' },
@@ -492,11 +492,16 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'a4_s7_meditation_done',
     actions: [
       { type: 'music', track: 'origin_night' },
-      { type: 'tint', tint: 'dawn', alpha: 0.25, duration: 0.8 },
-      { type: 'effect', kind: 'aura_burst', x: 18, y: 13, color: '#4ade80', duration: 0.9 },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'neutral', useKeyPortrait: true, text: '...A raiva não é inimiga. Quando eu grito sem rumo, ela me devora. Quando eu respiro e escolho quem proteger... ela vira foco.' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'No silêncio absoluto da Plataforma Celeste, Abel sente o SSJ Poder Total e o poder primal do Ikari começarem a se tocar em harmonia.' },
-      { type: 'wait', duration: 0.5 },
+      { type: 'tint', tint: 'dawn', alpha: 0.28, duration: 0.9 },
+      { type: 'camera', x: 18, y: 13, zoom: 1.9, duration: 0.65 },
+      { type: 'effect', kind: 'aura_burst', x: 18, y: 13, color: '#4ade80', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'tired', useKeyPortrait: true, text: '*Fecha os olhos sobre o mármore frio. A respiração desacelera até ouvir o vento cruzar o templo.* ...Durante anos eu treinei para alcançar o Liam. Sempre com medo de ficar para trás.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'neutral', useKeyPortrait: true, text: 'A raiva não é inimiga. Quando eu grito sem rumo, ela me devora. Quando eu respiro e lembro por que luto... por quem eu quero voltar para casa... ela vira foco.' },
+      { type: 'effect', kind: 'aura_burst', x: 18, y: 13, color: '#facc15', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'smiling', text: '*Observando à distância.* Ele finalmente parou de lutar contra o próprio Ki. Essa calma vai pesar tanto quanto um trovão.' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'No silêncio absoluto da Plataforma Celeste, Abel sente o SSJ Poder Total e a força primal do Ikari se tocarem em harmonia pela primeira vez.' },
+      { type: 'camera', x: 12, y: 10, zoom: 1.0, reset: true, duration: 0.55 },
+      { type: 'wait', duration: 0.4 },
     ],
   },
 
@@ -507,12 +512,19 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
     actions: [
       { type: 'music', track: 'sad' },
       { type: 'tint', tint: 'crimson', alpha: 0.35, duration: 0.7 },
+      { type: 'camera', x: 8, y: 10, zoom: 2.0, duration: 0.5 },
       { type: 'effect', kind: 'explosion', x: 8, y: 10, duration: 0.9 },
       { type: 'effect', kind: 'shake', duration: 0.55 },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'injured', text: 'A-Abel... eu consegui tirar as crianças do caminho... não me arrependo de nada...' },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'crying', useKeyPortrait: true, text: 'HANA!! NÃO!! Segura minha mão — por favor, não fecha os olhos! EU PROMETI QUE IA TE PROTEGER!' },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Você me deu sete anos felizes, Abel... *toca o rosto dele* ...não se perca na escuridão. Eu acredito em você...' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'sad', text: 'Diante da dor mais profunda de sua vida, o coração de Abel silencia por um instante... antes de rugir em uma luz jamais vista.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'shocked', useKeyPortrait: true, text: 'Uma rajada perdida atravessou a nuvem—! HANA, SAI DAÍ!!' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'sad', text: 'Antes que o grito de Abel alcance o vento, Hana se lança à frente dos pequenos sobreviventes e absorve o impacto com o próprio corpo.' },
+      { type: 'effect', kind: 'smoke', x: 8, y: 10, duration: 0.9, async: true },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'injured', text: '*Cai nos braços de Abel, tentando sorrir mesmo ferida.* A-Abel... eu consegui tirar as crianças do caminho... não me arrependo de nada...' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'crying', useKeyPortrait: true, text: 'HANA!! NÃO!! Segura minha mão — por favor, não fecha os olhos! Olha pra mim! EU PROMETI QUE IA TE PROTEGER! Eu não posso perder você!' },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: '*Toca o rosto dele com os dedos trêmulos.* Ei... lembra daquela manhã no jardim? Você me deu sete anos felizes, Abel... mais do que eu jamais sonhei.' },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'crying', text: 'Não se perca na escuridão por minha causa. Promete... que vai proteger todo mundo... e voltar a sorrir um dia. Eu acredito em você...' },
+      { type: 'effect', kind: 'light_burst', x: 8, y: 10, color: '#fef3c7', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'sad', text: 'A mão de Hana desliza em silêncio. O mundo inteiro parece perder o som — até o coração de Abel rugir em uma dor e uma clareza jamais vistas.' },
+      { type: 'camera', x: 12, y: 10, zoom: 1.0, reset: true, duration: 0.6 },
     ],
   },
 
@@ -522,11 +534,15 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'ssj_ikari_unlocked',
     actions: [
       { type: 'music', track: 'lssj' },
+      { type: 'tint', tint: 'storm', alpha: 0.35, duration: 0.5 },
+      { type: 'effect', kind: 'shake', duration: 0.6 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'crying', useKeyPortrait: true, text: '*Com os punhos cerrados, ergue o rosto molhado para o céu partido por raios.* Eu ouvi você, Hana... eu não vou deixar a dor me cegar.' },
       { type: 'sky_cut', kind: 'ssj_ikari_sky', duration: 3.6 },
       { type: 'unlockAbelSsjIkari' },
-      { type: 'effect', kind: 'lssj_lightning', color: '#facc15', duration: 1.1 },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel_ssj_ikari', expression: 'determined', useKeyPortrait: true, text: 'Eu não vou enlouquecer... eu vou HONRAR a memória da Hana! SSJ Poder Total + Ikari... SUPER SAIYAJIN IKARI!' },
-      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'shocked', text: 'Impossível... a pressão controlada dele está levemente ACIMA do LSSJ3 de Liam!' },
+      { type: 'effect', kind: 'lssj_lightning', color: '#facc15', duration: 1.2 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel_ssj_ikari', expression: 'determined', useKeyPortrait: true, text: 'Cada segundo que eu vivi ao seu lado vira força agora! SSJ Poder Total... Ikari... SUPER SAIYAJIN IKARI!!' },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'shocked', text: '*Recua meio passo sob a pressão do ar.* Impossível... não há loucura nenhuma nesse olhar. A energia controlada dele acaba de superar o LSSJ3 de Liam!' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'determined', text: 'Banhado em ouro selvagem e eletricidade esmeralda, Abel promete honrar o último pedido de Hana contra Majin Buu.' },
       { type: 'setFlag', flag: 'arc4_s07_done' },
     ],
   },
@@ -534,11 +550,11 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 8 — ABEL VS. BUUTENKS ----------
   cs_arc4_30_buutenks_intro: {
     id: 'cs_arc4_30_buutenks_intro',
-    title: 'Etapa 8 · Abel vs. Buutenks',
+    title: 'Abel vs. Buutenks',
     onCompleteFlag: 'arc4_buutenks_intro_seen',
     actions: [
       { type: 'music', track: 'battle' },
-      { type: 'banner', title: 'ETAPA 8 · BUUTENKS', subtitle: 'A Vingança Disciplinada de Abel', duration: 2.6 },
+      { type: 'banner', title: 'BUUTENKS', subtitle: 'A Vingança Disciplinada de Abel', duration: 2.6 },
       { type: 'effect', kind: 'smoke', x: 14, y: 10, color: '#f472b6', duration: 0.6 },
       { type: 'dialogue', speaker: 'Buutenks', character: 'buutenks', expression: 'happy', text: 'Olha só quem voltou mais bravinho! Quer mesmo enfrentar a fusão perfeita?' },
       { type: 'effect', kind: 'lssj_lightning', color: '#facc15', duration: 0.7 },
@@ -579,11 +595,11 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 9 — BUUHAN, VEGETTO & FUSÃO LIABEL ----------
   cs_arc4_33_buuhan_return_intro: {
     id: 'cs_arc4_33_buuhan_return_intro',
-    title: 'Etapa 9 · União dos Guerreiros Z',
+    title: 'União dos Guerreiros Z',
     onCompleteFlag: 'a4_s9_return_done',
     actions: [
       { type: 'music', track: 'hero' },
-      { type: 'banner', title: 'ETAPA 9 · BUUHAN', subtitle: 'Goku e Liam Retornam Definitivamente!', duration: 2.8 },
+      { type: 'banner', title: 'BUUHAN', subtitle: 'Goku e Liam Retornam Definitivamente!', duration: 2.8 },
       { type: 'effect', kind: 'light_burst', x: 10, y: 9, color: '#38bdf8', duration: 0.8 },
       { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'determined', text: 'Chegamos bem na hora! O poder de Buuhan está absurdamente alto!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Abel! Você ficou mais forte que eu... obrigado por segurar tudo enquanto eu estava fora!' },
@@ -654,7 +670,7 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
   // ---------- ETAPA 10 — KID BUU & SSJ4 DAIMA ----------
   cs_arc4_38_kid_buu_intro: {
     id: 'cs_arc4_38_kid_buu_intro',
-    title: 'Etapa 10 · Planeta dos Kaioshins',
+    title: 'Planeta dos Kaioshins',
     onCompleteFlag: 'arc4_kr_arrived',
     actions: [
       { type: 'music', track: 'final_battle' },
@@ -812,7 +828,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'crying',
           useKeyPortrait: true,
           text: 'Liam... é mesmo você na minha frente?!',
-          choices: [{ label: 'Abraçar e beijar Bulma (Etapa 2)', startCutscene: 'cs_arc4_04_liam_bulma_kiss' }],
+          choices: [{ label: 'Abraçar e beijar Bulma', startCutscene: 'cs_arc4_04_liam_bulma_kiss' }],
         },
       ];
     }
@@ -824,7 +840,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'crying',
           useKeyPortrait: true,
           text: 'Seu corpo está começando a brilhar de novo... não vai agora sem se despedir...',
-          choices: [{ label: 'Ver a despedida de Liam (Etapa 6)', startCutscene: 'cs_arc4_25_liam_farewell' }],
+          choices: [{ label: 'Ver a despedida de Liam', startCutscene: 'cs_arc4_25_liam_farewell' }],
         },
       ];
     }
@@ -840,7 +856,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           character: 'trunks_kid',
           expression: 'happy',
           text: 'Ei! Quer ver o quanto eu cresci aos oito anos?',
-          choices: [{ label: 'Conversar com Trunks (Etapa 1)', startCutscene: 'cs_arc4_01d_trunks_check' }],
+          choices: [{ label: 'Conversar com Trunks', startCutscene: 'cs_arc4_01d_trunks_check' }],
         },
       ];
     }
@@ -851,7 +867,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           character: 'trunks_kid',
           expression: 'shocked',
           text: 'Você... é mesmo o meu pai?!',
-          choices: [{ label: 'Reencontro Pai e Filho (Etapa 2)', startCutscene: 'cs_arc4_05_liam_trunks' }],
+          choices: [{ label: 'Reencontro Pai e Filho', startCutscene: 'cs_arc4_05_liam_trunks' }],
         },
       ];
     }
@@ -862,7 +878,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           character: 'trunks_kid',
           expression: 'smiling',
           text: 'Dez anos passaram voando! O Renji tá ficando teimoso demais — já quer me desafiar toda manhã!',
-          choices: [{ label: 'Conversar com Trunks (Epílogo)', setFlag: 'a4_s11_trunks_done' }],
+          choices: [{ label: 'Conversar com Trunks', setFlag: 'a4_s11_trunks_done' }],
         },
       ];
     }
@@ -879,7 +895,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'smiling',
           useKeyPortrait: true,
           text: 'Sente aqui, querido. Tenho uma novidade sobre o 25º Torneio.',
-          choices: [{ label: 'Tomar chá com Yoru (Etapa 1)', startCutscene: 'cs_arc4_01e_yoru_memory' }],
+          choices: [{ label: 'Tomar chá com Yoru', startCutscene: 'cs_arc4_01e_yoru_memory' }],
         },
       ];
     }
@@ -891,7 +907,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'crying',
           useKeyPortrait: true,
           text: 'Meu menino voltou para casa...',
-          choices: [{ label: 'Abraçar Yoru (Etapa 2)', startCutscene: 'cs_arc4_06_liam_yoru' }],
+          choices: [{ label: 'Abraçar Yoru', startCutscene: 'cs_arc4_06_liam_yoru' }],
         },
       ];
     }
@@ -908,7 +924,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'smiling',
           useKeyPortrait: true,
           text: 'Sete anos de treino e parceria com a Hana. Quer assistir nosso round?',
-          choices: [{ label: 'Iniciar treino de Abel e Hana (Etapa 1)', startCutscene: 'cs_arc4_01b_abel_hana_spar' }],
+          choices: [{ label: 'Iniciar treino de Abel e Hana', startCutscene: 'cs_arc4_01b_abel_hana_spar' }],
         },
       ];
     }
@@ -920,7 +936,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           expression: 'happy',
           useKeyPortrait: true,
           text: 'Demorou sete anos para aparecer, irmão!',
-          choices: [{ label: 'Provocar Abel (Etapa 2)', startCutscene: 'cs_arc4_07_liam_abel' }],
+          choices: [{ label: 'Provocar Abel', startCutscene: 'cs_arc4_07_liam_abel' }],
         },
       ];
     }
@@ -936,7 +952,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           character: 'hana',
           expression: 'affectionate',
           text: 'Sete anos ao lado do Abel passaram tão rápido...',
-          choices: [{ label: 'Acompanhar o momento do casal (Etapa 1)', startCutscene: 'cs_arc4_01c_anniversary_gift' }],
+          choices: [{ label: 'Acompanhar o momento do casal', startCutscene: 'cs_arc4_01c_anniversary_gift' }],
         },
       ];
     }
@@ -947,7 +963,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           character: 'hana',
           expression: 'smiling',
           text: 'É bom finalmente conversar com você em paz, Liam.',
-          choices: [{ label: 'Conversar com Hana (Etapa 2)', startCutscene: 'cs_arc4_08b_hana_reunion' }],
+          choices: [{ label: 'Conversar com Hana', startCutscene: 'cs_arc4_08b_hana_reunion' }],
         },
       ];
     }
@@ -963,7 +979,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         ? 'Tenho uma notícia incrível do Outro Mundo para todos!'
         : 'Vamos aproveitar cada minuto com meu pai e o tio Liam!',
       choices: !flags.a4_s1_gohan_news_done
-        ? [{ label: 'Ouvir o anúncio de Gohan (Etapa 1)', startCutscene: 'cs_arc4_02_gohan_news' }]
+        ? [{ label: 'Ouvir o anúncio de Gohan', startCutscene: 'cs_arc4_02_gohan_news' }]
         : [{ label: 'Valeu, Gohan!' }],
     },
   ],
@@ -977,7 +993,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         ? 'Que saudade de reunir todo mundo assim!'
         : 'Bora para o 25º Torneio assim que terminarem aqui!',
       choices: !flags.a4_s2_z_fighters_done
-        ? [{ label: 'Celebrar com Goku e os Guerreiros Z (Etapa 2)', startCutscene: 'cs_arc4_08_z_fighters' }]
+        ? [{ label: 'Celebrar com Goku e os Guerreiros Z', startCutscene: 'cs_arc4_08_z_fighters' }]
         : [{ label: 'Até a arena, Goku!' }],
     },
   ],
@@ -1011,8 +1027,16 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         : [{ label: 'Mandou bem, campeão!' }],
     },
   ],
-  a4_goten_wt25: () => [
-    { speaker: 'Goten', character: 'goten', expression: 'happy', text: 'Boa sorte, Trunks! Na próxima eu também entro!' },
+  a4_goten_wt25: (flags) => [
+    {
+      speaker: 'Goten',
+      character: 'goten',
+      expression: 'happy',
+      text: 'Boa sorte, Trunks! E ei, tio Liam — aposta uma corrida de reflexos comigo antes de começar?',
+      choices: !flags.s_a4_kids_race_done
+        ? [{ label: 'Aceitar corrida dos pequenos Saiyajins (Opcional)', setFlag: 's_a4_kids_race_done' }]
+        : [{ label: 'Mandou bem demais, Goten!' }],
+    },
   ],
   a4_bulma_wt25: (flags) => [
     {
@@ -1048,9 +1072,15 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       character: 'mr_satan',
       expression: 'happy',
       text: 'Heh! Com o campeão mundial Mr. Satan aqui, o espetáculo está garantido!',
-      choices: !flags.a4_s3_interval_done
-        ? [{ label: 'Encerrar conversa do intervalo (Etapa 3)', setFlag: 'a4_s3_interval_done' }]
-        : [{ label: 'Claro, Mr. Satan...' }],
+      choices: [
+        ...(!flags.a4_s3_interval_done
+          ? [{ label: 'Encerrar conversa do intervalo', setFlag: 'a4_s3_interval_done' }]
+          : []),
+        ...(flags.arc4_s02_done && !flags.s_a4_satan_crowd_done
+          ? [{ label: 'Ajudar a acalmar os fãs nos bastidores (Opcional)', setFlag: 's_a4_satan_crowd_done' }]
+          : []),
+        { label: 'Claro, Mr. Satan...' },
+      ],
     },
   ],
   a4_abel_wt25: (flags) => {
@@ -1095,7 +1125,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       choices:
         flags.arc4_duel_lssj2_done && !flags.a4_s4_honor_done
           ? [
-              { label: 'Reconhecer a honra dos irmãos (Etapa 4)', setFlag: 'a4_s4_honor_done' },
+              { label: 'Reconhecer a honra dos irmãos', setFlag: 'a4_s4_honor_done' },
             ]
           : [{ label: 'Obrigado, Hana.' }],
     },
@@ -1114,7 +1144,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         expression: 'neutral',
         text: 'Para superar o LSSJ3 de Liam, Abel não deve copiá-lo — deve aperfeiçoar seu próprio corpo e espírito.',
         choices: !flags.a4_s7_physical_done
-          ? [{ label: 'Concluir treino físico de resistência (Etapa 7)', setFlag: 'a4_s7_physical_done' }]
+          ? [{ label: 'Concluir treino físico de resistência', setFlag: 'a4_s7_physical_done' }]
           : [{ label: 'Obrigado, Kami-Sama.' }],
       },
     ];
@@ -1128,7 +1158,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         expression: 'determined',
         text: 'Domine a raiva antes que ela te controle. Concentre tudo num único feixe: será a base do seu Shine Break Cannon.',
         choices: !flags.a4_s7_ki_done
-          ? [{ label: 'Treinar domínio de Ki com Piccolo (Etapa 7)', setFlag: 'a4_s7_ki_done' }]
+          ? [{ label: 'Treinar domínio de Ki com Piccolo', setFlag: 'a4_s7_ki_done' }]
           : [{ label: 'Entendido, Piccolo.' }],
       },
     ];
@@ -1141,7 +1171,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       useKeyPortrait: true,
       text: 'Ensino primeiro respiração e equilíbrio para o Trunks e o Goten.',
       choices: !flags.a4_s5_liam_lesson_done
-        ? [{ label: 'Concluir lição de Liam (Etapa 5)', setFlag: 'a4_s5_liam_lesson_done' }]
+        ? [{ label: 'Concluir lição de Liam', setFlag: 'a4_s5_liam_lesson_done' }]
         : [{ label: 'Ótimo!' }],
     },
   ],
@@ -1158,7 +1188,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         : 'Ensino postura firme e ataque direto aos meninos!',
       choices:
         !flags.arc4_s06_done && !flags.a4_s5_abel_lesson_done
-          ? [{ label: 'Concluir lição de Abel (Etapa 5)', setFlag: 'a4_s5_abel_lesson_done' }]
+          ? [{ label: 'Concluir lição de Abel', setFlag: 'a4_s5_abel_lesson_done' }]
           : flags.arc4_hana_dead && !flags.ssj_ikari_unlocked
             ? [{ label: 'Despertar Super Saiyajin Ikari!', startCutscene: 'cs_arc4_29_ssj_ikari_awaken' }]
             : [{ label: 'Continuar treinando!' }],
@@ -1170,9 +1200,15 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       character: 'goten',
       expression: 'happy',
       text: 'Eba! Consegui fazer uma esfera de Ki sem explodir o meu cabelo!',
-      choices: !flags.a4_s5_goten_ki_done
-        ? [{ label: 'Acompanhar o controle de Ki de Goten (Etapa 5)', setFlag: 'a4_s5_goten_ki_done' }]
-        : [{ label: 'Boa, Goten!' }],
+      choices: [
+        ...(!flags.a4_s5_goten_ki_done
+          ? [{ label: 'Acompanhar o controle de Ki de Goten', setFlag: 'a4_s5_goten_ki_done' }]
+          : []),
+        ...(flags.a4_s5_goten_ki_done && !flags.s_a4_kids_drill_done
+          ? [{ label: 'Desafio extra de foco de Ki (Opcional)', setFlag: 's_a4_kids_drill_done' }]
+          : []),
+        { label: 'Boa, Goten!' },
+      ],
     },
   ],
   a4_trunks_lookout: (flags) => [
@@ -1182,7 +1218,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'determined',
       text: 'Bora apostar quem acerta o alvo flutuante primeiro, Goten!',
       choices: !flags.a4_s5_trunks_spar_done
-        ? [{ label: 'Concluir mini-sparring dos meninos (Etapa 5)', setFlag: 'a4_s5_trunks_spar_done' }]
+        ? [{ label: 'Concluir mini-sparring dos meninos', setFlag: 'a4_s5_trunks_spar_done' }]
         : [{ label: 'Tô na frente!' }],
     },
   ],
@@ -1193,7 +1229,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'smiling',
       text: 'Meu tempo de um dia na Terra está acabando...',
       choices: !flags.arc4_goku_returned
-        ? [{ label: 'Acompanhar a despedida de Goku (Etapa 5)', startCutscene: 'cs_arc4_19_goku_farewell' }]
+        ? [{ label: 'Acompanhar a despedida de Goku', startCutscene: 'cs_arc4_19_goku_farewell' }]
         : [{ label: 'Até breve, Goku!' }],
     },
   ],
@@ -1203,44 +1239,57 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'neutral',
       text: 'O vento sopra em silêncio no alto da Plataforma Celeste.',
       choices: !flags.a4_s7_meditation_done
-        ? [{ label: 'Meditar e domar a fúria (Etapa 7)', startCutscene: 'cs_arc4_27_abel_meditation' }]
+        ? [{ label: 'Meditar e domar a fúria', startCutscene: 'cs_arc4_27_abel_meditation' }]
         : [{ label: 'Paz conquistada.' }],
     },
   ],
-  a4_hana_lookout: (flags) => [
-    {
-      speaker: 'Hana',
-      character: 'hana',
-      expression: 'affectionate',
-      text: 'Abel... promete cuidar de si mesmo se algo acontecer?',
-      choices: !flags.arc4_hana_dead
-        ? [{ label: 'Viver o momento decisivo de Hana (Etapa 7)', startCutscene: 'cs_arc4_28_hana_death' }]
-        : [{ label: '...' }],
-    },
-  ],
+  a4_hana_lookout: (flags) => {
+    const readyForSacrifice = Boolean(flags.a4_s7_physical_done && flags.a4_s7_ki_done && flags.a4_s7_meditation_done);
+    return [
+      {
+        speaker: 'Hana',
+        character: 'hana',
+        expression: 'affectionate',
+        text: readyForSacrifice
+          ? 'Abel... promete cuidar de si mesmo se algo acontecer?'
+          : 'Conclua seu treino com Kami-Sama, Piccolo e o Altar de Meditação primeiro. Eu estarei aqui esperando por você.',
+        choices: !flags.arc4_hana_dead && readyForSacrifice
+          ? [{ label: 'Conversar com Hana sob o céu inquieto', startCutscene: 'cs_arc4_28_hana_death' }]
+          : [{ label: !flags.arc4_hana_dead ? 'Vou me preparar primeiro.' : '...' }],
+      },
+    ];
+  },
 
-  // ---------- PLANÍCIES DO SUL (ETAPAS 6, 8, 9) ----------
-  a4_piccolo_plains: (flags) => [
-    {
-      speaker: 'Piccolo',
-      character: 'piccolo',
-      expression: 'determined',
-      text: !flags.a4_s6_investigation_done
-        ? 'O Ki rosado de Majin Buu não para de se regenerar!'
-        : flags.arc4_s07_done && !flags.skill_shine_break_cannon
-          ? 'Carregue seu Shine Break Cannon e encare Buutenks!'
-          : flags.arc4_s08_done && !flags.liabel_unlocked
-            ? 'É hora da Dança Metamoru! Liam e Abel, preparem-se!'
-            : 'Mantenham o foco contra Buu!',
-      choices: !flags.a4_s6_investigation_done
-        ? [{ label: 'Investigar Majin Buu (Etapa 6)', setFlag: 'a4_s6_investigation_done' }]
-        : flags.arc4_s07_done && !flags.skill_shine_break_cannon
-          ? [{ label: 'Desbloquear Shine Break Cannon & enfrentar Buutenks!', startCutscene: 'cs_arc4_31_shine_break_cannon' }]
-          : flags.arc4_s08_done && !flags.liabel_unlocked
-            ? [{ label: 'Executar Fusão Metamoru: LIABEL!', startCutscene: 'cs_arc4_35_liabel_fusion' }]
-            : [{ label: 'Entendido!' }],
-    },
-  ],
+  // ---------- PLANÍCIES DO SUL ----------
+  a4_piccolo_plains: (flags) => {
+    const buutenksReady = Boolean(flags.arc4_s07_done && flags.a4_s8_protect_done && flags.a4_s8_gohan_sync_done);
+    const fusionReady = Boolean(flags.arc4_s08_done && flags.a4_s9_return_done && flags.a4_s9_vegetto_done && flags.a4_yoru_support_enabled);
+    return [
+      {
+        speaker: 'Piccolo',
+        character: 'piccolo',
+        expression: 'determined',
+        text: !flags.a4_s6_investigation_done
+          ? 'O Ki rosado de Majin Buu não para de se regenerar!'
+          : flags.arc4_s07_done && !flags.skill_shine_break_cannon
+            ? buutenksReady
+              ? 'Carregue seu Shine Break Cannon e encare Buutenks!'
+              : 'Confirme a evacuação com Yoru e sincronize o ataque com Gohan antes de enfrentar Buutenks.'
+            : flags.arc4_s08_done && !flags.liabel_unlocked
+              ? fusionReady
+                ? 'É hora da Dança Metamoru! Liam e Abel, preparem-se!'
+                : 'Aguarde o retorno de Goku e Liam, a chegada de Vegetto e o suporte de Yoru antes da fusão.'
+              : 'Mantenham o foco contra Buu!',
+        choices: !flags.a4_s6_investigation_done
+          ? [{ label: 'Investigar o Ki de Majin Buu', setFlag: 'a4_s6_investigation_done' }]
+          : flags.arc4_s07_done && !flags.skill_shine_break_cannon && buutenksReady
+            ? [{ label: 'Desbloquear Shine Break Cannon & enfrentar Buutenks!', startCutscene: 'cs_arc4_31_shine_break_cannon' }]
+            : flags.arc4_s08_done && !flags.liabel_unlocked && fusionReady
+              ? [{ label: 'Executar Fusão Metamoru: LIABEL!', startCutscene: 'cs_arc4_35_liabel_fusion' }]
+              : [{ label: 'Entendido!' }],
+      },
+    ];
+  },
   a4_yoru_plains: (flags) => [
     {
       speaker: 'Yoru',
@@ -1248,7 +1297,9 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'determined',
       useKeyPortrait: true,
       text: !flags.a4_s6_evacuate_done
-        ? 'Vou proteger a retaguarda enquanto Liam segura Majin Buu!'
+        ? flags.a4_s6_investigation_done
+          ? 'Vou proteger a retaguarda enquanto Liam segura Majin Buu!'
+          : 'Converse com Piccolo primeiro para analisarmos o Ki de Majin Buu.'
         : flags.arc4_s07_done && !flags.a4_s8_protect_done
           ? 'Estou protegendo os sobreviventes para Abel enfrentar Buutenks.'
           : flags.arc4_buutenks_duel_done && !flags.a4_s8_aftermath_done
@@ -1257,15 +1308,15 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
               ? 'Vou ativar meu suporte estratégico para dar tempo à fusão Liabel!'
               : 'Estou sempre cobrindo suas costas, filhos!',
       choices: !flags.a4_s6_evacuate_done
-        ? [
-            { label: 'Ativar plano de Yoru e iniciar LSSJ3 vs. Majin Buu!', setFlag: 'a4_s6_evacuate_done', startCutscene: 'cs_arc4_23_lssj3_awaken' },
-          ]
+        ? flags.a4_s6_investigation_done
+          ? [{ label: 'Ativar plano de Yoru e iniciar LSSJ3 vs. Majin Buu!', setFlag: 'a4_s6_evacuate_done', startCutscene: 'cs_arc4_23_lssj3_awaken' }]
+          : [{ label: 'Vou falar com Piccolo primeiro.' }]
         : flags.arc4_s07_done && !flags.a4_s8_protect_done
-          ? [{ label: 'Confirmar evacuação (Etapa 8)', setFlag: 'a4_s8_protect_done' }]
+          ? [{ label: 'Confirmar evacuação dos sobreviventes', setFlag: 'a4_s8_protect_done' }]
           : flags.arc4_buutenks_duel_done && !flags.a4_s8_aftermath_done
-            ? [{ label: 'Avaliar o surgimento de Buuhan (Etapa 8)', setFlag: 'a4_s8_aftermath_done' }]
+            ? [{ label: 'Avaliar o surgimento de Buuhan', setFlag: 'a4_s8_aftermath_done' }]
             : flags.arc4_s08_done && !flags.a4_yoru_support_enabled
-              ? [{ label: 'Ativar Suporte Ativo de Yoru (Etapa 9)', setFlag: 'a4_yoru_support_enabled' }]
+              ? [{ label: 'Ativar Suporte Ativo de Yoru', setFlag: 'a4_yoru_support_enabled' }]
               : [{ label: 'Obrigado, mãe!' }],
     },
   ],
@@ -1278,9 +1329,9 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         ? 'A regeneração de Buu é assustadora — mesmo o LSSJ3 quase não deu conta!'
         : 'Vamos segurar a linha de frente com você, tio Abel!',
       choices: !flags.a4_s6_council_done
-        ? [{ label: 'Analisar LSSJ3 e Majin Buu (Etapa 6)', setFlag: 'a4_s6_council_done' }]
+        ? [{ label: 'Analisar LSSJ3 e Majin Buu', setFlag: 'a4_s6_council_done' }]
         : flags.arc4_s07_done && !flags.a4_s8_gohan_sync_done
-          ? [{ label: 'Sincronizar ataque com Gohan (Etapa 8)', setFlag: 'a4_s8_gohan_sync_done' }]
+          ? [{ label: 'Sincronizar ataque com Gohan', setFlag: 'a4_s8_gohan_sync_done' }]
           : [{ label: 'Vamos nessa!' }],
     },
   ],
@@ -1291,7 +1342,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'happy',
       text: 'Quer lutar junto com a gente contra Buuhan, Liabel?',
       choices: !flags.a4_s9_vegetto_done
-        ? [{ label: 'Ver chegada de Vegetto (Etapa 9)', startCutscene: 'cs_arc4_34_vegetto_enters' }]
+        ? [{ label: 'Ver chegada de Vegetto', startCutscene: 'cs_arc4_34_vegetto_enters' }]
         : flags.liabel_unlocked && !flags.arc4_buuhan_duel_done
           ? [{ label: 'Liabel & Vegetto vs. Buuhan!', startCutscene: 'cs_arc4_36_liabel_vegetto_battle' }]
           : [{ label: 'Yosha!' }],
@@ -1306,7 +1357,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         ? 'Liam e eu voltamos de vez para deter Buuhan!'
         : 'O portal para o Planeta dos Kaioshins está quase pronto!',
       choices: !flags.a4_s9_return_done
-        ? [{ label: 'Receber Goku e Liam (Etapa 9)', startCutscene: 'cs_arc4_33_buuhan_return_intro' }]
+        ? [{ label: 'Receber Goku e Liam', startCutscene: 'cs_arc4_33_buuhan_return_intro' }]
         : flags.arc4_buuhan_duel_done && !flags.a4_s9_portal_open
           ? [{ label: 'Abrir portal para o Planeta dos Kaioshins!', setFlag: 'a4_s9_portal_open' }]
           : [{ label: 'Vamos!' }],
@@ -1321,7 +1372,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'tired',
       text: 'Exausto na forma base... mas um Saiyajin não recua agora!',
       choices: !flags.a4_s10_prep_done
-        ? [{ label: 'Reunir os Saiyajins exaustos (Etapa 10)', setFlag: 'a4_s10_prep_done' }]
+        ? [{ label: 'Reunir os Saiyajins exaustos', setFlag: 'a4_s10_prep_done' }]
         : [{ label: 'Vamos acabar com Kid Buu!' }],
     },
   ],
@@ -1333,7 +1384,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       useKeyPortrait: true,
       text: 'Estou 100% descansada — deixem que eu cuido do suporte e da resistência!',
       choices: !flags.a4_s10_yoru_done
-        ? [{ label: 'Ativar suporte total de Yoru (Etapa 10)', setFlag: 'a4_s10_yoru_done' }]
+        ? [{ label: 'Ativar suporte total de Yoru', setFlag: 'a4_s10_yoru_done' }]
         : [{ label: 'Estou com vocês!' }],
     },
   ],
@@ -1354,19 +1405,22 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
   a4_abel_kaioshin: () => [
     { speaker: 'Abel', character: 'abel', expression: 'tired', useKeyPortrait: true, text: 'Vai, Liam... eu sei que você ainda guarda um milagre!' },
   ],
-  a4_goku_kaioshin: (flags) => [
-    {
-      speaker: 'Goku',
-      character: 'goku',
-      expression: 'determined',
-      text: 'A Genkidama está quase cheia! Segura o Kid Buu só mais um pouco!',
-      choices: !flags.arc4_kid_buu_defeated
-        ? [
-            { label: 'Enfrentar Kid Buu e preparar a Genkidama!', setFlag: 'a4_s10_genkidama_ready', startCutscene: 'cs_arc4_39_kid_buu_start' },
-          ]
-        : [{ label: 'Conseguimos, Liam!' }],
-    },
-  ],
+  a4_goku_kaioshin: (flags) => {
+    const readyForKidBuu = Boolean(flags.a4_s10_prep_done && flags.a4_s10_yoru_done && flags.a4_s10_satan_done);
+    return [
+      {
+        speaker: 'Goku',
+        character: 'goku',
+        expression: 'determined',
+        text: readyForKidBuu
+          ? 'A Genkidama está quase cheia! Segura o Kid Buu só mais um pouco!'
+          : 'Reúna Vegeta, Yoru e Mr. Satan antes de darmos início à batalha decisiva contra Kid Buu!',
+        choices: !flags.arc4_kid_buu_defeated && readyForKidBuu
+          ? [{ label: 'Enfrentar Kid Buu e preparar a Genkidama!', setFlag: 'a4_s10_genkidama_ready', startCutscene: 'cs_arc4_39_kid_buu_start' }]
+          : [{ label: flags.arc4_kid_buu_defeated ? 'Conseguimos, Liam!' : 'Vou falar com todos primeiro!' }],
+      },
+    ];
+  },
 
   // ---------- EPÍLOGO DEZ ANOS DEPOIS (ETAPA 11) ----------
   a4_bra_epilogue: (flags) => [
@@ -1375,9 +1429,15 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       character: 'bra',
       expression: 'happy',
       text: 'Papai! O Renji disse que corre mais rápido que eu, mas ele tá mentindo!',
-      choices: !flags.a4_s11_bra_done
-        ? [{ label: 'Brincar com Bra (Epílogo)', setFlag: 'a4_s11_bra_done' }]
-        : [{ label: 'Haha, mostra pra ele!' }],
+      choices: [
+        ...(!flags.a4_s11_bra_done
+          ? [{ label: 'Brincar com Bra', setFlag: 'a4_s11_bra_done' }]
+          : []),
+        ...(flags.a4_s11_bra_done && !flags.s_a4_bra_promise_done
+          ? [{ label: 'Prometer treinar a nova geração (Opcional)', setFlag: 's_a4_bra_promise_done' }]
+          : []),
+        { label: 'Haha, mostra pra ele!' },
+      ],
     },
   ],
   a4_renji_epilogue: (flags) => [
@@ -1406,16 +1466,28 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'affectionate',
       text: 'Dez anos de paz... ver Renji e Ayame correndo com Trunks e Bra vale cada cicatriz que deixamos para trás.',
       choices: !flags.a4_s11_abel_hana_done
-        ? [{ label: 'Celebrar o lar de Abel e Hana (Epílogo)', setFlag: 'a4_s11_abel_hana_done' }]
+        ? [{ label: 'Celebrar o lar de Abel e Hana', setFlag: 'a4_s11_abel_hana_done' }]
         : [{ label: 'Obrigada por tudo, Liam.' }],
     },
   ],
-  a4_reborn_outfit_npc: () => [
-    {
-      speaker: 'Baú do Legado',
-      expression: 'neutral',
-      text: 'Dentro repousa o manto adulto em preto, vermelho e dourado, bordado nas costas com o kanji 「再生」 (Renascido) em homenagem à Yoru.',
-      choices: [{ label: 'Vestir o Manto e encerrar a história!', startCutscene: 'cs_arc4_44_reborn_outfit' }],
-    },
-  ],
+  a4_reborn_outfit_npc: (flags) => {
+    const familyVisited = Boolean(
+      flags.a4_s11_bra_done &&
+      flags.a4_s11_trunks_done &&
+      flags.a4_s11_abel_hana_done &&
+      flags.a4_s11_renji_ayame_done
+    );
+    return [
+      {
+        speaker: 'Baú do Legado',
+        expression: 'neutral',
+        text: familyVisited
+          ? 'Dentro repousa o manto adulto em preto, vermelho e dourado, bordado nas costas com o kanji 「再生」 (Renascido) em homenagem à Yoru.'
+          : 'O manto 「再生」 aguarda em silêncio. Visite Bra, Trunks, Hana, Renji e Ayame antes de encerrar esta jornada.',
+        choices: familyVisited
+          ? [{ label: 'Vestir o Manto e encerrar a história!', startCutscene: 'cs_arc4_44_reborn_outfit' }]
+          : [{ label: 'Vou visitar a família primeiro.' }],
+      },
+    ];
+  },
 };

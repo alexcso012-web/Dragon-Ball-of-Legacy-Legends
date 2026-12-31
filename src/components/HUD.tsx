@@ -17,6 +17,22 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
   const ghostPct = Math.max(0, Math.min(100, (hud.ghostHp / Math.max(1, hud.maxHp)) * 100));
   const kiPct = Math.max(0, Math.min(100, (hud.ki / Math.max(1, hud.maxKi)) * 100));
   const special = SKILLS[hud.equippedSpecial] ?? SKILLS.ki_blast;
+  const isTouchMode =
+    typeof window !== 'undefined' &&
+    (navigator.maxTouchPoints > 0 || window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768);
+  const adaptPrompt = (raw?: string | null) => {
+    if (!raw) return '';
+    if (!isTouchMode) return raw;
+    return raw
+      .replace(/pressione \[E\]/gi, 'toque em USAR')
+      .replace(/\(\[E\]\)/gi, '(toque em USAR)')
+      .replace(/\[J\]/gi, 'ATK')
+      .replace(/\[E\]\s*/gi, '')
+      .replace(/\[K\]/gi, 'KI')
+      .replace(/\[I\]/gi, 'ESP')
+      .replace(/\[T\]/gi, 'forma');
+  };
+  const hideCombatHud = Boolean(hud.letterbox || hud.dialogue?.isCutscene);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 safe-pad flex flex-col justify-between overflow-hidden">
@@ -40,11 +56,11 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
 
       {/* Top row: Compact corner status + utility controls */}
       <div className="flex items-start justify-between gap-2">
-        {/* Top-left: Liam Vitality & Power Level */}
-        <div className={`rpg-panel rounded-md px-3 py-2 min-w-[215px] max-w-[270px] sm:max-w-[310px] transition-opacity ${hud.letterbox ? 'opacity-0' : 'opacity-100'}`}>
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="font-display text-lg font-extrabold tracking-wide text-amber-300 leading-none">
+        {/* Top-left: Hero Vitality & Power Level */}
+        <div className={`rpg-panel rounded-md px-2.5 py-1.5 sm:px-3 sm:py-2 min-w-[172px] max-w-[208px] min-[390px]:max-w-[228px] sm:max-w-[310px] transition-opacity ${hideCombatHud ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1 flex-wrap min-w-0">
+              <span className="font-display text-base sm:text-lg font-extrabold tracking-wide text-amber-300 leading-none">
                 {(hud.playableCharacter ?? 'liam').toUpperCase()}
               </span>
               <span className="font-mono-num text-[11px] font-bold text-slate-300">
@@ -130,8 +146,8 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
                 )}
               </div>
             </div>
-            <div className="text-[10px] text-amber-100/95 truncate" title={hud.activeQuestNextStep || hud.activeQuestObjective}>
-              {hud.activeQuestNextStep || hud.activeQuestObjective}
+            <div className="text-[10px] text-amber-100/95 truncate" title={adaptPrompt(hud.activeQuestNextStep || hud.activeQuestObjective)}>
+              {adaptPrompt(hud.activeQuestNextStep || hud.activeQuestObjective)}
             </div>
           </div>
 
@@ -206,7 +222,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         )}
 
         {/* Top-right: Utility Icon Buttons */}
-        <div className={`pointer-events-auto flex items-center gap-1.5 shrink-0 transition-opacity ${hud.letterbox ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`flex items-center gap-1.5 shrink-0 transition-opacity ${hideCombatHud ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'}`}>
           {hud.comboCount >= 2 && (
             <div className="pointer-events-none mr-1 font-display text-2xl font-extrabold italic text-amber-300 stroke-text">
               {hud.comboCount} ACERTOS
@@ -299,13 +315,13 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         </div>
       )}
 
-      {/* Center Area Banner */}
-      {hud.areaBanner && (
+      {/* Center Area Banner (positioned cleanly below HUD on narrow mobile) */}
+      {hud.areaBanner && !hideCombatHud && (
         <div
-          className="pointer-events-none fixed left-1/2 top-20 sm:top-24 -translate-x-1/2 flex flex-col items-center text-center px-6 py-2 transition-opacity"
+          className="pointer-events-none fixed left-1/2 top-44 min-[480px]:top-36 sm:top-24 -translate-x-1/2 flex flex-col items-center text-center px-4 py-1.5 transition-opacity max-w-[92vw]"
           style={{ opacity: hud.areaBanner.alpha }}
         >
-          <span className="font-display text-2xl sm:text-4xl font-extrabold tracking-widest text-amber-300 stroke-text whitespace-nowrap">
+          <span className="font-display text-xl sm:text-4xl font-extrabold tracking-widest text-amber-300 stroke-text whitespace-nowrap">
             {hud.areaBanner.title}
           </span>
           {hud.areaBanner.subtitle && (
@@ -381,7 +397,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
       {/* Bottom Desktop Technique Strip & Interact Prompt */}
       <div className="flex items-end justify-between gap-2">
         {/* Subtle map name + currencies */}
-        <div className={`hidden sm:flex items-center gap-2 text-xs font-medium text-slate-200/90 stroke-text-sm ${hud.letterbox ? 'opacity-0' : ''}`}>
+        <div className={`hidden sm:flex items-center gap-2 text-xs font-medium text-slate-200/90 stroke-text-sm ${hideCombatHud ? 'opacity-0' : ''}`}>
           <span>{hud.mapName}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono-num text-amber-300">{hud.zeni} Z</span>
@@ -399,18 +415,18 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
         )}
 
         {/* Center Interact button/prompt */}
-        {hud.interactPrompt && !hud.dialogue && (
+        {hud.interactPrompt && !hud.dialogue && !hud.letterbox && (
           <button
             type="button"
             onClick={onInteract}
             className="pointer-events-auto rpg-btn mx-auto rounded-md border-2 border-amber-300 bg-[#0d1526]/95 px-4 py-1.5 text-xs font-bold text-amber-200 shadow-lg hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
           >
-            {hud.interactPrompt}
+            {adaptPrompt(hud.interactPrompt)}
           </button>
         )}
 
         {/* Right Desktop Hotbar (hidden on narrow mobile where TouchControls take over) */}
-        <div className={`hidden md:flex items-center gap-1.5 ${hud.letterbox || hud.dialogue ? 'opacity-0' : 'opacity-100'}`}>
+        <div className={`hidden md:flex items-center gap-1.5 ${hideCombatHud || hud.dialogue ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           <HotbarSlot keyLabel="J" label="Golpe" color="border-slate-300" />
           <HotbarSlot keyLabel="K" label="Ki" color="border-sky-400" cooldown={hud.blastCooldown} maxCd={0.24} />
           <HotbarSlot keyLabel="U" label="Investida" color="border-amber-400" locked={hud.level < 2} />
@@ -434,7 +450,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
               !hud.unlockedSkills.includes('dragon_fist_ssj4')
             }
           />
-          {(hud.maxKaiokenUnlocked ?? 0) > 0 && hud.playableCharacter !== 'abel' && (
+          {(hud.maxKaiokenUnlocked ?? 0) > 0 && hud.playableCharacter === 'liam' && (
             <HotbarSlot
               keyLabel="V"
               label={(hud.kaiokenLevel ?? 0) > 0 ? `KK x${hud.kaiokenLevel}` : 'Kaioken'}

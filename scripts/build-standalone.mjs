@@ -25,8 +25,14 @@ const ASSET_MAP = {
     bulma_teen: 'src/assets/images/bulma_teen_portrait_1798574418442.jpg',
     vegeta: 'src/assets/images/portrait_vegeta_1798566930872.jpg',
     liam_lssj: 'src/assets/images/liam_lssj_portrait_1798576421817.jpg',
+    liam_ssj4: 'src/assets/images/liam_ssj4_portrait_1798688744839.jpg',
     frieza_final: 'src/assets/images/frieza_final_portrait_1798576422665.jpg',
     kaiosama: 'src/assets/images/kaiosama_portrait_1798576433023.jpg',
+    hana: 'src/assets/images/hana_portrait_1798688742714.jpg',
+    trunks_kid: 'src/assets/images/trunks_portrait_1798688743610.jpg',
+    goten: 'src/assets/images/goten_portrait_1798688743651.jpg',
+    cell_perfect: 'src/assets/images/cell_perfect_portrait_1798688744123.jpg',
+    majin_buu: 'src/assets/images/majin_buu_portrait_1798688745935.jpg',
   },
 };
 
@@ -103,9 +109,26 @@ async function main() {
 
     const embeddedAssetsModule = [
       '// Auto-generated during standalone single-file HTML export',
+      `const YORU_PORTRAIT = ${JSON.stringify(portraitUris.yoru)};`,
+      `const TRUNKS_PORTRAIT = ${JSON.stringify(portraitUris.trunks_kid)};`,
+      `const CELL_PORTRAIT = ${JSON.stringify(portraitUris.cell_perfect)};`,
+      `const BUU_PORTRAIT = ${JSON.stringify(portraitUris.majin_buu)};`,
       'export const GAME_ASSETS = {',
       `  titleBg: ${JSON.stringify(titleRes.dataUri)},`,
-      `  portraits: ${JSON.stringify(portraitUris)} as Record<string, string>,`,
+      `  portraits: {`,
+      ...Object.entries(portraitUris).map(([k, v]) => {
+        if (k === 'yoru') return `    yoru: YORU_PORTRAIT,`;
+        if (k === 'trunks_kid') return `    trunks_kid: TRUNKS_PORTRAIT,`;
+        if (k === 'cell_perfect') return `    cell_perfect: CELL_PORTRAIT,`;
+        if (k === 'majin_buu') return `    majin_buu: BUU_PORTRAIT,`;
+        return `    ${k}: ${JSON.stringify(v)},`;
+      }),
+      '    yoru_holding_baby: YORU_PORTRAIT,',
+      '    trunks: TRUNKS_PORTRAIT,',
+      '    cell_super: CELL_PORTRAIT,',
+      '    super_buu: BUU_PORTRAIT,',
+      '    kid_buu: BUU_PORTRAIT,',
+      '  } as Record<string, string>,',
       '} as const;',
       '',
     ].join('\n');
@@ -125,13 +148,21 @@ async function main() {
     };
 
     console.log('[build] Compiling standalone bundle with Vite (production mode)...');
+    process.env.NODE_ENV = 'production';
+    process.env.BABEL_ENV = 'production';
     await build({
       root: rootDir,
       configFile: false,
       mode: 'production',
       base: './',
       logLevel: 'info',
-      plugins: [inlineAssetsPlugin, react(), tailwindcss()],
+      plugins: [inlineAssetsPlugin, react({ jsxRuntime: 'automatic', jsxImportSource: 'react' }), tailwindcss()],
+      oxc: {
+        jsx: {
+          runtime: 'automatic',
+          development: false,
+        },
+      },
       define: {
         'process.env.NODE_ENV': JSON.stringify('production'),
       },

@@ -405,6 +405,62 @@ const PORTRAITS: Record<string, PortraitPalette> = {
     clothes: '#f43f5e', clothesShade: '#be123c', inner: '#facc15', accent: '#fde047',
     eyeColor: '#0d9488', feminine: true, child: true, ribbon: '#facc15',
   },
+  hana: {
+    bg: '#312e81', bg2: '#f59e0b',
+    hair: '#111827', hairHi: '#475569',
+    skin: '#f1c29a', skinShade: '#c88c60', skinHi: '#fae0c8',
+    clothes: '#1e293b', clothesShade: '#0f172a', inner: '#991b1b', accent: '#facc15',
+    eyeColor: '#92400e', feminine: true, ribbon: '#dc2626',
+  },
+  trunks_kid: {
+    bg: '#0369a1', bg2: '#38bdf8',
+    hair: '#c4b5fd', hairHi: '#ede9fe',
+    skin: '#f7cfb0', skinShade: '#d59d76', skinHi: '#fde7d4',
+    clothes: '#1e3a5f', clothesShade: '#0f172a', inner: '#f8fafc', accent: '#f97316',
+    eyeColor: '#0d9488', child: true,
+  },
+  trunks_future: {
+    bg: '#1e3a8a', bg2: '#60a5fa',
+    hair: '#a78bfa', hairHi: '#ddd6fe',
+    skin: '#f4c7a1', skinShade: '#cf9468', skinHi: '#fae0c8',
+    clothes: '#2563eb', clothesShade: '#1d4ed8', inner: '#111827', accent: '#facc15',
+    eyeColor: '#0d9488',
+  },
+  goku_ssj: {
+    bg: '#92400e', bg2: '#facc15',
+    hair: '#facc15', hairHi: '#fef9c3',
+    skin: '#f4c7a1', skinShade: '#cf9468', skinHi: '#fae0c8',
+    clothes: '#ea580c', clothesShade: '#c2410c', inner: '#1d4ed8', accent: '#1d4ed8',
+    eyeColor: '#0d9488', ikari: true,
+  },
+  abel_lssj: {
+    bg: '#065f46', bg2: '#4ade80',
+    hair: '#6ee7b7', hairHi: '#fef08a',
+    skin: '#ebc09c', skinShade: '#c28d64', skinHi: '#f5d8c0',
+    clothes: '#334155', clothesShade: '#1e293b', inner: '#991b1b', accent: '#facc15',
+    eyeColor: '#16a34a', armor: true, ikari: true, cape: '#7f1d1d',
+  },
+  abel_lssj2: {
+    bg: '#064e3b', bg2: '#fde047',
+    hair: '#a7f3d0', hairHi: '#fef08a',
+    skin: '#ebc09c', skinShade: '#c28d64', skinHi: '#f5d8c0',
+    clothes: '#1f2937', clothesShade: '#0f172a', inner: '#991b1b', accent: '#fde047',
+    eyeColor: '#10b981', armor: true, ikari: true, cape: '#7f1d1d',
+  },
+  liam_lssj_fp: {
+    bg: '#065f46', bg2: '#86efac',
+    hair: '#4ade80', hairHi: '#fef08a',
+    skin: '#f2c8a2', skinShade: '#c48d63', skinHi: '#fce5cd',
+    clothes: '#1b3a6a', clothesShade: '#0d1f3a', inner: '#d97706', accent: '#fef08a',
+    eyeColor: '#16a34a', ikari: true, scar: true,
+  },
+  liam_lssj2: {
+    bg: '#064e3b', bg2: '#bef264',
+    hair: '#86efac', hairHi: '#fef08a',
+    skin: '#f3c59e', skinShade: '#ce9266', skinHi: '#fae0c8',
+    clothes: '#1d3a68', clothesShade: '#0f2342', inner: '#d97706', accent: '#facc15',
+    eyeColor: '#10b981', ikari: true, scar: true,
+  },
   ayame: {
     bg: '#451a03', bg2: '#f59e0b',
     hair: '#1f2937', hairHi: '#991b1b',
@@ -589,11 +645,10 @@ export function renderPixelPortrait(
     r(ctx, 56, 4, 22, 20, '#090d16');
     r(ctx, 58, 6, 18, 16, p.hair);
     r(ctx, 62, 8, 8, 4, p.hairHi);
-    // Ribbon bow & hanging ivory tails
-    r(ctx, 54, 18, 12, 5, p.ribbon || '#fef3c7');
-    r(ctx, 64, 20, 5, 22, '#090d16');
-    r(ctx, 65, 21, 3, 20, p.ribbon || '#fef3c7');
-    r(ctx, 68, 22, 4, 16, '#e5d5a7');
+    // Compact ivory ribbon bow tucked cleanly against the bun
+    r(ctx, 53, 16, 13, 6, '#090d16');
+    r(ctx, 54, 17, 11, 4, p.ribbon || '#fef3c7');
+    r(ctx, 58, 17, 3, 4, '#e5d5a7');
   }
 
   // Shoulders / Clothes
@@ -718,7 +773,13 @@ export function renderPixelPortrait(
     const isSaiyan =
       ch === 'liam' || ch === 'liam_baby' || ch === 'liam_toddler' ||
       ch === 'liam_child' || ch === 'liam_teen' || ch === 'liam_ikari' ||
-      ch === 'abel' || ch === 'goku' || ch === 'goku_child' || ch === 'gohan';
+      ch === 'liam_kaioken' || ch === 'liam_lssj' || ch === 'liam_lssj_fp' ||
+      ch === 'liam_lssj2' || ch === 'liam_lssj3' || ch === 'liam_ssj4' ||
+      ch === 'liam_reborn' || ch === 'liam_torn' ||
+      ch === 'abel' || ch === 'abel_lssj' || ch === 'abel_lssj2' || ch === 'abel_ssj_ikari' ||
+      ch === 'liabel' || ch === 'liabel_lssj_ikari2' || ch === 'vegetto' ||
+      ch === 'goku' || ch === 'goku_child' || ch === 'goku_ssj' ||
+      ch === 'gohan' || ch === 'goten' || ch === 'renji_kid';
 
     if (isSaiyan) {
       ctx.fillStyle = p.hair;
@@ -785,11 +846,21 @@ export function renderPixelPortrait(
       ctx.beginPath();
       ctx.moveTo(40, headY - 2); ctx.lineTo(48, headY + 14); ctx.lineTo(56, headY - 2); ctx.fill();
       r(ctx, 42, headY - 14, 10, 4, p.hairHi);
-    } else if (ch === 'bulma' || ch === 'bulma_teen') {
-      // Iconic turquoise layered bangs + red bow headband
+    } else if (ch === 'bulma' || ch === 'bulma_teen' || ch === 'bra' || ch === 'ayame' || ch === 'hana') {
+      // Distinctive layered feminine bangs + ribbon accent
       r(ctx, headX - 3, headY - 5, headW + 6, 16, '#090d16');
       r(ctx, headX - 1, headY - 3, headW + 2, 13, p.hair);
       r(ctx, headX + 6, headY - 2, headW - 14, 4, p.hairHi);
+      if (ch === 'hana') {
+        // Wild ponytail plume behind crown
+        ctx.fillStyle = p.hair;
+        ctx.beginPath();
+        ctx.moveTo(headX + headW - 6, headY - 2);
+        ctx.lineTo(headX + headW + 14, headY - 12);
+        ctx.lineTo(headX + headW + 10, headY + 18);
+        ctx.lineTo(headX + headW - 2, headY + 12);
+        ctx.fill();
+      }
       // Sweeping bangs
       ctx.fillStyle = p.hair;
       ctx.beginPath();
@@ -798,12 +869,23 @@ export function renderPixelPortrait(
       ctx.moveTo(headX + 16, headY + 6); ctx.lineTo(headX + 24, headY + 17); ctx.lineTo(headX + 30, headY + 7); ctx.fill();
       ctx.beginPath();
       ctx.moveTo(headX + 28, headY + 6); ctx.lineTo(headX + 36, headY + 18); ctx.lineTo(headX + 40, headY + 8); ctx.fill();
-      // Iconic Red Headband / Bow
+      // Ribbon / Headband
       r(ctx, headX - 1, headY + 1, headW + 2, 5, p.ribbon || '#ef4444');
       r(ctx, 40, headY - 7, 16, 8, '#090d16');
-      r(ctx, 41, headY - 6, 6, 6, '#ef4444');
-      r(ctx, 49, headY - 6, 6, 6, '#ef4444');
-      r(ctx, 46, headY - 5, 4, 4, '#dc2626');
+      r(ctx, 41, headY - 6, 6, 6, p.ribbon || '#ef4444');
+      r(ctx, 49, headY - 6, 6, 6, p.ribbon || '#ef4444');
+      r(ctx, 46, headY - 5, 4, 4, '#991b1b');
+    } else if (ch === 'trunks_kid' || ch === 'trunks_future') {
+      // Iconic center-parted lavender hair
+      r(ctx, headX - 3, headY - 6, headW + 6, 14, '#090d16');
+      r(ctx, headX - 1, headY - 4, headW + 2, 12, p.hair);
+      ctx.fillStyle = p.hair;
+      ctx.beginPath();
+      ctx.moveTo(headX, headY + 4); ctx.lineTo(headX - 4, headY + 20); ctx.lineTo(44, headY + 16); ctx.lineTo(46, headY + 4); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(headX + headW, headY + 4); ctx.lineTo(headX + headW + 4, headY + 20); ctx.lineTo(52, headY + 16); ctx.lineTo(50, headY + 4); ctx.fill();
+      r(ctx, headX + 6, headY - 2, 12, 4, p.hairHi);
+      r(ctx, headX + headW - 18, headY - 2, 12, 4, p.hairHi);
     } else if (ch === 'yoru' || ch === 'yoru_holding_baby') {
       // Soft dark slate hair with warm side-framing bangs
       r(ctx, headX - 3, headY - 5, headW + 6, 15, '#090d16');
@@ -837,6 +919,33 @@ export function renderPixelPortrait(
       ctx.moveTo(34, headY + 12); ctx.lineTo(28, headY + 22);
       ctx.moveTo(62, headY + 12); ctx.lineTo(68, headY + 22);
       ctx.stroke();
+    }
+  } else if (ch === 'majin_buu' || ch === 'good_buu' || ch === 'buutenks' || ch === 'buuhan' || ch === 'kid_buu') {
+    // Iconic Majin curved head crest tentacle + steam pores
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(48, headY + 2);
+    ctx.quadraticCurveTo(56, headY - 18, 72, headY - 10);
+    ctx.quadraticCurveTo(80, headY - 2, 74, headY + 10);
+    ctx.stroke();
+    ctx.strokeStyle = p.skin;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(48, headY + 2);
+    ctx.quadraticCurveTo(56, headY - 18, 72, headY - 10);
+    ctx.quadraticCurveTo(80, headY - 2, 74, headY + 10);
+    ctx.stroke();
+    ctx.fillStyle = '#831843';
+    r(ctx, headX + 8, headY + 5, 3, 2, '#831843');
+    r(ctx, headX + headW - 11, headY + 5, 3, 2, '#831843');
+    r(ctx, headX + 13, headY + 1, 2, 2, '#831843');
+    r(ctx, headX + headW - 15, headY + 1, 2, 2, '#831843');
+    if (ch === 'buutenks' || ch === 'buuhan') {
+      // Gold vest collar trim
+      r(ctx, headX - 2, headY + headH + 2, 10, 6, '#facc15');
+      r(ctx, headX + headW - 8, headY + headH + 2, 10, 6, '#facc15');
     }
   } else if (ch === 'kuririn') {
     r(ctx, 41, headY + 9, 2, 2, '#7c2d12');

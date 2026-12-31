@@ -18,31 +18,12 @@ interface DialogueBoxProps {
   onSelectChoice: (choice: DialogueChoice) => void;
 }
 
-// Expressions that benefit heavily from dynamic face-acting pixel-art portraits
-const DYNAMIC_EXPRESSIONS = new Set<Expression>([
-  'worried',
-  'tired',
-  'scared',
-  'affectionate',
-  'annoyed',
-  'emotional',
-  'crying',
-  'sleeping',
-  'shocked',
-  'angry',
-  'sad',
-  'injured',
-]);
-
 export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBoxProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [imgFailed, setImgFailed] = useState<string | null>(null);
 
   const keyArtPath =
-    dialogue.useKeyPortrait &&
-    dialogue.character &&
-    GAME_ASSETS.portraits[dialogue.character] &&
-    !DYNAMIC_EXPRESSIONS.has(dialogue.expression)
+    dialogue.character && GAME_ASSETS.portraits[dialogue.character]
       ? GAME_ASSETS.portraits[dialogue.character]
       : null;
 
@@ -53,6 +34,15 @@ export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBox
       renderPixelPortrait(canvasRef.current, dialogue.character, dialogue.expression);
     }
   }, [dialogue.character, dialogue.expression, showKeyArt]);
+
+  const portraitMoodFilter =
+    dialogue.expression === 'sad' || dialogue.expression === 'crying' || dialogue.expression === 'tired'
+      ? 'saturate-75 brightness-90'
+      : dialogue.expression === 'angry'
+        ? 'contrast-110 saturate-125'
+        : dialogue.expression === 'injured'
+          ? 'sepia-[0.25] contrast-105'
+          : '';
 
   const isDoneTyping = dialogue.text.length >= dialogue.fullText.length;
 
@@ -80,7 +70,7 @@ export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBox
                   alt={dialogue.speaker}
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(keyArtPath)}
-                  className="h-full w-full object-cover object-top"
+                  className={`h-full w-full object-cover object-top ${portraitMoodFilter}`}
                 />
               ) : (
                 <canvas

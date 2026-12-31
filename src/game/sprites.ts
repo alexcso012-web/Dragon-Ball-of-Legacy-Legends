@@ -2279,9 +2279,22 @@ export function drawCharacterSprite(
 
   // Signature Hair & Hats
   if (!pal.bald && !isCell) {
-    px(ctx, -halfHeadW - 1, headY - 3, headW + 2, 6, '#0a0f1a');
-    px(ctx, -halfHeadW, headY - 2, headW, 5, pal.hair);
-    px(ctx, -4, headY - 2, 6, 2, pal.hairHi);
+    if (dir === 'up') {
+      // Full back-of-head hair coverage so characters never show a blank skin square from behind
+      px(ctx, -halfHeadW - 1, headY - 3, headW + 2, headH + 1, '#0a0f1a');
+      px(ctx, -halfHeadW, headY - 2, headW, headH - 1, pal.hair);
+      px(ctx, -halfHeadW + 1, headY + headH - 4, headW - 2, 2, '#0a0f1a');
+      px(ctx, -halfHeadW + 1, headY + headH - 5, headW - 2, 2, pal.hair);
+      px(ctx, -halfHeadW + 2, headY - 1, Math.max(4, headW - 4), 2, pal.hairHi);
+      if (isYoru) {
+        // Low ivory hair ribbon wrap tucked beneath Yoru's bun from behind
+        px(ctx, -4, headY - 1, 8, 2, '#fef3c7');
+      }
+    } else {
+      px(ctx, -halfHeadW - 1, headY - 3, headW + 2, 6, '#0a0f1a');
+      px(ctx, -halfHeadW, headY - 2, headW, 5, pal.hair);
+      px(ctx, -4, headY - 2, 6, 2, pal.hairHi);
+    }
 
     if (id === 'goku' || id === 'goku_child') {
       ctx.fillStyle = pal.hair;
@@ -2422,13 +2435,23 @@ export function drawCharacterSprite(
         px(ctx, halfHeadW - 1, headY + 7, 2, 2, '#facc15');
       }
     } else if (isYoru) {
-      px(ctx, -halfHeadW - 1, headY, 3, 7, pal.hair);
-      px(ctx, halfHeadW - 2, headY, 3, 7, pal.hair);
+      px(ctx, -halfHeadW - 1, headY, 2, 7, pal.hair);
+      px(ctx, halfHeadW - 1, headY, 2, 7, pal.hair);
       px(ctx, -4, headY - 7, 8, 5, pal.hair);
       px(ctx, -3, headY - 6, 5, 2, pal.hairHi);
-      px(ctx, -4, headY - 3, 8, 2, '#fef3c7');
-      px(ctx, 4, headY - 2, 2, 6, '#fef3c7');
-      px(ctx, -5, headY - 2, 1, 4, '#fde68a');
+      if (dir === 'up') {
+        px(ctx, -3, headY - 2, 6, 2, '#fef3c7');
+        px(ctx, -2, headY - 2, 4, 1, '#fde68a');
+      } else {
+        px(ctx, -3, headY - 3, 6, 1, '#fef3c7');
+        if (dir === 'down') {
+          px(ctx, 4, headY - 2, 2, 4, '#fef3c7');
+        } else if (dir === 'right') {
+          px(ctx, -5, headY - 2, 2, 4, '#fef3c7');
+        } else {
+          px(ctx, 3, headY - 2, 2, 4, '#fef3c7');
+        }
+      }
     } else if (pal.hasHeadband) {
       px(ctx, -halfHeadW, headY + 1, headW, 2, '#f8fafc');
       const tailWave = Math.sin(t * 9) * 2;

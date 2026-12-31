@@ -33,7 +33,7 @@ export function createInitialSave(settings: GameSettings = DEFAULT_SETTINGS): Sa
       level: 1,
       xp: 0,
       xpToNext: xpForLevel(1),
-      hp: 165,
+      hp: 210,
       maxHp: 165,
       ki: 100,
       maxKi: 100,

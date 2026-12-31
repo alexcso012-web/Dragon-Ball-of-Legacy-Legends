@@ -186,7 +186,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     ],
     npcs: [
       { id: 'elder_forest', character: 'elder', name: 'Velho Ken', x: 13, y: 17, dir: 'up', dialogueId: 'elder_forest', ambientLines: ['Os bambus cantam hoje.', 'Cuidado com os lobos!'] },
-      { id: 'taro_bf', character: 'villager_kid', name: 'Taro', x: 10, y: 13, dir: 'right', hiddenWhenFlag: 'quest_taro_done', dialogueId: 'taro_forest', ambientLines: ['Meu amuleto caiu ali perto...', 'Que medo dos lobos!'] },
+      { id: 'taro_bf', character: 'villager_kid', name: 'Taro', x: 8, y: 13, dir: 'right', hiddenWhenFlag: 'quest_taro_done', dialogueId: 'taro_forest', ambientLines: ['Meu amuleto caiu ali perto...', 'Que medo dos lobos!'] },
       { id: 'goku_child_bf', character: 'goku_child', name: 'Goku', x: 15, y: 8, dir: 'left', visibleWhenFlag: 'goku_child_met', dialogueId: 'goku_child_bf', ambientLines: ['Tô com fome!', 'Ei, você parece forte!'] },
     ],
     chests: [
@@ -861,7 +861,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     npcs: [
       { id: 'kami_kl', character: 'kami', name: 'Kami-Sama', x: 11, y: 5, dir: 'down', dialogueId: 'kami_lookout' },
       { id: 'piccolo_kl', character: 'piccolo', name: 'Piccolo', x: 15, y: 8, dir: 'left', visibleWhenFlag: 'aftermath_started', dialogueId: 'piccolo_lookout' },
-      { id: 'abel_kl', character: 'abel', name: 'Abel', x: 8, y: 8, dir: 'right', visibleWhenFlag: 'aftermath_started', dialogueId: 'abel_lookout' },
+      { id: 'abel_kl', character: 'abel', name: 'Abel', x: 8, y: 8, dir: 'right', visibleWhenFlag: 'aftermath_started', hiddenWhenFlag: 'arc4_s04_done', dialogueId: 'abel_lookout' },
       { id: 'bulma_kl', character: 'bulma', name: 'Bulma', x: 10, y: 10, dir: 'up', visibleWhenFlag: 'aftermath_started', dialogueId: 'bulma_lookout' },
       { id: 'kuririn_kl', character: 'kuririn', name: 'Kuririn', x: 13, y: 10, dir: 'up', visibleWhenFlag: 'aftermath_started', dialogueId: 'kuririn_lookout' },
       { id: 'gohan_kl', character: 'gohan', name: 'Gohan', x: 14, y: 11, dir: 'up', visibleWhenFlag: 'aftermath_started', dialogueId: 'gohan_lookout' },
@@ -884,6 +884,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     spawns: [],
     storyTriggers: [
       { id: 'trig_kami_warning', x: 9, y: 6, w: 6, h: 4, requiredFlag: 'aftermath_prep_done', unlessFlag: 'kami_warning_seen', cutsceneId: 'cs_kami_warning' },
+      { id: 'trig_arc4_lookout_kids', x: 9, y: 12, w: 6, h: 4, requiredFlag: 'arc4_s04_done', unlessFlag: 'arc4_lookout_intro_seen', cutsceneId: 'cs_arc4_18_lookout_kids_intro' },
+      { id: 'trig_arc4_abel_training', x: 9, y: 12, w: 6, h: 4, requiredFlag: 'arc4_s06_done', unlessFlag: 'arc4_abel_arc_seen', cutsceneId: 'cs_arc4_26_abel_training_intro' },
     ],
   },
 
@@ -1587,7 +1589,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     portals: [
       { id: 'briefs_to_wc', x: 0, y: 8, w: 1, h: 2, targetMap: 'west_city_outskirts', targetX: 25, targetY: 9, direction: 'left', label: 'Cidade do Oeste' },
       { id: 'briefs_to_plains', x: 25, y: 8, w: 1, h: 2, targetMap: 'south_plains_arc3', targetX: 2, targetY: 9, direction: 'right', label: 'Planícies do Sul' },
-      { id: 'bh_to_wt25', x: 12, y: 17, w: 2, h: 1, targetMap: 'world_tournament_25', targetX: 11, targetY: 15, direction: 'down', label: '25º Torneio', requiredFlag: 'arc4_s02_done', blockedMessage: 'Conclua todos os 6 reencontros obrigatórios da Etapa 2 antes do 25º Torneio!' },
+      { id: 'bh_to_wt25', x: 12, y: 17, w: 2, h: 1, targetMap: 'world_tournament_25', targetX: 11, targetY: 15, direction: 'down', label: '25º Torneio', requiredFlag: 'arc4_s02_done', blockedMessage: 'Conclua todos os reencontros na Residência Briefs antes do 25º Torneio!' },
     ],
     npcs: [
       { id: 'bulma_bh', character: 'bulma', name: 'Bulma', x: 10, y: 8, dir: 'right', dialogueId: 'arc3_bulma_home', ambientLines: ['Trunks dormiu finalmente!', 'O jardim ficou lindo hoje!'] },
@@ -1659,7 +1661,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     portals: [
       { id: 'sp_to_briefs', x: 0, y: 8, w: 1, h: 2, targetMap: 'briefs_home', targetX: 23, targetY: 9, direction: 'left', label: 'Residência Briefs' },
       { id: 'sp_to_cell', x: 27, y: 8, w: 1, h: 2, targetMap: 'cell_games_arena', targetX: 2, targetY: 9, direction: 'right', label: 'Arena dos Jogos de Cell', requiredFlag: 'arc3_hana_vs_17_done', blockedMessage: 'Enfrente os Androides 19, 20 e 17 antes de seguir aos Jogos de Cell!' },
-      { id: 'sp_to_kaioshin', x: 13, y: 1, w: 2, h: 1, targetMap: 'kaioshin_realm', targetX: 12, targetY: 14, direction: 'up', label: 'Planeta dos Kaioshins', requiredFlag: 'arc4_s09_done', blockedMessage: 'Conclua as 6 missões obrigatórias da Etapa 9 (Buuhan, Vegetto & Liabel) primeiro!' },
+      { id: 'sp_to_kaioshin', x: 13, y: 1, w: 2, h: 1, targetMap: 'kaioshin_realm', targetX: 12, targetY: 14, direction: 'up', label: 'Planeta dos Kaioshins', requiredFlag: 'arc4_s09_done', blockedMessage: 'Derrote Buuhan e conclua a aliança de Vegetto e Liabel primeiro!' },
     ],
     npcs: [
       { id: 'trunks_future_sp', character: 'trunks_future', name: 'Trunks do Futuro', x: 11, y: 7, dir: 'down', visibleWhenFlag: 'arc3_mecha_arrived', hiddenWhenFlag: 'arc3_cell_games_started', dialogueId: 'arc3_future_trunks' },
@@ -1692,6 +1694,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     ],
     storyTriggers: [
       { id: 'trig_arc3_mecha', x: 4, y: 7, w: 6, h: 4, requiredFlag: 'arc3_started', unlessFlag: 'arc3_mecha_arrived', cutsceneId: 'cs_arc3_05_mecha_arrival' },
+      { id: 'trig_arc4_buu_intro', x: 1, y: 7, w: 20, h: 8, requiredFlag: 'arc4_s05_done', unlessFlag: 'arc4_buu_intro_seen', cutsceneId: 'cs_arc4_22_buu_threat_intro' },
+      { id: 'trig_arc4_buutenks_intro', x: 1, y: 7, w: 20, h: 8, requiredFlag: 'arc4_s07_done', unlessFlag: 'arc4_buutenks_intro_seen', cutsceneId: 'cs_arc4_30_buutenks_intro' },
     ],
   },
 

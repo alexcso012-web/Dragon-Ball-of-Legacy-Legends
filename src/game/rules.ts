@@ -217,6 +217,60 @@ export const SSJ4_MULTIPLIERS = {
   spd: 1.84,
 } as const;
 
+export interface TransformMechanicsProfile {
+  str: number;
+  kiPow: number;
+  def: number;
+  kiDef: number;
+  spd: number;
+  kiDrainPerSec: number; // % of maxKi per second
+  hpRecoilPerSec: number; // fraction of maxHp per second
+}
+
+/** Fonte única da verdade para multiplicadores, dreno de Ki e recuo de HP das transformações. */
+export const TRANSFORM_PROFILES: Record<TransformId, TransformMechanicsProfile> = {
+  base: { str: 1.0, kiPow: 1.0, def: 1.0, kiDef: 1.0, spd: 1.0, kiDrainPerSec: 0, hpRecoilPerSec: 0 },
+  ikari: { str: 2.15, kiPow: 2.05, def: 1.45, kiDef: 1.38, spd: 1.28, kiDrainPerSec: 4.5, hpRecoilPerSec: 0 },
+  kaioken: { str: 1.0, kiPow: 1.0, def: 1.0, kiDef: 1.0, spd: 1.0, kiDrainPerSec: 0, hpRecoilPerSec: 0 },
+  lssj: { ...LSSJ_MULTIPLIERS, kiDrainPerSec: 3.8, hpRecoilPerSec: 0 },
+  lssj_fp: { ...LSSJ_FP_MULTIPLIERS, kiDrainPerSec: 2.6, hpRecoilPerSec: 0 },
+  lssj2: { ...LSSJ2_MULTIPLIERS, kiDrainPerSec: 4.2, hpRecoilPerSec: 0.002 },
+  lssj3: { ...LSSJ3_MULTIPLIERS, kiDrainPerSec: 7.4, hpRecoilPerSec: 0.008 },
+  ssj_ikari: { ...SSJ_IKARI_MULTIPLIERS, kiDrainPerSec: 4.8, hpRecoilPerSec: 0.003 },
+  lssj_ikari2: { ...LSSJ_IKARI2_MULTIPLIERS, kiDrainPerSec: 5.4, hpRecoilPerSec: 0.004 },
+  ssj4: { ...SSJ4_MULTIPLIERS, kiDrainPerSec: 5.0, hpRecoilPerSec: 0.003 },
+};
+
+/**
+ * Calcula um Poder de Luta (PL) dinâmico que acompanha nível, atributos efetivos,
+ * equipamentos, transformação ativa e Kaioken, respeitando a escala da saga atual.
+ */
+export function computeDynamicPowerLevel(
+  eff: { maxHp: number; maxKi: number; str: number; def: number; kiDef: number; kiPow: number; spd: number },
+  level: number,
+  narrativeAnchor: number
+): number {
+  const combatScore =
+    eff.str * 3.1 +
+    eff.kiPow * 2.9 +
+    eff.def * 1.6 +
+    eff.kiDef * 1.5 +
+    eff.spd * 2.2 +
+    eff.maxHp * 0.22 +
+    eff.maxKi * 0.45 +
+    level * 12;
+  // Base inicial para Nv.1 (~180 com gear inicial)
+  const rawBase = Math.max(120, Math.round(combatScore - 36));
+  const anchor = Math.max(180, Math.floor(narrativeAnchor || 180));
+  if (anchor <= 600) {
+    // Prólogo / Arco 1: cresce diretamente com atributos + bônus narrativo suave
+    return Math.max(rawBase, Math.round(rawBase + (anchor - 180) * 0.85));
+  }
+  // Arcos avançados: ancora na escala canônica da saga, mas cada ponto de FOR/KI/NV/forma sobe o PL visivelmente
+  const scaleFactor = Math.max(1, combatScore / 260);
+  return Math.round(anchor * (0.72 + Math.min(1.65, scaleFactor * 0.28)));
+}
+
 export function getBaseCharacterFamily(id: string): string {
   if (id === 'liam' || id.startsWith('liam_')) return 'liam';
   if (id === 'abel' || id.startsWith('abel_')) return 'abel';
@@ -546,15 +600,36 @@ export function resolveCircleRectCollision(
 }
 
 export function computeSaveChecksum(data: Omit<SaveData, 'checksum'>): number {
+  const flagEntries = Object.entries(data.flags ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v ? 1 : 0}`)
+    .join(',');
+  const skillEntries = Object.entries(data.skillLevels ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v}`)
+    .join(',');
   const str = JSON.stringify({
     v: data.version,
     m: data.mapId,
     l: data.stats.level,
     xp: data.stats.xp,
     z: data.stats.zeni,
+    sp: data.stats.skillPoints,
+    mh: data.stats.maxHp,
+    mk: data.stats.maxKi,
+    st: data.stats.str,
+    df: data.stats.def,
+    kp: data.stats.kiPow,
+    sd: data.stats.spd,
+    zo: data.zOrbs ?? 0,
+    pc: data.playableCharacter ?? 'liam',
+    et: data.equippedTransform ?? 'base',
     a: data.arc,
-    f: Object.keys(data.flags).sort().length,
-    i: Object.keys(data.inventory).sort().join(','),
+    f: flagEntries,
+    sk: skillEntries,
+    rq: (data.rewardedQuests ?? []).slice().sort().join(','),
+    i: Object.keys(data.inventory ?? {}).sort().join(','),
+    sr: Object.keys(data.spawnRegistry ?? {}).length,
   });
   let hash = 5381;
   for (let i = 0; i < str.length; i++) {
@@ -811,11 +886,17 @@ export function computeBossDamageTaken(input: BossDamageInput): {
     dmg *= tuning.postureArmorMult;
   }
 
-  // Phase-scaled hit cap so no single attack deletes a huge chunk of a phase bar
+  // Phase-scaled soft cap so specials & Ki builds genuinely outperform basic punches
+  // while still preventing one-shot phase skips or mindless special spam
   if (independentPhaseBars) {
-    const capFrac = phases >= 3 ? 0.16 : phases === 2 ? 0.2 : 0.24;
-    const hitCap = Math.max(18, Math.round(maxHp * capFrac));
-    dmg = Math.min(dmg, hitCap);
+    const meleeCapFrac = phases >= 3 ? 0.1 : phases === 2 ? 0.125 : 0.15;
+    const specialCapFrac = phases >= 3 ? 0.25 : phases === 2 ? 0.28 : 0.31;
+    const capFrac = isSpecial ? specialCapFrac : meleeCapFrac;
+    const hardCap = Math.max(isSpecial ? 28 : 18, Math.round(maxHp * capFrac));
+    const softStart = Math.round(hardCap * 0.72);
+    if (dmg > softStart) {
+      dmg = Math.min(hardCap, softStart + (dmg - softStart) * 0.35);
+    }
     const finalDmg = Math.max(1, Math.round(dmg));
     const newHp = Math.max(0, currentHp - finalDmg);
     return {
@@ -827,14 +908,26 @@ export function computeBossDamageTaken(input: BossDamageInput): {
   }
 
   if (phases >= 3) {
-    const hitCap = Math.max(18, Math.round(maxHp * 0.085));
-    dmg = Math.min(dmg, hitCap);
+    const capFrac = isSpecial ? 0.15 : 0.062;
+    const hardCap = Math.max(isSpecial ? 28 : 18, Math.round(maxHp * capFrac));
+    const softStart = Math.round(hardCap * 0.72);
+    if (dmg > softStart) {
+      dmg = Math.min(hardCap, softStart + (dmg - softStart) * 0.35);
+    }
   } else if (phases === 2) {
-    const hitCap = Math.max(20, Math.round(maxHp * 0.12));
-    dmg = Math.min(dmg, hitCap);
+    const capFrac = isSpecial ? 0.19 : 0.088;
+    const hardCap = Math.max(isSpecial ? 30 : 20, Math.round(maxHp * capFrac));
+    const softStart = Math.round(hardCap * 0.72);
+    if (dmg > softStart) {
+      dmg = Math.min(hardCap, softStart + (dmg - softStart) * 0.35);
+    }
   } else {
-    const hitCap = Math.max(22, Math.round(maxHp * 0.18));
-    dmg = Math.min(dmg, hitCap);
+    const capFrac = isSpecial ? 0.23 : 0.125;
+    const hardCap = Math.max(isSpecial ? 32 : 22, Math.round(maxHp * capFrac));
+    const softStart = Math.round(hardCap * 0.72);
+    if (dmg > softStart) {
+      dmg = Math.min(hardCap, softStart + (dmg - softStart) * 0.35);
+    }
   }
 
   const finalDmg = Math.max(1, Math.round(dmg));

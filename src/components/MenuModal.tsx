@@ -440,6 +440,14 @@ export function MenuModal({
                   const def = TRANSFORMATIONS[id];
                   const unlocked = isTransformUnlocked(id, save);
                   const equipped = (save.equippedTransform ?? 'base') === id;
+                  const hideSpoiler =
+                    !unlocked &&
+                    (id === 'lssj_fp' ||
+                      id === 'lssj2' ||
+                      id === 'lssj3' ||
+                      id === 'ssj_ikari' ||
+                      id === 'lssj_ikari2' ||
+                      id === 'ssj4');
                   return (
                     <div
                       key={id}
@@ -448,7 +456,7 @@ export function MenuModal({
                           ? 'border-amber-400 bg-amber-950/20'
                           : unlocked
                             ? 'border-slate-600 bg-slate-900/80'
-                            : 'border-slate-800 bg-slate-950/60 opacity-65'
+                            : 'border-slate-800 bg-slate-950/60 opacity-75'
                       }`}
                     >
                       <div className="space-y-1.5">
@@ -456,10 +464,10 @@ export function MenuModal({
                           <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="inline-block h-3 w-3 shrink-0 rounded-full border border-white/50"
-                              style={{ backgroundColor: def.auraColor }}
+                              style={{ backgroundColor: hideSpoiler ? '#334155' : def.auraColor }}
                             />
                             <span className="font-display text-lg font-extrabold text-amber-200 truncate">
-                              {def.name}
+                              {hideSpoiler ? 'Forma Oculta' : def.name}
                             </span>
                           </div>
                           <span
@@ -474,25 +482,35 @@ export function MenuModal({
                             {equipped ? 'Equipada' : unlocked ? 'Liberada' : 'Bloqueada'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300">{def.desc}</p>
-                        <div className="space-y-0.5 text-[11px] bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5">
-                          <div>
-                            <span className="text-slate-400">Requisito:</span>{' '}
-                            <span className="text-sky-300">{def.requirements}</span>
+                        <p className="text-xs text-slate-300">
+                          {hideSpoiler
+                            ? 'Um poder adormecido que será revelado conforme sua jornada avança.'
+                            : def.desc}
+                        </p>
+                        {hideSpoiler ? (
+                          <div className="space-y-0.5 text-[11px] bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5 text-slate-400">
+                            Requisito: <span className="text-sky-300">Avance na história principal para revelar</span>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Benefícios:</span>{' '}
-                            <span className="text-emerald-300">{def.benefits.join(' · ')}</span>
+                        ) : (
+                          <div className="space-y-0.5 text-[11px] bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5">
+                            <div>
+                              <span className="text-slate-400">Requisito:</span>{' '}
+                              <span className="text-sky-300">{def.requirements}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400">Benefícios:</span>{' '}
+                              <span className="text-emerald-300">{def.benefits.join(' · ')}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400">Custo:</span>{' '}
+                              <span className="text-amber-200">{def.costs}</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400">Desvantagem:</span>{' '}
+                              <span className="text-rose-300">{def.drawbacks}</span>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Custo:</span>{' '}
-                            <span className="text-amber-200">{def.costs}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400">Desvantagem:</span>{' '}
-                            <span className="text-rose-300">{def.drawbacks}</span>
-                          </div>
-                        </div>
+                        )}
                       </div>
                       <div className="flex justify-end pt-1">
                         {unlocked ? (

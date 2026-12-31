@@ -88,9 +88,9 @@ export function TouchControls({
       }}
       onPointerCancel={resetStick}
       aria-label="Joystick de movimento"
-      className="pointer-events-auto relative h-28 w-28 sm:h-32 sm:w-32 rounded-full border-2 border-slate-300/70 bg-slate-950/55 flex items-center justify-center origin-bottom-left"
+      className="pointer-events-auto relative shrink-0 h-24 w-24 min-[390px]:h-28 min-[390px]:w-28 sm:h-32 sm:w-32 rounded-full border-2 border-slate-300/70 bg-slate-950/55 flex items-center justify-center origin-bottom-left"
     >
-      <div className="h-12 w-12 rounded-full border-2 border-amber-300/80 bg-slate-800/80 pointer-events-none"
+      <div className="h-10 w-10 min-[390px]:h-12 min-[390px]:w-12 rounded-full border-2 border-amber-300/80 bg-slate-800/80 pointer-events-none"
         style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
       />
     </div>
@@ -167,7 +167,7 @@ export function TouchControls({
       </div>
 
       {/* Primary combat cluster */}
-      <div className="flex items-end gap-2.5">
+      <div className="flex items-end gap-1.5 min-[390px]:gap-2">
         <button
           type="button"
           aria-label="Esquivar"
@@ -175,7 +175,7 @@ export function TouchControls({
             e.preventDefault();
             onAction('dodge');
           }}
-          className="h-12 w-12 rounded-full border-2 border-slate-300/80 bg-slate-900/80 font-display text-xs font-bold text-slate-100"
+          className="h-10 w-10 min-[390px]:h-11 min-[390px]:w-11 sm:h-12 sm:w-12 rounded-full border-2 border-slate-300/80 bg-slate-900/80 font-display text-[11px] font-bold text-slate-100 shrink-0"
         >
           ESQ
         </button>
@@ -186,7 +186,7 @@ export function TouchControls({
             e.preventDefault();
             onAction('special');
           }}
-          className="h-14 w-14 rounded-full border-2 border-amber-300 bg-amber-600/85 font-display text-xs font-extrabold text-white"
+          className="h-12 w-12 min-[390px]:h-13 min-[390px]:w-13 sm:h-14 sm:w-14 rounded-full border-2 border-amber-300 bg-amber-600/85 font-display text-[11px] font-extrabold text-white shrink-0"
         >
           ESP
         </button>
@@ -197,7 +197,7 @@ export function TouchControls({
             e.preventDefault();
             onAction('ki');
           }}
-          className="h-14 w-14 rounded-full border-2 border-sky-300 bg-sky-600/85 font-display text-sm font-extrabold text-white"
+          className="h-12 w-12 min-[390px]:h-13 min-[390px]:w-13 sm:h-14 sm:w-14 rounded-full border-2 border-sky-300 bg-sky-600/85 font-display text-xs sm:text-sm font-extrabold text-white shrink-0"
         >
           KI
         </button>
@@ -208,7 +208,7 @@ export function TouchControls({
             e.preventDefault();
             onAction('attack');
           }}
-          className="h-16 w-16 rounded-full border-2 border-red-300 bg-red-600/90 font-display text-base font-extrabold text-white"
+          className="h-14 w-14 min-[390px]:h-15 min-[390px]:w-15 sm:h-16 sm:w-16 rounded-full border-2 border-red-300 bg-red-600/90 font-display text-sm sm:text-base font-extrabold text-white shrink-0"
         >
           ATK
         </button>
@@ -217,7 +217,7 @@ export function TouchControls({
   );
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-4 safe-pad">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-3 pb-3 sm:px-4 sm:pb-4 safe-pad">
       {settings.touchSwap ? (
         <>
           {actionBlock}

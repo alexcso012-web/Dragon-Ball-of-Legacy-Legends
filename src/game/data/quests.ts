@@ -1,5 +1,5 @@
 import type { QuestDef } from '../types';
-import { ARC4_QUESTS } from './questsArc4';
+import { ARC4_QUESTS, ARC4_SIDE_QUESTS } from './questsArc4';
 
 export const QUESTS: QuestDef[] = [
   // MISSÕES PRINCIPAIS
@@ -15,7 +15,7 @@ export const QUESTS: QuestDef[] = [
     targetMap: 'yoru_home',
     targetNpc: 'yoru_home_npc',
     targetNpcName: 'Yoru',
-    rewardXp: 80,
+    rewardXp: 45,
     rewardZeni: 100,
     completedWhenFlag: 'prologue_talked_yoru',
   },
@@ -34,7 +34,7 @@ export const QUESTS: QuestDef[] = [
     targetSpawnId: 'dummy_yh_1',
     targetCount: 2,
     progressFlags: ['dummy_defeated', 'prologue_done'],
-    rewardXp: 120,
+    rewardXp: 75,
     rewardZeni: 120,
     visibleWhenFlag: 'prologue_talked_yoru',
     completedWhenFlag: 'prologue_done',
@@ -362,7 +362,7 @@ export const QUESTS: QuestDef[] = [
     targetMap: 'yoru_home',
     targetNpc: 'yoru_home_npc',
     targetNpcName: 'Yoru',
-    rewardXp: 110,
+    rewardXp: 55,
     rewardZeni: 90,
     rewardItem: 'yoru_bento',
     visibleWhenFlag: 'prologue_talked_yoru',
@@ -1258,6 +1258,11 @@ export const QUESTS: QuestDef[] = [
     completedWhenFlag: 'side_arc3_hana_trust_done',
   },
   ...ARC4_QUESTS.map((q) => ({
+    ...q,
+    locationName: q.locationName ?? q.targetMap ?? 'Mapa Atual',
+    nextStep: q.nextStep ?? q.objective,
+  })),
+  ...ARC4_SIDE_QUESTS.map((q) => ({
     ...q,
     locationName: q.locationName ?? q.targetMap ?? 'Mapa Atual',
     nextStep: q.nextStep ?? q.objective,

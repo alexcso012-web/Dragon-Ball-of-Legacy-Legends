@@ -11,7 +11,10 @@ export type HistoricalPeriod =
   | 'arc3_future'
   | 'arc3_androids'
   | 'arc3_cell_games'
-  | 'arc3_epilogue';
+  | 'arc3_epilogue'
+  | 'arc4_seven_years'
+  | 'arc4_buu'
+  | 'arc4_epilogue';
 
 export interface TimelineEventDef {
   id: string;
@@ -231,6 +234,74 @@ export const TIMELINE_EVENTS: TimelineEventDef[] = [
     requiredFlags: ['arc3_cell_super_defeated'],
     completionFlag: 'arc3_epilogue_done',
   },
+  {
+    id: 'tl_arc4_seven_years',
+    order: 190,
+    period: 'arc4_seven_years',
+    arc: 'arc4_seven_years',
+    title: 'Sete Anos Depois · Reencontro e 25º Torneio',
+    cutsceneId: 'cs_arc4_01_seven_years_intro',
+    requiredFlags: ['arc3_epilogue_done'],
+    completionFlag: 'arc4_s04_done',
+    unlocksBosses: ['boss_jr_a', 'boss_jr_b', 'boss_yoru_1', 'boss_yoru_2', 'boss_abel_25_base', 'boss_abel_25_lssj', 'boss_abel_25_lssj2'],
+  },
+  {
+    id: 'tl_arc4_majin_buu',
+    order: 200,
+    period: 'arc4_buu',
+    arc: 'arc4_majin_buu',
+    title: 'Majin Buu · Despertar do LSSJ3',
+    cutsceneId: 'cs_arc4_23_lssj3_awaken',
+    requiredFlags: ['arc4_s05_done'],
+    completionFlag: 'arc4_s06_done',
+    unlocksBosses: ['boss_majin_buu'],
+    unlocksTransforms: ['lssj3'],
+  },
+  {
+    id: 'tl_arc4_abel_ikari',
+    order: 210,
+    period: 'arc4_buu',
+    arc: 'arc4_abel_ikari',
+    title: 'O Sacrifício de Hana e o Super Saiyajin Ikari',
+    cutsceneId: 'cs_arc4_29_ssj_ikari_awaken',
+    requiredFlags: ['arc4_s06_done'],
+    completionFlag: 'arc4_s07_done',
+    unlocksTransforms: ['ssj_ikari'],
+  },
+  {
+    id: 'tl_arc4_buutenks_buuhan',
+    order: 220,
+    period: 'arc4_buu',
+    arc: 'arc4_buuhan_fusion',
+    title: 'Buutenks, Buuhan, Vegetto & Fusão Liabel',
+    cutsceneId: 'cs_arc4_35_liabel_fusion',
+    requiredFlags: ['arc4_s07_done'],
+    completionFlag: 'arc4_s09_done',
+    unlocksBosses: ['boss_buutenks', 'boss_buuhan'],
+    unlocksTransforms: ['lssj_ikari2'],
+  },
+  {
+    id: 'tl_arc4_kid_buu_ssj4',
+    order: 230,
+    period: 'arc4_buu',
+    arc: 'arc4_kid_buu',
+    title: 'Planeta dos Kaioshins · Kid Buu e SSJ4',
+    cutsceneId: 'cs_arc4_39_kid_buu_start',
+    requiredFlags: ['arc4_s09_done'],
+    completionFlag: 'arc4_s10_done',
+    unlocksBosses: ['boss_kid_buu'],
+    unlocksTransforms: ['ssj4'],
+  },
+  {
+    id: 'tl_arc4_epilogue_reborn',
+    order: 240,
+    period: 'arc4_epilogue',
+    arc: 'arc4_epilogue_reborn',
+    title: 'Epílogo · Dez Anos Depois — O Lendário Renascido',
+    cutsceneId: 'cs_arc4_45_final_credits',
+    requiredFlags: ['arc4_s10_done'],
+    completionFlag: 'arc4_epilogue_done',
+  },
 ];
 
 export function getTimelineEvent(id: string): TimelineEventDef | undefined {
@@ -271,6 +342,14 @@ export function validateTimelineOrder(): { ok: boolean; errors: string[] } {
     errors.push('Inversão cronológica: Caminho da Serpente deve preceder o Planeta do Sr. Kaioh.');
   }
 
+  const buuOrder = getTimelineOrder('tl_arc4_majin_buu');
+  const ikariOrder = getTimelineOrder('tl_arc4_abel_ikari');
+  const kidBuuOrder = getTimelineOrder('tl_arc4_kid_buu_ssj4');
+  const arc4EndOrder = getTimelineOrder('tl_arc4_epilogue_reborn');
+  if (!(buuOrder > 0 && ikariOrder > buuOrder && kidBuuOrder > ikariOrder && arc4EndOrder > kidBuuOrder)) {
+    errors.push('Inversão cronológica no Arco 4: Majin Buu deve preceder Ikari, Kid Buu e Epílogo.');
+  }
+
   return { ok: errors.length === 0, errors };
 }
 
@@ -281,6 +360,9 @@ export function isTimelineEventUnlocked(id: string, flags: Record<string, boolea
 }
 
 export function getCurrentPeriod(flags: Record<string, boolean>): HistoricalPeriod {
+  if (flags.arc4_s10_done || flags.arc4_epilogue_done) return 'arc4_epilogue';
+  if (flags.arc4_s05_done) return 'arc4_buu';
+  if (flags.arc4_started) return 'arc4_seven_years';
   if (flags.arc3_epilogue_done) return 'arc3_epilogue';
   if (flags.arc3_hana_vs_17_done || flags.arc3_cell_games_started) return 'arc3_cell_games';
   if (flags.arc3_hana_lessons_done || flags.arc3_android_omen_seen || flags.arc3_android19_start) return 'arc3_androids';

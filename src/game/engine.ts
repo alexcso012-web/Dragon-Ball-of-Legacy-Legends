@@ -21,6 +21,7 @@ import {
   computeBlockMitigation,
   computeBossDamageTaken,
   computeDashCooldownMult,
+  computeDynamicPowerLevel,
   computeEffectiveStats,
   computeGuardBreakBonus,
   computeKiEfficiencyMult,
@@ -38,18 +39,12 @@ import {
   getNextKaiokenTier,
   grantXp,
   isSolidTile,
-  LSSJ2_MULTIPLIERS,
-  LSSJ3_MULTIPLIERS,
-  LSSJ_FP_MULTIPLIERS,
-  LSSJ_IKARI2_MULTIPLIERS,
-  LSSJ_MULTIPLIERS,
-  SSJ4_MULTIPLIERS,
-  SSJ_IKARI_MULTIPLIERS,
   pickEnemyPolicy,
   resolveCircleRectCollision,
   spendSkillPoint,
   tickKiRegen,
   TILE_SIZE,
+  TRANSFORM_PROFILES,
   type KaiokenTier,
   type UpgradableAttr,
 } from './rules';
@@ -1355,48 +1350,19 @@ export class GameEngine {
       kiDef = Math.round(kiDef * 1.38);
       spd = Math.round(spd * 1.36);
     }
-    if (this.pActiveTransform === 'ssj4') {
-      str = Math.round(str * (SSJ4_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (SSJ4_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * SSJ4_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * SSJ4_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * SSJ4_MULTIPLIERS.spd);
-    } else if (this.pActiveTransform === 'lssj_ikari2') {
-      str = Math.round(str * (LSSJ_IKARI2_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (LSSJ_IKARI2_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * LSSJ_IKARI2_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * LSSJ_IKARI2_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * LSSJ_IKARI2_MULTIPLIERS.spd);
-    } else if (this.pActiveTransform === 'ssj_ikari') {
-      str = Math.round(str * (SSJ_IKARI_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (SSJ_IKARI_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * SSJ_IKARI_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * SSJ_IKARI_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * SSJ_IKARI_MULTIPLIERS.spd);
-    } else if (this.pActiveTransform === 'lssj3') {
-      str = Math.round(str * (LSSJ3_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (LSSJ3_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * LSSJ3_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * LSSJ3_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * LSSJ3_MULTIPLIERS.spd);
-    } else if (this.pActiveTransform === 'lssj2') {
-      str = Math.round(str * (LSSJ2_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (LSSJ2_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * LSSJ2_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * LSSJ2_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * LSSJ2_MULTIPLIERS.spd);
-    } else if (this.pActiveTransform === 'lssj_fp') {
-      str = Math.round(str * (LSSJ_FP_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (LSSJ_FP_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * LSSJ_FP_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * LSSJ_FP_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * LSSJ_FP_MULTIPLIERS.spd);
-    } else if (this.pLssjActive || this.pActiveTransform === 'lssj') {
-      str = Math.round(str * (LSSJ_MULTIPLIERS.str + tree.lssjDmgBonus));
-      kiPow = Math.round(kiPow * (LSSJ_MULTIPLIERS.kiPow + tree.lssjDmgBonus));
-      def = Math.round(def * LSSJ_MULTIPLIERS.def);
-      kiDef = Math.round(kiDef * LSSJ_MULTIPLIERS.kiDef);
-      spd = Math.round(spd * LSSJ_MULTIPLIERS.spd);
+    const activeProfileKey: TransformId =
+      this.pActiveTransform !== 'base' && this.pActiveTransform !== 'kaioken'
+        ? this.pActiveTransform
+        : this.pLssjActive
+          ? 'lssj'
+          : 'base';
+    if (activeProfileKey !== 'base' && activeProfileKey !== 'ikari') {
+      const prof = TRANSFORM_PROFILES[activeProfileKey];
+      str = Math.round(str * (prof.str + tree.lssjDmgBonus));
+      kiPow = Math.round(kiPow * (prof.kiPow + tree.lssjDmgBonus));
+      def = Math.round(def * prof.def);
+      kiDef = Math.round(kiDef * prof.kiDef);
+      spd = Math.round(spd * prof.spd);
     }
     if (this.pKaiokenLevel > 0) {
       const kk = getKaiokenProfile(this.pKaiokenLevel);
@@ -1745,14 +1711,18 @@ export class GameEngine {
       const bonds = getBondBonuses(this.save.stats);
       const scaledXp = Math.round(q.rewardXp * bonds.xpMult);
       const orbReward = Math.max(15, Math.round((q.rewardXp * 0.25 + q.rewardZeni * 0.15) * bonds.zOrbBonusMult));
+      const prevHp = this.save.stats.hp;
       const res = grantXp(this.save.stats, scaledXp);
       this.save.stats = { ...res.stats, zeni: res.stats.zeni + q.rewardZeni };
       this.save.zOrbs = (this.save.zOrbs ?? 0) + orbReward;
       if (q.rewardItem && !this.save.inventory[q.rewardItem]) {
         this.save.inventory[q.rewardItem] = 1;
       }
-
       if (res.levelsGained > 0) {
+        const effAfter = this.getEffectiveStats();
+        this.save.stats.hp = Math.max(prevHp, effAfter.maxHp);
+        this.save.stats.ki = effAfter.maxKi;
+        this.pGhostHp = effAfter.maxHp;
         gameAudio.sfx('levelup');
         this.spawnFloat(this.px, this.py - 44, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
         this.showToast(`Missão concluída: ${q.title}! +${scaledXp} XP · +${orbReward} Z-Orbs · Nv.${res.stats.level}`);
@@ -3066,45 +3036,67 @@ export class GameEngine {
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
     const bonds = getBondBonuses(this.save.stats);
     const prevKi = this.save.stats.ki;
-    const rawRegen = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed || this.pLssjActive);
-    const deltaKi = rawRegen - prevKi;
+    const isTransformed = this.pTransformed || this.pLssjActive || this.pActiveTransform !== 'base';
+    const activeTransformKey: TransformId =
+      this.pActiveTransform !== 'base' && this.pActiveTransform !== 'kaioken'
+        ? this.pActiveTransform
+        : this.pLssjActive
+          ? 'lssj'
+          : this.pTransformed
+            ? 'ikari'
+            : 'base';
+    const tProfile = TRANSFORM_PROFILES[activeTransformKey];
     const kiDrainMult = computeTransformDrainMult(eff.kiPow);
-    const scaledDelta =
-      deltaKi >= 0
-        ? deltaKi * tree.kiRegenMult * bonds.kiRegenMult
-        : deltaKi * tree.ikariDrainMult * kiDrainMult;
-    this.save.stats.ki = Math.max(0, Math.min(eff.maxKi, prevKi + scaledDelta));
+    if (isTransformed && !this.pCharging) {
+      const drainAmt = (eff.maxKi * (tProfile.kiDrainPerSec / 100)) * tree.ikariDrainMult * kiDrainMult * dt;
+      this.save.stats.ki = Math.max(0, Math.min(eff.maxKi, prevKi - drainAmt));
+    } else {
+      const rawRegen = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, false);
+      const deltaKi = Math.max(0, rawRegen - prevKi);
+      this.save.stats.ki = Math.max(0, Math.min(eff.maxKi, prevKi + deltaKi * tree.kiRegenMult * bonds.kiRegenMult));
+    }
+    if (isTransformed && tProfile.hpRecoilPerSec > 0) {
+      const floorHp = eff.maxHp * 0.1;
+      if (this.save.stats.hp > floorHp) {
+        this.save.stats.hp = Math.max(floorHp, this.save.stats.hp - eff.maxHp * tProfile.hpRecoilPerSec * dt);
+      }
+    }
     if (this.pKaiokenLevel > 0) {
-      const kk = getKaiokenProfile(this.pKaiokenLevel);
-      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * tree.kiCostMult * kiDrainMult * dt);
-      if (kk.hpRecoilPerSec > 0) {
-        this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * tree.kaiokenRecoilMult * eff.maxHp * dt);
-      }
-      if (Math.random() < 0.35) {
-        this.emitParticles(this.px + (Math.random() - 0.5) * 18, this.py - 12, 1, kk.auraColor, 65, 3);
-      }
-      if (this.save.stats.ki <= 0.5 || this.save.stats.hp <= eff.maxHp * 0.06) {
+      if (this.save.playableCharacter !== 'liam') {
         this.pKaiokenLevel = 0;
         this.save.kaiokenLevel = 0;
-        this.showToast('Kaioken desativado — limite físico atingido!');
+      } else {
+        const kk = getKaiokenProfile(this.pKaiokenLevel);
+        this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * tree.kiCostMult * kiDrainMult * dt);
+        if (kk.hpRecoilPerSec > 0) {
+          this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * tree.kaiokenRecoilMult * eff.maxHp * dt);
+        }
+        if (Math.random() < 0.35) {
+          this.emitParticles(this.px + (Math.random() - 0.5) * 18, this.py - 12, 1, kk.auraColor, 65, 3);
+        }
+        if (this.save.stats.ki <= 0.5 || this.save.stats.hp <= eff.maxHp * 0.06) {
+          this.pKaiokenLevel = 0;
+          this.save.kaiokenLevel = 0;
+          this.showToast('Kaioken desativado — limite físico atingido!');
+        }
       }
     }
-    if (this.pActiveTransform === 'lssj3') {
-      // LSSJ3: colossal offensive power with heavy Ki drain & mild physical recoil
-      const effDrain = 5.4 * tree.ikariDrainMult * kiDrainMult * dt;
-      this.save.stats.ki = Math.max(0, this.save.stats.ki - effDrain);
-      if (this.save.stats.hp > eff.maxHp * 0.12) {
-        this.save.stats.hp = Math.max(eff.maxHp * 0.12, this.save.stats.hp - eff.maxHp * 0.008 * dt);
-      }
-      if (Math.random() < 0.35) {
-        this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 12, 1, '#fde047', 85, 3.4);
-      }
-    } else if (this.pActiveTransform === 'ssj4') {
-      if (Math.random() < 0.38) {
-        this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 12, 1, '#ef4444', 95, 3.6);
-      }
+    if (this.pActiveTransform === 'lssj3' && Math.random() < 0.42) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 24, this.py - 12, 1, '#fde047', 95, 3.6);
+    } else if (this.pActiveTransform === 'lssj2' && Math.random() < 0.34) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 22, this.py - 10, 1, '#86efac', 82, 3.0);
+    } else if (this.pActiveTransform === 'ssj_ikari' && Math.random() < 0.38) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 22, this.py - 10, 1, Math.random() < 0.5 ? '#facc15' : '#4ade80', 92, 3.3);
+    } else if (this.pActiveTransform === 'lssj_ikari2' && Math.random() < 0.44) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 24, this.py - 12, 1, Math.random() < 0.5 ? '#f87171' : '#86efac', 105, 3.6);
+    } else if (this.pActiveTransform === 'ssj4' && Math.random() < 0.46) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 26, this.py - 10, 1, Math.random() < 0.5 ? '#dc2626' : '#facc15', 108, 3.8);
+    } else if ((this.pLssjActive || this.pActiveTransform === 'lssj' || this.pActiveTransform === 'lssj_fp') && Math.random() < 0.25) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 20, this.py - 8, 1, '#34d399', 70, 2.8);
+    } else if (this.pTransformed && Math.random() < 0.2) {
+      this.emitParticles(this.px + (Math.random() - 0.5) * 18, this.py - 8, 1, '#4ade80', 60, 2.5);
     }
-    if ((this.pTransformed || this.pLssjActive || this.pActiveTransform !== 'base') && this.save.stats.ki <= 0.5) {
+    if (isTransformed && this.save.stats.ki <= 0.5) {
       this.pTransformed = false;
       this.pLssjActive = false;
       this.pActiveTransform = 'base';
@@ -3528,6 +3520,7 @@ export class GameEngine {
       const bonds = getBondBonuses(this.save.stats);
       const scaledXp = Math.round(e.arch.xp * bonds.xpMult);
       const zOrbAmt = Math.max(6, Math.round((e.arch.isBoss ? 48 + e.arch.xp * 0.08 : 8 + e.arch.xp * 0.09) * bonds.zOrbBonusMult));
+      const prevHpKill = this.save.stats.hp;
       const res = grantXp(this.save.stats, scaledXp);
       this.save.stats = { ...res.stats, zeni: res.stats.zeni + e.arch.zeni };
       this.pickups.push({
@@ -3541,6 +3534,10 @@ export class GameEngine {
       });
       this.spawnFloat(e.x, e.y - 36, `+${scaledXp} XP`, '#a7f3d0');
       if (res.levelsGained > 0) {
+        const effAfter = this.getEffectiveStats();
+        this.save.stats.hp = Math.max(prevHpKill, effAfter.maxHp);
+        this.save.stats.ki = effAfter.maxKi;
+        this.pGhostHp = effAfter.maxHp;
         gameAudio.sfx('levelup');
         this.spawnFloat(this.px, this.py - 46, `NÍVEL ${res.stats.level}!`, '#fbbf24', true);
         this.showToast(`Subiu de nível! Agora Nv.${res.stats.level} (+2 Pontos de Atributo)`);
@@ -3552,6 +3549,7 @@ export class GameEngine {
         if (this.activeTraining.progress >= this.activeTraining.target) {
           const tr = this.activeTraining;
           this.activeTraining = null;
+          const prevHpTr = this.save.stats.hp;
           const trRes = grantXp(this.save.stats, tr.rewardXp);
           this.save.stats = { ...trRes.stats, zeni: trRes.stats.zeni + tr.rewardZeni };
           this.save.zOrbs = (this.save.zOrbs ?? 0) + tr.rewardZOrbs;
@@ -3562,6 +3560,12 @@ export class GameEngine {
             if (tr.rewardStatBonus.def) this.save.stats.def += tr.rewardStatBonus.def;
             if (tr.rewardStatBonus.kiDef) this.save.stats.kiDef = (this.save.stats.kiDef ?? Math.round(this.save.stats.def * 0.9)) + tr.rewardStatBonus.kiDef;
             if (tr.rewardStatBonus.spd) this.save.stats.spd += tr.rewardStatBonus.spd;
+          }
+          if (trRes.levelsGained > 0 || tr.rewardStatBonus?.maxHp) {
+            const effAfterTr = this.getEffectiveStats();
+            this.save.stats.hp = Math.max(prevHpTr, effAfterTr.maxHp);
+            this.save.stats.ki = effAfterTr.maxKi;
+            this.pGhostHp = effAfterTr.maxHp;
           }
           const done = new Set(this.save.trainingCompleted ?? []);
           done.add(tr.id);
@@ -3951,8 +3955,20 @@ export class GameEngine {
   }
 
   private cycleKaioken() {
-    if (this.save.playableCharacter === 'abel') {
+    if (this.save.playableCharacter !== 'liam') {
       this.showToast('Apenas Liam domina a técnica Kaioken.');
+      return;
+    }
+    if (
+      this.pActiveTransform === 'lssj' ||
+      this.pActiveTransform === 'lssj_fp' ||
+      this.pActiveTransform === 'lssj2' ||
+      this.pActiveTransform === 'lssj3' ||
+      this.pActiveTransform === 'ssj_ikari' ||
+      this.pActiveTransform === 'lssj_ikari2' ||
+      this.pActiveTransform === 'ssj4'
+    ) {
+      this.showToast('Esta transformação não comporta Kaioken simultâneo.');
       return;
     }
     const maxK = this.save.maxKaiokenUnlocked ?? 0;
@@ -4543,6 +4559,31 @@ export class GameEngine {
           e.x = col.x;
           e.y = col.y;
           e.walkPhase += dt * 3.2;
+        }
+      }
+    }
+
+    // Soft enemy-to-enemy separation so mobs never stack into a single vertical tower
+    for (let i = 0; i < this.enemies.length; i++) {
+      const a = this.enemies[i];
+      if (a.state === 'ko' || a.arch.behavior === 'dummy') continue;
+      for (let j = i + 1; j < this.enemies.length; j++) {
+        const b = this.enemies[j];
+        if (b.state === 'ko' || b.arch.behavior === 'dummy') continue;
+        const minSep = Math.max(24, (a.arch.radius + b.arch.radius) * 1.15);
+        const sdx = b.x - a.x;
+        const sdy = b.y - a.y;
+        const sd = Math.hypot(sdx, sdy);
+        if (sd < minSep) {
+          const ux = sd > 0.01 ? sdx / sd : Math.cos((i * 1.7 + j) * 2.1);
+          const uy = sd > 0.01 ? sdy / sd : Math.sin((i * 1.7 + j) * 2.1);
+          const push = (minSep - sd) * 0.5;
+          const ca = this.collideTiles(a.x - ux * push, a.y - uy * push, a.arch.radius);
+          const cb = this.collideTiles(b.x + ux * push, b.y + uy * push, b.arch.radius);
+          a.x = ca.x;
+          a.y = ca.y;
+          b.x = cb.x;
+          b.y = cb.y;
         }
       }
     }
@@ -5448,41 +5489,95 @@ export class GameEngine {
     // Also hide standing Yoru/Taro NPCs during origin cutscenes so only scripted actors appear
     const hideWorldNpcsForOrigin = Boolean(activeCsId && activeCsId.startsWith('cs_origin_'));
 
+    const renderedTempFamilies = new Set<string>();
     for (const npc of this.npcs) {
       if (!npc.visible) continue;
       if (hideWorldNpcsForOrigin && !npc.temp) continue;
-      if (!npc.temp) {
-        const fam = getBaseCharacterFamily(npc.character);
+      const fam = getBaseCharacterFamily(npc.character);
+      const isPropNpc = npc.id === 'meditation_kl' || npc.id === 'liam_reborn_bh';
+      if (!npc.temp && !isPropNpc) {
         // Never duplicate the currently playable hero or an active scripted cutscene actor of the same character
         if (fam === playerFamily || tempFamilies.has(fam)) continue;
+      } else if (npc.temp && activeCsId) {
+        // Also deduplicate multiple temporary cutscene actors from the same character family
+        if (renderedTempFamilies.has(fam)) continue;
+        renderedTempFamilies.add(fam);
       }
       drawList.push({
         y: npc.y,
         draw: () => {
-          drawCharacterSprite(ctx, npc.character, npc.x, npc.y, npc.dir, npc.walkPhase, {
-            attacking: npc.anim === 'attack' || npc.anim === 'blast',
-            charging: npc.anim === 'charge' || npc.anim === 'transform',
-            hurtFlash: npc.anim === 'hit',
-            kneeling: npc.anim === 'kneel',
-            leaping: npc.anim === 'leap',
-            smiling: npc.anim === 'smile',
-            sitting: npc.anim === 'sit',
-            falling: npc.anim === 'fall',
-            ready: npc.anim === 'ready',
-            bowing: npc.anim === 'bow',
-            waving: npc.anim === 'wave',
-            running: npc.anim === 'run',
-            holdingBaby: npc.anim === 'hold_baby' || npc.anim === 'cradle' || npc.anim === 'comfort' || npc.character === 'yoru_holding_baby',
-            crawling: npc.anim === 'crawl',
-            wobbling: npc.anim === 'wobble_walk',
-            sleeping: npc.anim === 'sleep',
-            crying: npc.anim === 'cry',
-            reaching: npc.anim === 'reach',
-            tired: npc.anim === 'tired',
-            scared: npc.anim === 'scared',
-            laughing: npc.anim === 'laugh',
-            time: this.time,
-          });
+          if (npc.id === 'meditation_kl') {
+            // Carved stone meditation altar with floating Ki rings (replaces duplicate Kami-Sama)
+            const pulse = 0.55 + Math.sin(this.time * 3.1) * 0.25;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.32)';
+            ctx.beginPath();
+            ctx.ellipse(npc.x, npc.y + 4, 15, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(npc.x - 13, npc.y - 6, 26, 11);
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(npc.x - 11, npc.y - 10, 22, 6);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(npc.x - 9, npc.y - 12, 18, 3);
+            ctx.strokeStyle = `rgba(74, 222, 128, ${pulse})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(npc.x, npc.y - 17 + Math.sin(this.time * 2.5) * 1.8, 9, 3.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(250, 204, 21, ${pulse * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(npc.x, npc.y - 17 + Math.sin(this.time * 2.5) * 1.8, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (npc.id === 'liam_reborn_bh') {
+            // Royal black, crimson & gold Legacy Chest containing the Reborn cloak
+            const glow = 0.45 + Math.sin(this.time * 3.4) * 0.25;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(npc.x, npc.y + 5, 14, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(234, 179, 8, ${glow * 0.45})`;
+            ctx.beginPath();
+            ctx.ellipse(npc.x, npc.y - 4, 16, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(npc.x - 13, npc.y - 12, 26, 17);
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(npc.x - 11, npc.y - 10, 22, 13);
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillRect(npc.x - 11, npc.y - 10, 22, 5);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(npc.x - 11, npc.y - 5, 22, 2);
+            ctx.fillRect(npc.x - 2, npc.y - 7, 4, 6);
+            ctx.restore();
+          } else {
+            drawCharacterSprite(ctx, npc.character, npc.x, npc.y, npc.dir, npc.walkPhase, {
+              attacking: npc.anim === 'attack' || npc.anim === 'blast',
+              charging: npc.anim === 'charge' || npc.anim === 'transform',
+              hurtFlash: npc.anim === 'hit',
+              kneeling: npc.anim === 'kneel',
+              leaping: npc.anim === 'leap',
+              smiling: npc.anim === 'smile',
+              sitting: npc.anim === 'sit',
+              falling: npc.anim === 'fall',
+              ready: npc.anim === 'ready',
+              bowing: npc.anim === 'bow',
+              waving: npc.anim === 'wave',
+              running: npc.anim === 'run',
+              holdingBaby: npc.anim === 'hold_baby' || npc.anim === 'cradle' || npc.anim === 'comfort' || npc.character === 'yoru_holding_baby',
+              crawling: npc.anim === 'crawl',
+              wobbling: npc.anim === 'wobble_walk',
+              sleeping: npc.anim === 'sleep',
+              crying: npc.anim === 'cry',
+              reaching: npc.anim === 'reach',
+              tired: npc.anim === 'tired',
+              scared: npc.anim === 'scared',
+              laughing: npc.anim === 'laugh',
+              time: this.time,
+            });
+          }
           if (npc.emote) {
             drawEmoteBubble(ctx, npc.x, npc.y, npc.emote, this.time);
           } else if (npc.ambientActiveText && !this.activeCutscene && this.dialogueQueue.length === 0) {
@@ -5563,6 +5658,58 @@ export class GameEngine {
       drawList.push({
         y: this.py,
         draw: () => {
+          // Layered signature transformation aura (rings + flame wisps + crackling bolts)
+          const activeTf = this.pActiveTransform;
+          if (this.pTransformed || this.pLssjActive || activeTf !== 'base' || this.pKaiokenLevel > 0) {
+            const pCol =
+              activeTf === 'ssj4'
+                ? '#e11d48'
+                : activeTf === 'lssj_ikari2'
+                  ? '#f43f5e'
+                  : activeTf === 'ssj_ikari'
+                    ? '#f59e0b'
+                    : activeTf === 'lssj3'
+                      ? '#fde047'
+                      : this.pLssjActive || activeTf === 'lssj' || activeTf === 'lssj_fp' || activeTf === 'lssj2'
+                        ? '#34d399'
+                        : this.pKaiokenLevel > 0
+                          ? '#ef4444'
+                          : '#4ade80';
+            const pulse = 1 + Math.sin(this.time * 18) * 0.14;
+            ctx.save();
+            ctx.translate(this.px, this.py - 10);
+            ctx.globalAlpha = 0.24 + Math.sin(this.time * 14) * 0.08;
+            ctx.fillStyle = pCol;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 18 * pulse, 28 * pulse, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Ground energy ring
+            ctx.globalAlpha = 0.48;
+            ctx.strokeStyle = activeTf === 'ssj4' || activeTf === 'ssj_ikari' ? '#fde047' : pCol;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 12, 19 * pulse, 6.5 * pulse, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // Crackling lightning bolts for high forms
+            if (activeTf === 'lssj2' || activeTf === 'lssj3' || activeTf === 'ssj_ikari' || activeTf === 'lssj_ikari2' || activeTf === 'ssj4') {
+              ctx.globalAlpha = 0.78;
+              ctx.strokeStyle = activeTf === 'ssj4' ? '#fef08a' : activeTf === 'lssj2' ? '#bbf7d0' : '#fef9c3';
+              ctx.lineWidth = 1.6;
+              const boltSeed = Math.floor(this.time * 14);
+              for (let b = 0; b < 2; b++) {
+                const ang = ((boltSeed * 1.7 + b * 3.1) % 6.28);
+                const bx = Math.cos(ang) * 14;
+                const by = Math.sin(ang) * 16 - 4;
+                ctx.beginPath();
+                ctx.moveTo(bx, by + 8);
+                ctx.lineTo(bx + (b === 0 ? 5 : -5), by);
+                ctx.lineTo(bx + (b === 0 ? -3 : 4), by - 9);
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+          }
+
           ctx.save();
           ctx.translate(this.px, this.py);
           ctx.scale(this.pScaleX, this.pScaleY);
@@ -5599,16 +5746,30 @@ export class GameEngine {
             drawEmoteBubble(ctx, this.px, this.py, this.pEmote, this.time);
           }
 
-          // Melee slash arc visual!
+          // Melee slash arc visual scaled to active form!
           if (this.pAttackTimer > 0 || this.pAnim === 'attack') {
             const dv = this.dirVector(this.pdir);
             const ang = Math.atan2(dv.y, dv.x);
+            const slashColor =
+              activeTf === 'ssj4'
+                ? '#fb7185'
+                : activeTf === 'lssj_ikari2' || activeTf === 'ssj_ikari'
+                  ? '#facc15'
+                  : activeTf === 'lssj3'
+                    ? '#fef08a'
+                    : this.pKaiokenLevel > 0
+                      ? '#ef4444'
+                      : this.pTransformed || this.pLssjActive
+                        ? '#4ade80'
+                        : this.pAttackStep === 3
+                          ? '#fbbf24'
+                          : '#e0f2fe';
             ctx.save();
             ctx.translate(this.px, this.py - 12);
-            ctx.strokeStyle = this.pTransformed ? '#4ade80' : this.pAttackStep === 3 ? '#fbbf24' : '#e0f2fe';
-            ctx.lineWidth = this.pAttackStep === 3 ? 5 : 3;
+            ctx.strokeStyle = slashColor;
+            ctx.lineWidth = this.pAttackStep === 3 ? 5.5 : 3.5;
             ctx.beginPath();
-            ctx.arc(0, 0, this.pAttackStep === 3 ? 28 : 22, ang - 0.95, ang + 0.95);
+            ctx.arc(0, 0, this.pAttackStep === 3 ? 30 : 23, ang - 0.98, ang + 0.98);
             ctx.stroke();
             ctx.restore();
           }
@@ -7061,7 +7222,7 @@ export class GameEngine {
       level: this.save.stats.level,
       xp: this.save.stats.xp,
       xpToNext: this.save.stats.xpToNext,
-      powerLevel: this.save.stats.powerLevelNarrative,
+      powerLevel: computeDynamicPowerLevel(eff, this.save.stats.level, this.save.stats.powerLevelNarrative),
       zeni: this.save.stats.zeni,
       skillPoints: this.save.stats.skillPoints,
       transformed: this.pTransformed,
