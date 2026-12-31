@@ -17,8 +17,16 @@ import {
 import {
   calculateDamage,
   clampDt,
+  computeAttackRecoveryMult,
+  computeBlockMitigation,
   computeBossDamageTaken,
+  computeDashCooldownMult,
   computeEffectiveStats,
+  computeGuardBreakBonus,
+  computeKiEfficiencyMult,
+  computeStrComboBonus,
+  computeStrCritBonus,
+  computeTransformDrainMult,
   consumeKi,
   getAbelZenkaiStats,
   getArcLabel,
@@ -2749,14 +2757,15 @@ export class GameEngine {
     const prevKi = this.save.stats.ki;
     const rawRegen = tickKiRegen(this.save.stats.ki, eff.maxKi, dt, this.pCharging, this.pTransformed || this.pLssjActive);
     const deltaKi = rawRegen - prevKi;
+    const kiDrainMult = computeTransformDrainMult(eff.kiPow);
     const scaledDelta =
       deltaKi >= 0
         ? deltaKi * tree.kiRegenMult * bonds.kiRegenMult
-        : deltaKi * tree.ikariDrainMult;
+        : deltaKi * tree.ikariDrainMult * kiDrainMult;
     this.save.stats.ki = Math.max(0, Math.min(eff.maxKi, prevKi + scaledDelta));
     if (this.pKaiokenLevel > 0) {
       const kk = getKaiokenProfile(this.pKaiokenLevel);
-      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * tree.kiCostMult * dt);
+      this.save.stats.ki = Math.max(0, this.save.stats.ki - kk.kiDrainPerSec * tree.kiCostMult * kiDrainMult * dt);
       if (kk.hpRecoilPerSec > 0) {
         this.save.stats.hp = Math.max(1, this.save.stats.hp - kk.hpRecoilPerSec * tree.kaiokenRecoilMult * eff.maxHp * dt);
       }
@@ -2875,9 +2884,11 @@ export class GameEngine {
   }
 
   private startMeleeAttack() {
+    const eff = this.getEffectiveStats();
+    const recMult = computeAttackRecoveryMult(eff.spd);
     this.pAttackStep = (this.pAttackStep % 3) + 1;
-    this.pAttackTimer = this.pAttackStep === 3 ? 0.24 : 0.17;
-    this.pComboResetTimer = 0.55;
+    this.pAttackTimer = (this.pAttackStep === 3 ? 0.24 : 0.17) * recMult;
+    this.pComboResetTimer = Math.max(0.45, 0.58 * recMult);
     this.pAttackHitSet.clear();
     const dv = this.dirVector(this.pdir);
     this.pvx = dv.x * (this.pAttackStep === 3 ? 170 : 105);
@@ -2906,7 +2917,9 @@ export class GameEngine {
     // Hit enemies
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
     const bonds = getBondBonuses(this.save.stats);
-    const critChance = 0.14 + tree.critChanceBonus + bonds.critBonus;
+    const critChance = 0.14 + tree.critChanceBonus + bonds.critBonus + computeStrCritBonus(str);
+    const comboStrMult = computeStrComboBonus(str, this.pAttackStep);
+    const breaksGuardOnFinisher = this.pAttackStep === 3 && str >= 48;
     for (const e of this.enemies) {
       if (e.state === 'ko' || e.invuln > 0 || this.pAttackHitSet.has(e.id)) continue;
       if (Math.hypot(e.x - hitX, e.y - 8 - hitY) <= hitR + e.arch.radius) {
@@ -2915,13 +2928,13 @@ export class GameEngine {
         const dmg = calculateDamage({
           attackerPower: str,
           defenderDefense: e.arch.defense,
-          multiplier: (this.pTransformed ? 1.25 : 1.0) * tree.meleeMult,
+          multiplier: (this.pTransformed ? 1.25 : 1.0) * tree.meleeMult * comboStrMult,
           comboStep: this.pAttackStep,
           isCrit,
           difficultyScale: diffMult,
           variance: 0.94 + Math.random() * 0.12,
         });
-        this.damageEnemy(e, dmg, dv.x, dv.y, this.pAttackStep === 3 ? 210 : 110, this.pAttackStep === 3 || isCrit, false, false);
+        this.damageEnemy(e, dmg, dv.x, dv.y, this.pAttackStep === 3 ? 210 : 110, this.pAttackStep === 3 || isCrit, breaksGuardOnFinisher, false);
       }
     }
   }
@@ -3240,15 +3253,17 @@ export class GameEngine {
 
   private tryKiBlast(kiPow: number) {
     if (this.pBlastCooldown > 0) return;
+    const eff = this.getEffectiveStats();
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
-    const cost = Math.max(3, Math.round(SKILLS.ki_blast.kiCost * tree.kiCostMult));
+    const kiEff = computeKiEfficiencyMult(eff.kiPow, eff.maxKi);
+    const cost = Math.max(3, Math.round(SKILLS.ki_blast.kiCost * tree.kiCostMult * kiEff));
     const check = consumeKi(this.save.stats.ki, cost);
     if (!check.ok) {
       this.spawnFloat(this.px, this.py - 30, 'KI BAIXO', '#38bdf8');
       return;
     }
     this.save.stats.ki = check.ki;
-    this.pBlastCooldown = SKILLS.ki_blast.cooldown;
+    this.pBlastCooldown = SKILLS.ki_blast.cooldown * computeAttackRecoveryMult(eff.spd);
     const dv = this.dirVector(this.pdir);
     const diffMult = getDifficultyMultiplier(this.settings.difficulty, 'player');
     if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
@@ -3273,12 +3288,14 @@ export class GameEngine {
       if (this.save.stats.level < 2) this.showToast('Investida Explosiva desbloqueia no Nível 2.');
       return;
     }
+    const eff = this.getEffectiveStats();
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
-    const cost = Math.max(8, Math.round(SKILLS.solar_dash.kiCost * tree.kiCostMult));
+    const kiEff = computeKiEfficiencyMult(eff.kiPow, eff.maxKi);
+    const cost = Math.max(8, Math.round(SKILLS.solar_dash.kiCost * tree.kiCostMult * kiEff));
     const check = consumeKi(this.save.stats.ki, cost);
     if (!check.ok) return;
     this.save.stats.ki = check.ki;
-    this.pDashCooldown = SKILLS.solar_dash.cooldown * tree.dashCdMult;
+    this.pDashCooldown = SKILLS.solar_dash.cooldown * tree.dashCdMult * computeDashCooldownMult(eff.spd);
     const dv = this.dirVector(this.pdir);
     this.pDodgeTimer = 0.22;
     this.pInvuln = 0.3;
@@ -3286,21 +3303,24 @@ export class GameEngine {
     this.pvy = dv.y * 340;
     gameAudio.sfx('dodge');
     this.emitParticles(this.px, this.py - 10, 14, '#f59e0b', 140, 4);
+    const guardBreakMult = computeGuardBreakBonus(str);
     for (const e of this.enemies) {
       if (e.state === 'ko') continue;
       if (Math.hypot(e.x - (this.px + dv.x * 48), e.y - (this.py + dv.y * 48)) < 72) {
-        this.damageEnemy(e, Math.round(str * 1.9 * tree.dashMult), dv.x, dv.y, 240, true, true, false);
+        this.damageEnemy(e, Math.round(str * 1.9 * tree.dashMult * guardBreakMult), dv.x, dv.y, 240, true, true, false);
       }
     }
   }
 
   private trySpecial(kiPow: number) {
     if (this.pSpecialCooldown > 0) return;
+    const eff = this.getEffectiveStats();
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
+    const kiEff = computeKiEfficiencyMult(eff.kiPow, eff.maxKi);
     const scaledKiPow = kiPow * tree.kiPowMult;
     const eq = this.save.equippedSpecial;
     if (eq === 'rebirth_nova' && this.save.unlockedSkills.includes('rebirth_nova')) {
-      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.rebirth_nova.kiCost * tree.kiCostMult));
+      const check = consumeKi(this.save.stats.ki, Math.max(16, Math.round(SKILLS.rebirth_nova.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
         this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#6ee7b7');
         return;
@@ -3344,7 +3364,7 @@ export class GameEngine {
       return;
     }
     if (eq === 'crimson_breaker' && this.save.unlockedSkills.includes('crimson_breaker')) {
-      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.crimson_breaker.kiCost * tree.kiCostMult));
+      const check = consumeKi(this.save.stats.ki, Math.max(14, Math.round(SKILLS.crimson_breaker.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
         this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#fda4af');
         return;
@@ -3377,7 +3397,7 @@ export class GameEngine {
     }
     if ((eq === 'tempest_100' && this.save.unlockedSkills.includes('tempest_100')) || (eq === 'trio_kamehameha' && this.save.unlockedSkills.includes('trio_kamehameha'))) {
       const sk = SKILLS[eq];
-      const check = consumeKi(this.save.stats.ki, Math.round(sk.kiCost * tree.kiCostMult));
+      const check = consumeKi(this.save.stats.ki, Math.max(18, Math.round(sk.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
         this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', sk.color);
         return;
@@ -3409,7 +3429,7 @@ export class GameEngine {
       return;
     }
     if (eq === 'tempest_blast' && this.save.unlockedSkills.includes('tempest_blast')) {
-      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.tempest_blast.kiCost * tree.kiCostMult));
+      const check = consumeKi(this.save.stats.ki, Math.max(14, Math.round(SKILLS.tempest_blast.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
         this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#60a5fa');
         return;
@@ -3442,7 +3462,7 @@ export class GameEngine {
     }
 
     if (this.save.unlockedSkills.includes('dragon_pulse')) {
-      const check = consumeKi(this.save.stats.ki, Math.round(SKILLS.dragon_pulse.kiCost * tree.kiCostMult));
+      const check = consumeKi(this.save.stats.ki, Math.max(12, Math.round(SKILLS.dragon_pulse.kiCost * tree.kiCostMult * kiEff)));
       if (!check.ok) {
         this.spawnFloat(this.px, this.py - 30, 'KI INSUFICIENTE', '#fbbf24');
         return;
@@ -3483,8 +3503,9 @@ export class GameEngine {
 
   private tryDodge(ix: number, iy: number) {
     if (this.pDodgeCooldown > 0) return;
+    const eff = this.getEffectiveStats();
     const tree = computeSkillTreeBonuses(this.save.skillLevels);
-    this.pDodgeCooldown = 0.5 * tree.dodgeCdMult;
+    this.pDodgeCooldown = 0.5 * tree.dodgeCdMult * computeDashCooldownMult(eff.spd);
     this.pDodgeTimer = 0.19;
     this.pInvuln = 0.27;
     const len = Math.hypot(ix, iy);
@@ -4184,11 +4205,14 @@ export class GameEngine {
       return;
     }
 
+    const activeDef = isKiAttack ? eff.kiDef : eff.def;
     const baseTaken = calculateDamage({
       attackerPower: rawDmg,
-      defenderDefense: isKiAttack ? eff.kiDef : eff.def,
+      defenderDefense: activeDef,
       multiplier: 1.0,
       isBlocking: this.pBlocking,
+      defenseFactor: 0.58,
+      blockMultiplier: computeBlockMitigation(activeDef),
     });
     const dmg = this.pBlocking ? Math.max(1, Math.round(baseTaken * (1 - tree.blockExtraReduction))) : baseTaken;
 

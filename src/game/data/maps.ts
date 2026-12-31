@@ -763,12 +763,12 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'wb_to_wc', x: 13, y: 0, w: 2, h: 1, targetMap: 'west_city_outskirts', targetX: 12, targetY: 17, direction: 'up', label: 'Arredores da Cidade do Oeste' },
     ],
     npcs: [
-      { id: 'kuririn_wb', character: 'kuririn', name: 'Kuririn', x: 10, y: 12, dir: 'up', dialogueId: 'kuririn_wb' },
-      { id: 'gohan_wb', character: 'gohan', name: 'Gohan', x: 18, y: 12, dir: 'up', dialogueId: 'gohan_wb' },
-      { id: 'piccolo_wb', character: 'piccolo', name: 'Piccolo', x: 17, y: 15, dir: 'up', dialogueId: 'piccolo_wb' },
-      { id: 'goku_wb', character: 'goku', name: 'Goku', x: 8, y: 7, dir: 'right', visibleWhenFlag: 'arc3_done', dialogueId: 'goku_wb' },
-      { id: 'vegeta_wb', character: 'vegeta', name: 'Vegeta', x: 21, y: 7, dir: 'left', visibleWhenFlag: 'arc3_done', hiddenWhenFlag: 'arc4_done' },
-      { id: 'abel_reconciled', character: 'abel', name: 'Abel', x: 13, y: 14, dir: 'up', visibleWhenFlag: 'arc4_done', dialogueId: 'abel_after' },
+      { id: 'kuririn_wb', character: 'kuririn', name: 'Kuririn', x: 10, y: 12, dir: 'up', dialogueId: 'kuririn_wb', ambientLines: ['Calma, respiração firme...', 'Sinto um Ki gigantesco se aproximando!'] },
+      { id: 'gohan_wb', character: 'gohan', name: 'Gohan', x: 18, y: 12, dir: 'up', dialogueId: 'gohan_wb', ambientLines: ['Eu vou conseguir!', 'Sr. Piccolo, estou pronto!'] },
+      { id: 'piccolo_wb', character: 'piccolo', name: 'Piccolo', x: 17, y: 15, dir: 'up', dialogueId: 'piccolo_wb', ambientLines: ['Mantenham o Ki baixo.', 'Não baixem a guarda.'] },
+      { id: 'goku_wb', character: 'goku', name: 'Goku', x: 8, y: 7, dir: 'right', visibleWhenFlag: 'arc3_done', dialogueId: 'goku_wb', ambientLines: ['Cheguei a tempo!'] },
+      { id: 'vegeta_wb', character: 'vegeta', name: 'Vegeta', x: 21, y: 7, dir: 'left', visibleWhenFlag: 'arc3_done', hiddenWhenFlag: 'arc4_done', ambientLines: ['Insetos!'] },
+      { id: 'abel_reconciled', character: 'abel', name: 'Abel', x: 13, y: 14, dir: 'up', visibleWhenFlag: 'arc4_done', dialogueId: 'abel_after', ambientLines: ['...Perdão, irmão.'] },
     ],
     chests: [
       { id: 'chest_wb_crest', x: 25, y: 17, collectibleId: 'scroll_canyon', itemId: 'senzu_bean', itemQty: 1 },
@@ -1045,10 +1045,10 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'nl_to_lake', x: 27, y: 8, w: 1, h: 3, targetMap: 'namek_lake_grove', targetX: 2, targetY: 9, direction: 'right', label: 'Lagoa Esmeralda' },
     ],
     npcs: [
-      { id: 'bulma_nl', character: 'bulma', name: 'Bulma', x: 12, y: 14, dir: 'up', dialogueId: 'bulma_namek' },
-      { id: 'kuririn_nl', character: 'kuririn', name: 'Kuririn', x: 15, y: 12, dir: 'up', dialogueId: 'kuririn_namek' },
-      { id: 'gohan_nl', character: 'gohan', name: 'Gohan', x: 13, y: 12, dir: 'up', dialogueId: 'gohan_namek' },
-      { id: 'piccolo_nl', character: 'piccolo', name: 'Piccolo', x: 17, y: 11, dir: 'left', dialogueId: 'piccolo_namek' },
+      { id: 'bulma_nl', character: 'bulma', name: 'Bulma', x: 12, y: 14, dir: 'up', dialogueId: 'bulma_namek', ambientLines: ['Sinal do radar oscilando!', 'Não esqueçam de levar cápsulas!'] },
+      { id: 'kuririn_nl', character: 'kuririn', name: 'Kuririn', x: 15, y: 12, dir: 'up', dialogueId: 'kuririn_namek', ambientLines: ['O ar aqui é muito calmo...', 'Cuidado com Freeza!'] },
+      { id: 'gohan_nl', character: 'gohan', name: 'Gohan', x: 13, y: 12, dir: 'up', dialogueId: 'gohan_namek', ambientLines: ['Ouço pessoas pedindo ajuda!', 'Vamos em frente!'] },
+      { id: 'piccolo_nl', character: 'piccolo', name: 'Piccolo', x: 17, y: 11, dir: 'left', dialogueId: 'piccolo_namek', ambientLines: ['Este lugar... me parece familiar.'] },
       { id: 'shrine_nl', character: 'elder', name: 'Santuário', x: 14, y: 14, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
@@ -1111,8 +1111,8 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'nv_to_canyon', x: 27, y: 9, w: 1, h: 3, targetMap: 'namek_canyon', targetX: 2, targetY: 9, direction: 'right', label: 'Desfiladeiro das Esferas' },
     ],
     npcs: [
-      { id: 'moori_nv', character: 'moori', name: 'Ancião Moori', x: 12, y: 5, dir: 'down', dialogueId: 'moori_village' },
-      { id: 'dende_nv', character: 'dende', name: 'Dende', x: 15, y: 5, dir: 'down', dialogueId: 'dende_village' },
+      { id: 'moori_nv', character: 'moori', name: 'Ancião Moori', x: 12, y: 5, dir: 'down', dialogueId: 'moori_village', ambientLines: ['Que a paz retorne a Namekusei.', 'As árvores ajisa crescerão novamente.'] },
+      { id: 'dende_nv', character: 'dende', name: 'Dende', x: 15, y: 5, dir: 'down', dialogueId: 'dende_village', ambientLines: ['Posso curar suas feridas!', 'Obrigado por nos defender!'] },
       { id: 'shrine_nv', character: 'elder', name: 'Santuário', x: 13, y: 4, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [

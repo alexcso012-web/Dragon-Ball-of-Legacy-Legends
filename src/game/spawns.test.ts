@@ -192,8 +192,8 @@ test('all maps have unique spawn IDs and valid boss/respawn flags', () => {
   }
 });
 
-test('quest audit: all 56 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
-  assert.equal(QUESTS.length, 56);
+test('quest audit: all 68 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
+  assert.equal(QUESTS.length, 68);
 
   const allSpawnIds = new Set<string>();
   const allNpcIds = new Set<string>();

@@ -985,6 +985,130 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'ending' },
     ],
   },
+
+  cs_side_child_errand: {
+    id: 'cs_side_child_errand',
+    title: 'Um Favor para Taro e Yoru',
+    onCompleteFlag: 'side_child_errand_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_sc_yoru', character: 'yoru', name: 'Yoru', x: 9, y: 10, dir: 'right' },
+      { type: 'spawn', actor: 'cs_sc_taro', character: 'villager_kid', name: 'Taro', x: 14, y: 10, dir: 'left' },
+      { type: 'move', actor: 'cs_sc_yoru', x: 11, y: 10, duration: 0.65, dir: 'right' },
+      { type: 'move', actor: 'cs_sc_taro', x: 12.2, y: 10, duration: 0.65, dir: 'left' },
+      { type: 'emote', actor: 'cs_sc_taro', emote: 'heart', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Taro', character: 'villager_kid', expression: 'happy', text: 'Esses bolinhos de arroz ainda estão quentinhos! Obrigado mesmo, tia Yoru e Liam!' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Cuidar de quem caminha ao nosso lado também é uma forma de treinar o coração, filho.' },
+      { type: 'anim', actor: 'cs_sc_taro', anim: 'wave', duration: 0.6 },
+      { type: 'remove', actor: 'cs_sc_yoru' },
+      { type: 'remove', actor: 'cs_sc_taro' },
+    ],
+  },
+
+  cs_side_child_first_ki: {
+    id: 'cs_side_child_first_ki',
+    title: 'A Primeira Faísca de Ki',
+    onCompleteFlag: 'side_child_first_ki_done',
+    actions: [
+      { type: 'tint', tint: 'dusk', alpha: 0.25, duration: 0.6 },
+      { type: 'spawn', actor: 'cs_ki_yoru', character: 'yoru', name: 'Yoru', x: 10, y: 9, dir: 'right' },
+      { type: 'move', actor: 'player', x: 12, y: 9, duration: 0.5, dir: 'left' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'neutral', useKeyPortrait: true, text: 'Feche os olhos, Liam. Não force os músculos — escute a respiração antes da força.' },
+      { type: 'anim', actor: 'player', anim: 'charge', duration: 0.9 },
+      { type: 'effect', kind: 'aura_burst', color: '#38bdf8', duration: 0.7 },
+      { type: 'sfx', id: 'power_up' },
+      { type: 'emote', actor: 'cs_ki_yoru', emote: 'spark', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Viu só? Essa faísca azul nasceu da sua calma. Guarde esse sentimento para os dias difíceis.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.45 },
+      { type: 'remove', actor: 'cs_ki_yoru' },
+    ],
+  },
+
+  cs_side_teen_bulma_capsule: {
+    id: 'cs_side_teen_bulma_capsule',
+    title: 'A Cápsula do Tempo',
+    onCompleteFlag: 'side_teen_bulma_capsule_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_tb_bulma', character: 'bulma_teen', name: 'Bulma', x: 13, y: 8, dir: 'left' },
+      { type: 'move', actor: 'player', x: 11, y: 8, duration: 0.55, dir: 'right' },
+      { type: 'emote', actor: 'cs_tb_bulma', emote: 'sweat', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'neutral', text: 'Segura essa chave inglesa! Se o estabilizador queimar de novo, eu vou a pé até a Cidade do Oeste!' },
+      { type: 'anim', actor: 'cs_tb_bulma', anim: 'wave', duration: 0.5 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'smiling', useKeyPortrait: true, text: 'Sempre achei incrível como você enxerga soluções onde ninguém vê nada. Parece até mágica.' },
+      { type: 'emote', actor: 'cs_tb_bulma', emote: 'heart', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'smiling', text: 'É ciência, bobinho! Toma esta cápsula médica — quando for ao torneio, vê se não perde na primeira luta!' },
+      { type: 'remove', actor: 'cs_tb_bulma' },
+    ],
+  },
+
+  cs_side_tourney_abel_echo: {
+    id: 'cs_side_tourney_abel_echo',
+    title: 'Ecos Antes da Final',
+    onCompleteFlag: 'side_tourney_abel_echo_done',
+    actions: [
+      { type: 'tint', tint: 'dusk', alpha: 0.22, duration: 0.55 },
+      { type: 'spawn', actor: 'cs_te_abel', character: 'abel', name: 'Estranho', x: 7, y: 10.5, dir: 'right' },
+      { type: 'move', actor: 'player', x: 9.2, y: 10.5, duration: 0.6, dir: 'left' },
+      { type: 'effect', kind: 'aura_burst', color: '#ef4444', duration: 0.55 },
+      { type: 'sfx', id: 'power_up' },
+      { type: 'dialogue', speaker: 'Estranho', character: 'abel', expression: 'neutral', useKeyPortrait: true, text: 'Sua postura não tem a arrogância da elite... mas o seu Ki carrega algo familiar demais.' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'determined', useKeyPortrait: true, text: 'Quem é você? Por que me olha como se já tivéssemos nos encontrado?' },
+      { type: 'dialogue', speaker: 'Estranho', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Guarde suas perguntas para o ringue. Sobreviva até a final... irmão.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.4 },
+      { type: 'remove', actor: 'cs_te_abel' },
+    ],
+  },
+
+  cs_side_saiyan_kuririn: {
+    id: 'cs_side_saiyan_kuririn',
+    title: 'Estratégia de Sobrevivência',
+    onCompleteFlag: 'side_saiyan_kuririn_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_sk_kur', character: 'kuririn', name: 'Kuririn', x: 10, y: 11.5, dir: 'right' },
+      { type: 'move', actor: 'player', x: 11.8, y: 11.5, duration: 0.55, dir: 'left' },
+      { type: 'anim', actor: 'cs_sk_kur', anim: 'ready', duration: 0.6 },
+      { type: 'dialogue', speaker: 'Kuririn', character: 'kuririn', expression: 'determined', text: 'Presta atenção: contra inimigos maiores que nós, esconder o Ki e golpear no flanco vale mais que força bruta.' },
+      { type: 'dialogue', speaker: 'Kuririn', character: 'kuririn', expression: 'smiling', text: 'Na ilha do Mestre Kame aprendi a ler os passos do oponente antes do chute sair. Hoje eu cubro a sua retaguarda!' },
+      { type: 'emote', actor: 'cs_sk_kur', emote: 'spark', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Você revisou técnicas de flanqueamento e defesa ao lado de Kuririn. O grupo se sente mais unido!' },
+      { type: 'remove', actor: 'cs_sk_kur' },
+    ],
+  },
+
+  cs_side_year_piccolo_watch: {
+    id: 'cs_side_year_piccolo_watch',
+    title: 'A Vigília de Piccolo',
+    onCompleteFlag: 'side_year_piccolo_done',
+    actions: [
+      { type: 'tint', tint: 'dusk', alpha: 0.24, duration: 0.5 },
+      { type: 'spawn', actor: 'cs_yp_pic', character: 'piccolo', name: 'Piccolo', x: 16.5, y: 14, dir: 'left' },
+      { type: 'move', actor: 'player', x: 14.5, y: 14, duration: 0.55, dir: 'right' },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: 'Durante aquele ano no deserto, achei que Gohan não passaria da primeira semana.' },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'smiling', text: 'Estava enganado. Ele caiu, chorou, mas voltou a ficar de pé todas as vezes. Foi ele quem me lembrou de não desistir.' },
+      { type: 'anim', actor: 'cs_yp_pic', anim: 'ready', duration: 0.55 },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'determined', text: 'Não me faça lamentar esse treinamento. Proteja o garoto quando a poeira subir.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.4 },
+      { type: 'remove', actor: 'cs_yp_pic' },
+    ],
+  },
+
+  cs_side_year_z_drill: {
+    id: 'cs_side_year_z_drill',
+    title: 'O Último Ensaio da Terra',
+    onCompleteFlag: 'side_year_z_drill_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_zd_gh', character: 'gohan', name: 'Gohan', x: 10, y: 9, dir: 'right' },
+      { type: 'spawn', actor: 'cs_zd_kr', character: 'kuririn', name: 'Kuririn', x: 13, y: 9, dir: 'left' },
+      { type: 'effect', kind: 'aura_burst', color: '#fbbf24', duration: 0.65 },
+      { type: 'sfx', id: 'power_up' },
+      { type: 'move', actor: 'cs_zd_gh', x: 11, y: 9, duration: 0.45, dir: 'right' },
+      { type: 'move', actor: 'cs_zd_kr', x: 12.1, y: 9, duration: 0.45, dir: 'left' },
+      { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'happy', text: 'Conseguimos sincronizar o avanço sem abrir a guarda! Agora não tenho mais medo dos Saiyajins!' },
+      { type: 'dialogue', speaker: 'Kuririn', character: 'kuririn', expression: 'smiling', text: 'Com essa confiança, Yamcha e Tenshinhan vão até ficar com inveja quando nos virem em ação!' },
+      { type: 'emote', actor: 'cs_zd_gh', emote: 'spark', duration: 0.7 },
+      { type: 'remove', actor: 'cs_zd_gh' },
+      { type: 'remove', actor: 'cs_zd_kr' },
+    ],
+  },
   ...NAMEK_CUTSCENES,
   ...ARC3_CUTSCENES,
 };
@@ -1038,6 +1162,8 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
           choices: [
             { label: 'Começar treino com Yoru!', action: 'start_spar', setFlag: 'yoru_spar_start', affection: 1, bondKey: 'yoruBond' },
             ...(!flags.child_meal_seen ? [{ label: 'Antes, comer a Marmita da Mamãe', startCutscene: 'cs_child_meal_scene', giveItem: 'yoru_bento', affection: 2, bondKey: 'yoruBond' as const }] : []),
+            ...(!flags.side_child_errand_done ? [{ label: 'Ajudar com a entrega para Taro', startCutscene: 'cs_side_child_errand', affection: 1, bondKey: 'yoruBond' as const }] : []),
+            ...(!flags.side_child_first_ki_done ? [{ label: 'Aprender a primeira faísca de Ki', startCutscene: 'cs_side_child_first_ki', affection: 1, bondKey: 'yoruBond' as const }] : []),
             { label: 'Me dê um instante' },
           ],
         },
@@ -1141,6 +1267,12 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
       text: flags.goku_child_met
         ? 'Ah, você achou mesmo aquele menino de rabo?! Aposto que ele queria comer tudo!'
         : 'Se vir um garoto com cauda pela Floresta de Bambu ao sul, manda ele devolver meu sanduíche de cápsula!',
+      choices: [
+        ...(!flags.side_teen_bulma_capsule_done
+          ? [{ label: 'Ajudar a consertar a moto cápsula', startCutscene: 'cs_side_teen_bulma_capsule', affection: 1, bondKey: 'bulmaBond' as const }]
+          : []),
+        { label: 'Pode deixar!' },
+      ],
     },
   ],
 
@@ -1260,8 +1392,20 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
         : [{ label: 'Chamar o pessoal!', startCutscene: 'cs_tourney_friends' }, { label: 'Depois!' }],
     },
   ],
-  abel_foreshadow: () => [
-    { speaker: 'Estranho', character: 'abel', expression: 'neutral', useKeyPortrait: true, text: 'Conversaremos direito dentro do ringue. Não perca antes disso.' },
+  abel_foreshadow: (flags) => [
+    {
+      speaker: 'Estranho',
+      character: 'abel',
+      expression: 'neutral',
+      useKeyPortrait: true,
+      text: 'Conversaremos direito dentro do ringue. Não perca antes disso.',
+      choices: [
+        ...(!flags.side_tourney_abel_echo_done
+          ? [{ label: 'Sentir a aura do estranho', startCutscene: 'cs_side_tourney_abel_echo' }]
+          : []),
+        { label: 'Até o ringue.' },
+      ],
+    },
   ],
   announcer_ring: () => [
     { speaker: 'Apresentador', character: 'announcer', expression: 'happy', text: 'Avance até o centro do ringue para começar a próxima luta!' },
@@ -1358,20 +1502,45 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
         ...(flags.gohan_stage3_done && !flags.gohan_stage4_done
           ? [{ label: 'Etapa 4: Promessa Sob o Céu', startCutscene: 'cs_gohan_year_stage4', affection: 2, bondKey: 'gohanBond' as const }]
           : []),
+        ...(!flags.side_year_z_drill_done && flags.arc2_raditz_done
+          ? [{ label: 'Ensaio coletivo com os Guerreiros Z', startCutscene: 'cs_side_year_z_drill', affection: 1, bondKey: 'gohanBond' as const }]
+          : []),
         { label: 'Desafio de Ki e Velocidade (Z-Orbs)', trainingChallenge: 'gohan_ki_drill', affection: 1, bondKey: 'gohanBond' },
         { label: 'Me dê um minuto' },
       ],
     },
     ];
   },
-  kuririn_wb: () => [
-    { speaker: 'Kuririn', character: 'kuririn', expression: 'happy', text: 'Todos os Saibamen já eram! Vai cuidar do Nappa — nós cobrimos você!' },
+  kuririn_wb: (flags) => [
+    {
+      speaker: 'Kuririn',
+      character: 'kuririn',
+      expression: 'happy',
+      text: 'Todos os Saibamen já eram! Vai cuidar do Nappa — nós cobrimos você!',
+      choices: [
+        ...(!flags.side_saiyan_kuririn_done
+          ? [{ label: 'Revisar estratégia de flanco', startCutscene: 'cs_side_saiyan_kuririn' }]
+          : []),
+        { label: 'Valeu, Kuririn!' },
+      ],
+    },
   ],
   gohan_wb: () => [
     { speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'Não estou mais com medo, Liam! Vou proteger todo mundo!' },
   ],
-  piccolo_wb: () => [
-    { speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: 'Você superou todas as expectativas, Saiyajin. Não hesite agora.' },
+  piccolo_wb: (flags) => [
+    {
+      speaker: 'Piccolo',
+      character: 'piccolo',
+      expression: 'neutral',
+      text: 'Você superou todas as expectativas, Saiyajin. Não hesite agora.',
+      choices: [
+        ...(!flags.side_year_piccolo_done
+          ? [{ label: 'Perguntar sobre o treino de Gohan', startCutscene: 'cs_side_year_piccolo_watch' }]
+          : []),
+        { label: 'Entendido.' },
+      ],
+    },
   ],
   goku_wb: () => [
     { speaker: 'Goku', character: 'goku', expression: 'determined', text: 'O Vegeta é todo meu! Termine essa luta com seu irmão!' },

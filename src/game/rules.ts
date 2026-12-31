@@ -195,6 +195,8 @@ export interface DamageInput {
   isCounter?: boolean;
   difficultyScale?: number;
   variance?: number; // 0.9 - 1.1 deterministic for tests
+  defenseFactor?: number; // default 0.36 for legacy compatibility
+  blockMultiplier?: number; // default 0.24 for legacy compatibility
 }
 
 export function calculateDamage(input: DamageInput): number {
@@ -208,15 +210,51 @@ export function calculateDamage(input: DamageInput): number {
     isCounter = false,
     difficultyScale = 1,
     variance = 1,
+    defenseFactor = 0.36,
+    blockMultiplier = 0.24,
   } = input;
 
   const comboBonus = comboStep === 3 ? 1.4 : comboStep === 2 ? 1.14 : 1.0;
-  const raw = Math.max(5, attackerPower * multiplier * comboBonus - defenderDefense * 0.36);
+  const raw = Math.max(5, attackerPower * multiplier * comboBonus - defenderDefense * defenseFactor);
   let total = raw * difficultyScale * variance;
   if (isCrit) total *= 1.45;
   if (isCounter) total *= 1.65;
-  if (isBlocking) total *= 0.24;
+  if (isBlocking) total *= blockMultiplier;
   return Math.max(1, Math.round(total));
+}
+
+export function computeAttackRecoveryMult(spd: number): number {
+  return Math.max(0.58, Math.min(1.18, 1.18 - Math.max(0, spd) * 0.0065));
+}
+
+export function computeDashCooldownMult(spd: number): number {
+  return Math.max(0.56, Math.min(1.2, 1.2 - Math.max(0, spd) * 0.007));
+}
+
+export function computeStrComboBonus(str: number, comboStep: number): number {
+  if (comboStep !== 3) return 1.0;
+  return 1 + Math.min(0.45, Math.max(0, str - 16) * 0.0055);
+}
+
+export function computeStrCritBonus(str: number): number {
+  return Math.min(0.14, Math.max(0, str - 16) * 0.0014);
+}
+
+export function computeGuardBreakBonus(str: number): number {
+  return 1 + Math.min(0.65, Math.max(0, str - 14) * 0.009);
+}
+
+export function computeKiEfficiencyMult(kiPow: number, maxKi: number): number {
+  return Math.max(0.62, Math.min(1.0, 1.04 - Math.max(0, kiPow - 16) * 0.0022 - Math.max(0, maxKi - 100) * 0.00038));
+}
+
+export function computeTransformDrainMult(kiPow: number): number {
+  return Math.max(0.58, Math.min(1.0, 1.02 - Math.max(0, kiPow - 16) * 0.0026));
+}
+
+export function computeBlockMitigation(defense: number): number {
+  // Never invulnerable: minimum incoming ratio is 0.11
+  return Math.max(0.11, Math.min(0.28, 0.28 - Math.max(0, defense) * 0.0019));
 }
 
 export function grantXp(
@@ -308,7 +346,7 @@ export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr):
         nextValue: Math.min(STAT_CAPS.str, stats.str + delta),
         cap: STAT_CAPS.str,
         atCap: stats.str >= STAT_CAPS.str,
-        effectDesc: '+4 dano base em combos físicos',
+        effectDesc: '+4 dano físico, combo final e quebra de guarda',
       };
     }
     case 'def': {
@@ -321,7 +359,7 @@ export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr):
         nextValue: Math.min(STAT_CAPS.def, stats.def + delta),
         cap: STAT_CAPS.def,
         atCap: stats.def >= STAT_CAPS.def,
-        effectDesc: 'Reduz dano corpo a corpo/investida',
+        effectDesc: 'Reduz dano físico e melhora bloqueio',
       };
     }
     case 'kiDef': {
@@ -334,7 +372,7 @@ export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr):
         nextValue: Math.min(STAT_CAPS.kiDef, kiDefVal + delta),
         cap: STAT_CAPS.kiDef,
         atCap: kiDefVal >= STAT_CAPS.kiDef,
-        effectDesc: 'Reduz dano de raios, rajadas e ondas',
+        effectDesc: 'Reduz dano de raios, ondas e defesa vs Ki',
       };
     }
     case 'kiPow': {
@@ -347,7 +385,7 @@ export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr):
         nextValue: Math.min(STAT_CAPS.kiPow, stats.kiPow + delta),
         cap: STAT_CAPS.kiPow,
         atCap: stats.kiPow >= STAT_CAPS.kiPow,
-        effectDesc: '+4 poder em Esferas e Especiais [I]',
+        effectDesc: '+4 especiais, menor custo e dreno de forma',
       };
     }
     case 'spd': {
@@ -360,7 +398,7 @@ export function getStatUpgradePreview(stats: PlayerStats, attr: UpgradableAttr):
         nextValue: Math.min(STAT_CAPS.spd, stats.spd + delta),
         cap: STAT_CAPS.spd,
         atCap: stats.spd >= STAT_CAPS.spd,
-        effectDesc: 'Velocidade de movimento e desvio',
+        effectDesc: 'Mais movimento, combos rápidos e esquiva ágil',
       };
     }
   }

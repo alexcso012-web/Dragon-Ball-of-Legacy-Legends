@@ -695,6 +695,62 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'ending' },
     ],
   },
+
+  cs_side_arc3_hana_garden: {
+    id: 'cs_side_arc3_hana_garden',
+    title: 'Flores para Hana',
+    onCompleteFlag: 'side_arc3_hana_garden_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_hg_hana', character: 'hana', name: 'Hana', x: 17.5, y: 10.5, dir: 'left' },
+      { type: 'spawn', actor: 'cs_hg_yoru', character: 'yoru', name: 'Yoru', x: 15, y: 10.5, dir: 'right' },
+      { type: 'move', actor: 'cs_hg_yoru', x: 16.3, y: 10.5, duration: 0.6, dir: 'right' },
+      { type: 'emote', actor: 'cs_hg_hana', emote: 'spark', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Veja só, Hana. Quando regamos com cuidado, mesmo depois da tempestade tudo volta a florecer.' },
+      { type: 'emote', actor: 'cs_hg_hana', emote: 'heart', duration: 0.75 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Flor... bonita. Casa... quente. Quero proteger!' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Você já faz parte da nossa família há muito tempo, querida.' },
+      { type: 'remove', actor: 'cs_hg_hana' },
+      { type: 'remove', actor: 'cs_hg_yoru' },
+    ],
+  },
+
+  cs_side_arc3_abel_trunks: {
+    id: 'cs_side_arc3_abel_trunks',
+    title: 'A Lição do Tio Abel',
+    onCompleteFlag: 'side_arc3_abel_trunks_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_at_abel', character: 'abel', name: 'Abel', x: 14, y: 11, dir: 'left' },
+      { type: 'spawn', actor: 'cs_at_trunks', character: 'trunks_kid', name: 'Trunks', x: 11.5, y: 11, dir: 'right' },
+      { type: 'anim', actor: 'cs_at_trunks', anim: 'ready', duration: 0.6 },
+      { type: 'move', actor: 'cs_at_trunks', x: 12.8, y: 11, duration: 0.5, dir: 'right' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Boa base, Trunks! Lembre-se do que seu pai sempre diz: o golpe mais forte é aquele que protege quem você ama.' },
+      { type: 'emote', actor: 'cs_at_trunks', emote: 'spark', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'happy', text: 'Pode deixar, tio Abel! Eu vou ficar fortão pra cuidar da mamãe e da Hana!' },
+      { type: 'remove', actor: 'cs_at_abel' },
+      { type: 'remove', actor: 'cs_at_trunks' },
+    ],
+  },
+
+  cs_side_arc3_cell_10days: {
+    id: 'cs_side_arc3_cell_10days',
+    title: 'Dez Dias Antes da Tempestade',
+    onCompleteFlag: 'side_arc3_cell_10days_done',
+    actions: [
+      { type: 'tint', tint: 'dawn', alpha: 0.16, duration: 0.6 },
+      { type: 'effect', kind: 'season_petals', duration: 1.6, async: true },
+      { type: 'spawn', actor: 'cs_10_bulma', character: 'bulma', name: 'Bulma', x: 10.5, y: 8.5, dir: 'right' },
+      { type: 'spawn', actor: 'cs_10_yoru', character: 'yoru', name: 'Yoru', x: 13.5, y: 8.5, dir: 'left' },
+      { type: 'spawn', actor: 'cs_10_abel', character: 'abel', name: 'Abel', x: 12, y: 10, dir: 'up' },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Mesmo com a arena de Cell lá fora, hoje é o nosso dia de paz. Nada de falar de radar ou batalha à mesa!' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'affectionate', useKeyPortrait: true, text: 'O segredo de voltar sempre para casa é nunca esquecer o motivo pelo qual lutamos.' },
+      { type: 'emote', actor: 'cs_10_abel', emote: 'heart', duration: 0.75 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Prometo... vou proteger esse sorriso de cada um de vocês.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.45 },
+      { type: 'remove', actor: 'cs_10_bulma' },
+      { type: 'remove', actor: 'cs_10_yoru' },
+      { type: 'remove', actor: 'cs_10_abel' },
+    ],
+  },
 };
 
 export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
@@ -715,6 +771,12 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
         expression: postSacrifice ? 'emotional' : 'smiling',
         useKeyPortrait: true,
         text,
+        choices: [
+          ...(!flags.side_arc3_cell_10days_done
+            ? [{ label: 'Reunir a família na calmaria', startCutscene: 'cs_side_arc3_cell_10days', affection: 1, bondKey: 'bulmaBond' as const }]
+            : []),
+          { label: 'Até logo, Bulma!' },
+        ],
       },
     ];
   },
@@ -761,6 +823,12 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
           : flags.arc3_hana_rescued
             ? 'Hana está evoluindo incrivelmente rápido. Ela merece conhecer o lado bom deste mundo.'
             : 'Estou pronto se qualquer nova ameaça surgir nas Planícies do Sul.',
+        choices: [
+          ...(!flags.side_arc3_abel_trunks_done
+            ? [{ label: 'Acompanhar o treino com Trunks', startCutscene: 'cs_side_arc3_abel_trunks', affection: 1, bondKey: 'abelBond' as const }]
+            : []),
+          { label: 'Seguir em frente.' },
+        ],
       },
     ];
   },
@@ -774,6 +842,12 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
         : flags.arc3_hana_lessons_done
           ? 'Abel... amigo. Lámen... muito bom!'
           : '(Observa você com atenção silenciosa, segurando uma flor cuidadosamente.)',
+      choices: [
+        ...(!flags.side_arc3_hana_garden_done
+          ? [{ label: 'Cuidar das flores com Hana', startCutscene: 'cs_side_arc3_hana_garden' }]
+          : []),
+        { label: 'Sorrir para Hana.' },
+      ],
     },
   ],
   arc3_future_trunks: () => [

@@ -1010,6 +1010,36 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'teleport', mapId: 'briefs_home', x: 10, y: 10, dir: 'up' },
     ],
   },
+
+  cs_side_namek_dende: {
+    id: 'cs_side_namek_dende',
+    title: 'A Água Sagrada de Namek',
+    onCompleteFlag: 'side_namek_dende_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_nd_dende', character: 'dende', name: 'Dende', x: 14, y: 5.5, dir: 'right' },
+      { type: 'move', actor: 'player', x: 15.8, y: 5.5, duration: 0.55, dir: 'left' },
+      { type: 'effect', kind: 'aura_burst', color: '#4ade80', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Dende', character: 'dende', expression: 'happy', text: 'As árvores ajisa que plantamos devolvem vida ao nosso planeta inteiro. Cuidar delas exige paciência.' },
+      { type: 'emote', actor: 'cs_nd_dende', emote: 'spark', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Dende', character: 'dende', expression: 'smiling', text: 'Use esta infusão sagrada! Quando a batalha pesar, lembre-se de que Namekusei está torcendo por vocês.' },
+      { type: 'remove', actor: 'cs_nd_dende' },
+    ],
+  },
+
+  cs_side_namek_bulma_beacon: {
+    id: 'cs_side_namek_bulma_beacon',
+    title: 'O Sinal do Rastreador',
+    onCompleteFlag: 'side_namek_bulma_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_nb_bulma', character: 'bulma', name: 'Bulma', x: 11.5, y: 14, dir: 'right' },
+      { type: 'move', actor: 'player', x: 13.2, y: 14, duration: 0.55, dir: 'left' },
+      { type: 'emote', actor: 'cs_nb_bulma', emote: 'sweat', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'sad', useKeyPortrait: true, text: 'Sabe, esse céu verde até parece bonito... mas toda vez que o radar apita perto do Vegeta meu coração gela.' },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'determined', useKeyPortrait: true, text: 'Eu não vou deixar vocês enfrentarem esse império sozinhos. Calibrei um kit de emergência — volta inteiro, combinado?' },
+      { type: 'emote', actor: 'cs_nb_bulma', emote: 'heart', duration: 0.7 },
+      { type: 'remove', actor: 'cs_nb_bulma' },
+    ],
+  },
 };
 
 export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
@@ -1131,14 +1161,21 @@ export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, co
       },
     ];
   },
-  bulma_namek: () => [
+  bulma_namek: (flags) => [
     {
       speaker: 'Bulma',
       character: 'bulma',
       expression: 'determined',
       useKeyPortrait: true,
       text: 'Estou monitorando os sinais das Esferas pelo Radar! Precisando de suprimentos, é só falar.',
-      choices: [{ label: 'Recuperar Vida/Ki na nave', action: 'heal' }, { label: 'Abrir loja de cápsulas', action: 'shop' }, { label: 'Valeu, Bulma!' }],
+      choices: [
+        { label: 'Recuperar Vida/Ki na nave', action: 'heal' },
+        { label: 'Abrir loja de cápsulas', action: 'shop' },
+        ...(!flags.side_namek_bulma_done
+          ? [{ label: 'Calibrar o sinalizador com Bulma', startCutscene: 'cs_side_namek_bulma_beacon', affection: 1, bondKey: 'bulmaBond' as const }]
+          : []),
+        { label: 'Valeu, Bulma!' },
+      ],
     },
   ],
   kuririn_namek: () => [
@@ -1153,13 +1190,19 @@ export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, co
   moori_village: () => [
     { speaker: 'Ancião Moori', character: 'moori', expression: 'neutral', text: 'Obrigado por defenderem nossa vila, guerreiros da Terra. A Fortaleza de Freeza fica ao norte.' },
   ],
-  dende_village: () => [
+  dende_village: (flags) => [
     {
       speaker: 'Dende',
       character: 'dende',
       expression: 'happy',
       text: 'Posso curar seus ferimentos com a minha energia Namekuseijin!',
-      choices: [{ label: 'Curar Vida e Ki completamente', action: 'heal' }, { label: 'Obrigado, Dende!' }],
+      choices: [
+        { label: 'Curar Vida e Ki completamente', action: 'heal' },
+        ...(!flags.side_namek_dende_done
+          ? [{ label: 'Ouvir sobre a Água Sagrada de Namek', startCutscene: 'cs_side_namek_dende' }]
+          : []),
+        { label: 'Obrigado, Dende!' },
+      ],
     },
   ],
   vegeta_namek: () => [
