@@ -1,4 +1,4 @@
-import type { CutsceneDef, DialogueLine } from '../types';
+import type { CutsceneDef, DialogueContext, DialogueLine } from '../types';
 import { NAMEK_CUTSCENES, NAMEK_DIALOGUES } from './storyNamek';
 import { ARC3_CUTSCENES, ARC3_DIALOGUES } from './storyArc3';
 
@@ -623,7 +623,10 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'shocked', text: 'Irmão...? Quer dizer que nós somos—' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Somos Saiyajins. Um império guerreiro esmagado sob o domínio de um tirano. Junte-se a mim! Juntos podemos reerguer nosso povo das cinzas!' },
       { type: 'move', actor: 'player', x: 11, y: 8.6, duration: 0.35, dir: 'up' },
+      { type: 'camera', x: 11, y: 7.4, duration: 0.45, zoom: 2.2 },
       { type: 'anim', actor: 'player', anim: 'ready', duration: 0.45, async: true },
+      { type: 'emote', actor: 'abel_cs', emote: 'anger', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'angry', useKeyPortrait: true, text: 'Você usa o nome de um guerreiro, mas se esconde atrás de abraços e camponeses. Mostre se o nosso sangue ainda corre nessa veia!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'determined', text: 'Sinto muito, Abel. Se reconstruir um império significa destruir o mundo que me criou... minha resposta é não.' },
       { type: 'anim', actor: 'player', anim: 'charge', duration: 0.7 },
       { type: 'unlockSkill', skillId: 'dragon_pulse' },
@@ -657,8 +660,14 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'anim', actor: 'abel_cs', anim: 'leap', duration: 0.5, async: true },
       { type: 'move', actor: 'abel_cs', x: 11, y: 2, duration: 0.55, dir: 'up' },
       { type: 'remove', actor: 'abel_cs' },
+      { type: 'tint', tint: 'dawn', alpha: 0.22, duration: 0.6 },
       { type: 'banner', title: 'JUNTOS', subtitle: 'De Volta ao Vale', duration: 2.0 },
+      { type: 'spawn', actor: 'yoru_end', character: 'yoru', x: 11, y: 6.2, dir: 'down', name: 'Yoru' },
+      { type: 'move', actor: 'yoru_end', x: 11, y: 7.4, duration: 0.55, dir: 'down' },
+      { type: 'emote', actor: 'yoru_end', emote: 'heart', duration: 0.9 },
       { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Você teve todos os motivos para derrubá-lo, mas escolheu a contenção. Nunca senti tanto orgulho de chamá-lo de meu filho.' },
+      { type: 'remove', actor: 'yoru_end' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.4 },
       { type: 'healFull' },
     ],
   },
@@ -754,9 +763,19 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'arc2_done',
     actions: [
       { type: 'music', track: 'village' },
+      { type: 'tint', tint: 'dawn', alpha: 0.2, duration: 0.6 },
+      { type: 'spawn', actor: 'gohan_c2', character: 'gohan', x: 12.2, y: 9.8, dir: 'left', name: 'Gohan' },
+      { type: 'move', actor: 'player', x: 10.2, y: 9.8, duration: 0.45, dir: 'right' },
+      { type: 'camera', x: 11.2, y: 9.8, duration: 0.5, zoom: 2.3 },
+      { type: 'anim', actor: 'gohan_c2', anim: 'attack', duration: 0.45, async: true },
+      { type: 'effect', kind: 'impact', x: 11.2, y: 9.8, color: '#38bdf8', duration: 0.35 },
+      { type: 'emote', actor: 'gohan_c2', emote: 'spark', duration: 0.9 },
       { type: 'healFull' },
       { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'happy', text: 'Eu consegui bloquear o seu combo! Espera só até o papai ver como ficamos fortes!' },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Você tem mais coração que metade dos lutadores do Torneio. Mas ainda temos um ano inteiro até os Saiyajins chegarem — que tal intensificar o treino em etapas?' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Você tem mais coração que metade dos lutadores do Torneio. Até Piccolo e Bulma notaram o quanto seu Ki firmou. Mas ainda temos um ano inteiro até os Saiyajins chegarem — que tal intensificar o treino em etapas?' },
+      { type: 'remove', actor: 'gohan_c2' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.4 },
+      { type: 'camera', x: 11.2, y: 9.8, duration: 0.35, reset: true },
       { type: 'banner', title: 'CAMINHO ABERTO', subtitle: 'Cânion Desolado Desbloqueado · Treino em 4 Etapas Disponível', duration: 2.4 },
     ],
   },
@@ -882,8 +901,12 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'effect', kind: 'shake', duration: 0.5 },
       { type: 'sfx', id: 'heavy_hit' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Num golpe brilhante de pura maestria, Kuririn derrota todos os Saibamen! Nenhum Guerreiro Z cai em batalha!' },
+      { type: 'spawn', actor: 'pic_inv', character: 'piccolo', x: 9.5, y: 12.2, dir: 'up', name: 'Piccolo' },
+      { type: 'emote', actor: 'pic_inv', emote: 'spark', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Piccolo', character: 'piccolo', expression: 'determined', text: 'Nada mal, careca. Agora segurem a linha — o verdadeiro monstro está descendo!' },
       { type: 'dialogue', speaker: 'Nappa', character: 'nappa', expression: 'shocked', text: 'Tsc... sementes inúteis! Ótimo, eu mesmo vou esmagar todos vocês!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Fiquem atrás de mim! Nenhum de vocês vai morrer nas mãos de Nappa hoje!' },
+      { type: 'remove', actor: 'pic_inv' },
       { type: 'startBoss', spawnId: 'boss_nappa' },
     ],
   },
@@ -898,14 +921,18 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Nappa', character: 'nappa', expression: 'injured', text: 'Im-impossível... derrotado por um Saiyajin criado na Terra...!' },
       { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'determined', text: 'Eu cuido do Vegeta, Liam! Vá resolver as contas com seu irmão!' },
       { type: 'spawn', actor: 'abel_cs', character: 'abel', x: 14, y: 7, dir: 'down', name: 'Abel' },
+      { type: 'camera', x: 14, y: 8.5, duration: 0.55, zoom: 2.3 },
       { type: 'effect', kind: 'aura_burst', x: 14, y: 7, color: '#a855f7', duration: 0.5 },
+      { type: 'emote', actor: 'abel_cs', emote: 'dots', duration: 0.8 },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'angry', useKeyPortrait: true, text: 'Nove anos, Liam. Treinei sob céus brutais para provar que o caminho Saiyajin era o certo. Rastreador marca 45.300... impressionante.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'sad', useKeyPortrait: true, text: 'Enquanto você crescia com uma mãe gentil... eu ouvia só ordens de sangue e conquista. Hoje quero saber qual de nós dois estava errado!' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Você está errado, Abel. Tudo o que conquistei veio de defender quem eu amo — não de dominar ninguém.' },
       { type: 'unlockSkill', skillId: 'tempest_blast' },
       { type: 'effect', kind: 'aura_burst', color: '#60a5fa', duration: 0.55 },
       { type: 'sfx', id: 'tempest_blast' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'angry', useKeyPortrait: true, text: 'Prepare-se! TEMPEST BLAST — Rajada Tempestuosa desbloqueada em [I]!' },
       { type: 'remove', actor: 'abel_cs' },
+      { type: 'camera', x: 14, y: 8.5, duration: 0.3, reset: true },
       { type: 'healFull' },
       { type: 'startBoss', spawnId: 'boss_abel_return' },
     ],
@@ -927,10 +954,13 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'effect', kind: 'shake', duration: 0.7 },
       { type: 'dialogue', speaker: 'Vegeta', character: 'great_ape_vegeta', expression: 'angry', text: 'ROOOAAAR!! TODOS VOCÊS SERÃO ESMAGADOS PELO OOZARU!!' },
       { type: 'unlockSkill', skillId: 'ikari_form' },
+      { type: 'tint', tint: 'dusk', alpha: 0.28, duration: 0.5 },
+      { type: 'anim', actor: 'player', anim: 'charge', duration: 0.65 },
       { type: 'anim', actor: 'player', anim: 'transform', duration: 1.0 },
       { type: 'effect', kind: 'aura_burst', color: '#22c55e', duration: 0.7 },
       { type: 'sfx', id: 'transform' },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam_ikari', expression: 'angry', text: 'Acabou a piedade para a tirania... ESTA É A MINHA IKARI FORM! Pressione [T] quando quiser despertá-la!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_ikari', expression: 'angry', text: 'A fúria dos nossos antepassados... não vai me controlar. Eu vou usá-la para proteger! ESTA É A MINHA IKARI FORM! Pressione [T] quando quiser despertá-la!' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.35 },
       { type: 'healFull' },
       { type: 'startBoss', spawnId: 'boss_great_ape' },
     ],
@@ -959,8 +989,22 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
   ...ARC3_CUTSCENES,
 };
 
-export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>) => DialogueLine[]> = {
-  yoru_home: (flags, counters) => {
+export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
+  yoru_home: (flags, counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    if (hero !== 'liam') {
+      const heroName = hero === 'abel' ? 'Abel' : hero === 'hana' ? 'Hana' : 'Gohan';
+      return [
+        {
+          speaker: 'Yoru',
+          character: 'yoru',
+          expression: 'smiling',
+          useKeyPortrait: true,
+          text: `Entre e descanse um pouco, ${heroName}. Sempre há chá quente esperando na cozinha para a nossa família.`,
+          choices: [{ label: 'Descansar e restaurar Vida/Ki', action: 'heal' }, { label: 'Obrigado, Yoru!' }],
+        },
+      ];
+    }
     if (!flags.prologue_talked_yoru) {
       return [
         { speaker: 'Yoru', character: 'yoru', expression: 'happy', useKeyPortrait: true, text: 'Teste seus golpes no boneco de madeira a leste, Liam! Quero ver sua postura.' },
@@ -1222,7 +1266,21 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
   announcer_ring: () => [
     { speaker: 'Apresentador', character: 'announcer', expression: 'happy', text: 'Avance até o centro do ringue para começar a próxima luta!' },
   ],
-  bulma_city: (flags, counters) => {
+  bulma_city: (flags, counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    if (hero !== 'liam') {
+      const heroName = hero === 'abel' ? 'Abel' : hero === 'hana' ? 'Hana' : 'Gohan';
+      return [
+        {
+          speaker: 'Bulma',
+          character: 'bulma',
+          expression: 'smiling',
+          useKeyPortrait: true,
+          text: `Precisando recarregar as energias ou ajustar equipamentos, ${heroName}? O laboratório está sempre aberto!`,
+          choices: [{ label: 'Descansar no Laboratório Cápsula', action: 'heal' }, { label: 'Valeu, Bulma!' }],
+        },
+      ];
+    }
     if (flags.quest_radar_started && !flags.quest_radar_done && (counters.coils_gathered ?? 0) >= 2) {
       return [
         {
@@ -1270,13 +1328,16 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
   piccolo_rp: () => [
     { speaker: 'Piccolo', character: 'piccolo', expression: 'angry', text: 'Concentre-se. Raditz luta sujo.' },
   ],
-  gohan_training: (flags) => [
+  gohan_training: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    const heroLabel = hero === 'abel' ? 'tio Abel' : hero === 'hana' ? 'Hana' : 'Liam';
+    return [
     {
       speaker: 'Gohan',
       character: 'gohan',
       expression: 'determined',
       text: !flags.arc2_done
-        ? 'Pronto para a Etapa 1 do nosso ano de treino, Liam?'
+        ? `Pronto para a Etapa 1 do nosso ano de treino, ${heroLabel}?`
         : !flags.gohan_stage2_done
           ? 'Vamos para a Etapa 2: Resistência sob pressão!'
           : !flags.gohan_stage3_done
@@ -1301,7 +1362,8 @@ export const DIALOGUES: Record<string, (flags: Record<string, boolean>, counters
         { label: 'Me dê um minuto' },
       ],
     },
-  ],
+    ];
+  },
   kuririn_wb: () => [
     { speaker: 'Kuririn', character: 'kuririn', expression: 'happy', text: 'Todos os Saibamen já eram! Vai cuidar do Nappa — nós cobrimos você!' },
   ],

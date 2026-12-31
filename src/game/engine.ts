@@ -78,6 +78,7 @@ import type {
   CutsceneAction,
   CutsceneDef,
   DialogueChoice,
+  DialogueContext,
   DialogueLine,
   Direction,
   EnemyArchetype,
@@ -385,6 +386,8 @@ export class GameEngine {
   private chargeAnimTimer = 0;
   private specialSpamCount = 0;
   private specialSpamDecay = 0;
+  private meleeSpamCount = 0;
+  private meleeSpamDecay = 0;
   private debugFps = 60;
   private debugUpdateMs = 0;
   private activeTraining: {
@@ -443,6 +446,7 @@ export class GameEngine {
       | 'dawn_couple'
       | 'mecha_arrival_sky'
       | 'cell_games_sky'
+      | 'genkidama_sky'
       | 'tempest_blast_sky'
       | 'trio_kamehameha_sky'
       | 'liam_sacrifice_sky'
@@ -1630,6 +1634,8 @@ export class GameEngine {
     this.csFadeAlpha = 0;
     this.csFadeTarget = 0;
     this.csSkyCut = null;
+    // Always purge any leftover temporary cutscene actors so no duplicates ever leak into gameplay
+    this.npcs = this.npcs.filter((n) => !n.temp);
     gameAudio.setAmbience('none');
   }
 
@@ -2549,11 +2555,17 @@ export class GameEngine {
       }
     }
 
-    // Decay boss anti-spam special counter
+    // Decay boss anti-spam counters
     if (this.specialSpamDecay > 0) {
       this.specialSpamDecay -= dt;
       if (this.specialSpamDecay <= 0) {
         this.specialSpamCount = 0;
+      }
+    }
+    if (this.meleeSpamDecay > 0) {
+      this.meleeSpamDecay -= dt;
+      if (this.meleeSpamDecay <= 0) {
+        this.meleeSpamCount = 0;
       }
     }
 
@@ -3004,6 +3016,30 @@ export class GameEngine {
     const totalPhases = e.arch.phases ?? 1;
     const hasIndependentBars = Boolean(e.arch.phaseHpBars && e.arch.phaseHpBars.length > 0);
     if (e.arch.isBoss) {
+      // Track consecutive light melee hits on bosses to punish mindless button-mashing
+      if (!isSpecial && !breaksGuard && !heavy) {
+        this.meleeSpamCount += 1;
+        this.meleeSpamDecay = 1.6;
+        const spamThreshold =
+          e.kind === 'android_19_boss' || e.kind === 'android_20_boss' || e.kind === 'cell_super_boss'
+            ? 4
+            : 5;
+        if (this.meleeSpamCount >= spamThreshold && e.state !== 'windup' && e.state !== 'recover') {
+          this.meleeSpamCount = 0;
+          e.state = 'guard';
+          e.stateTimer = e.kind === 'android_19_boss' || e.kind === 'android_20_boss' ? 1.15 : 0.85;
+          this.spawnFloat(e.x, e.y - 36, 'CONTRA-GUARDA!', '#c084fc', true);
+          this.emitParticles(e.x, e.y - 12, 16, '#c084fc', 155, 3.8);
+          this.pvx += -kx * 190;
+          this.pvy += -ky * 190;
+          this.addTrauma(0.24);
+          gameAudio.sfx('block');
+          return;
+        }
+      } else if (breaksGuard || isSpecial) {
+        this.meleeSpamCount = 0;
+      }
+
       let adjustedRaw = dmg;
       if (isSpecial && e.arch.kiDefense) {
         adjustedRaw = Math.max(8, dmg - e.arch.kiDefense * 0.42);
@@ -3662,7 +3698,14 @@ export class GameEngine {
             this.save.flags.tourney_rivals_done = true;
             this.syncQuestCompletions();
           }
-          const lines = DIALOGUES[npc.dialogueId](this.save.flags, this.save.counters);
+          const dlgCtx: DialogueContext = {
+            playableCharacter: this.save.playableCharacter ?? 'liam',
+            arc: this.save.arc,
+            lifeStage: this.save.lifeStage,
+            datingBulma: Boolean(this.save.datingBulma),
+            liamDead: Boolean(this.save.liamDead),
+          };
+          const lines = DIALOGUES[npc.dialogueId](this.save.flags, this.save.counters, dlgCtx);
           if (lines.length > 0) {
             // Turn NPC toward Liam politely during conversation
             npc.dir = this.getDirToward(this.px - npc.x, this.py - npc.y);
@@ -3798,6 +3841,43 @@ export class GameEngine {
         if (e.attackPatternIdx === 1) return 'barrage';
         if (e.attackPatternIdx === 2) return 'slam';
         return dist > 92 ? 'beam' : 'charge';
+      case 'mecha_frieza_boss':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 2) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 3) return 'charge';
+        return dist > 86 ? 'ranged' : 'melee';
+      case 'king_cold_boss':
+        if (e.attackPatternIdx === 0) return 'slam';
+        if (e.attackPatternIdx === 2) return 'guard';
+        if (p >= 2 && e.attackPatternIdx === 1) return 'beam';
+        return dist > 80 ? 'charge' : 'melee';
+      case 'android_17_spar':
+        if (e.attackPatternIdx === 0 || e.attackPatternIdx === 2) return 'charge';
+        if (p >= 2 && e.attackPatternIdx === 1) return 'guard';
+        return dist > 78 ? 'barrage' : 'melee';
+      case 'android_19_boss':
+        if (e.attackPatternIdx === 0 || (p >= 2 && e.attackPatternIdx === 2)) return 'guard';
+        if (e.attackPatternIdx === 3) return 'beam';
+        return dist > 72 ? 'ranged' : 'melee';
+      case 'android_20_boss':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 1) return 'guard';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'barrage';
+        return dist > 84 ? 'ranged' : 'charge';
+      case 'cell_jr_boss':
+        if (e.attackPatternIdx === 0 || e.attackPatternIdx === 2) return 'charge';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        return 'slam';
+      case 'cell_perfect_boss':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'slam';
+        return p >= 3 ? 'guard' : dist > 90 ? 'charge' : 'melee';
+      case 'cell_super_boss':
+        if (e.attackPatternIdx === 0) return 'beam';
+        if (e.attackPatternIdx === 1) return 'barrage';
+        if (e.attackPatternIdx === 2) return 'slam';
+        return p >= 2 ? 'guard' : 'charge';
       default:
         return dist > 78 ? 'ranged' : 'melee';
     }
@@ -4007,7 +4087,13 @@ export class GameEngine {
               ? 'Rajada Carmesim'
               : e.kind === 'raditz_boss'
                 ? 'Sábado Duplo'
-                : 'Onda de Ki',
+                : e.kind === 'frieza_final_boss' || e.kind === 'mecha_frieza_boss'
+                  ? 'Raio da Morte'
+                  : e.kind === 'android_20_boss' || e.kind === 'android_19_boss'
+                    ? 'Feixe Fóton'
+                    : e.kind === 'cell_perfect_boss' || e.kind === 'cell_super_boss'
+                      ? 'Kamehameha Solar'
+                      : 'Onda de Ki',
       });
       this.addTrauma(0.42);
       gameAudio.sfx('tempest_blast');
@@ -5336,6 +5422,7 @@ export class GameEngine {
       | 'dawn_couple'
       | 'mecha_arrival_sky'
       | 'cell_games_sky'
+      | 'genkidama_sky'
       | 'tempest_blast_sky'
       | 'trio_kamehameha_sky'
       | 'liam_sacrifice_sky'
@@ -5612,34 +5699,380 @@ export class GameEngine {
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(15,23,42,0.8)';
       ctx.fillText('UM NOVO AMANHECER', w * 0.5, h * 0.2);
-    } else if (
-      kind === 'mecha_arrival_sky' ||
-      kind === 'cell_games_sky' ||
-      kind === 'tempest_blast_sky' ||
-      kind === 'trio_kamehameha_sky' ||
-      kind === 'liam_sacrifice_sky' ||
-      kind === 'family_dawn_sky'
-    ) {
+    } else if (kind === 'genkidama_sky') {
+      // Monumental multi-stage Genkidama cinematic: world energy gather -> colossal orb -> plunge -> impact
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(0.42, '#064e3b');
+      sky.addColorStop(0.75, '#0f766e');
+      sky.addColorStop(1, '#042f2e');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Namek alien sea and floating rock islands
+      const horizonY = h * 0.74;
+      ctx.fillStyle = '#0d9488';
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+      ctx.fillStyle = '#064e3b';
+      for (let i = 0; i < 6; i++) {
+        const ix = (i * 0.19 + 0.05) * w;
+        const iw = 60 + (i % 3) * 34;
+        ctx.beginPath();
+        ctx.moveTo(ix - iw * 0.5, horizonY);
+        ctx.lineTo(ix - iw * 0.18, horizonY - 36 - (i % 2) * 26);
+        ctx.lineTo(ix + iw * 0.22, horizonY - 22 - (i % 3) * 18);
+        ctx.lineTo(ix + iw * 0.5, horizonY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const gatherP = Math.min(1, p / 0.56);
+      const launchP = p > 0.56 ? Math.min(1, (p - 0.56) / 0.26) : 0;
+      const impactP = p > 0.82 ? Math.min(1, (p - 0.82) / 0.18) : 0;
+
+      const shakeX = (launchP > 0 || impactP > 0) ? Math.sin(t * 72) * (impactP > 0 ? 7 : 3) : Math.sin(t * 36) * gatherP * 1.5;
+      const shakeY = (launchP > 0 || impactP > 0) ? Math.cos(t * 64) * (impactP > 0 ? 6 : 2.5) : 0;
+      ctx.translate(shakeX, shakeY);
+
+      const gokuX = w * 0.26;
+      const gokuY = h * 0.66;
+      const friezaX = w * 0.76;
+      const friezaY = h * 0.7;
+
+      const orbStartX = gokuX;
+      const orbStartY = h * 0.34;
+      const orbX = orbStartX + (friezaX - orbStartX) * (launchP * launchP);
+      const orbY = orbStartY + (friezaY - 24 - orbStartY) * (launchP * launchP);
+      const orbR = Math.min(w, h) * (0.04 + gatherP * 0.17 + impactP * 0.28);
+
+      // Rising sky energy motes streaming from seas/horizon into the Spirit Bomb
+      for (let i = 0; i < 42; i++) {
+        const seed = i * 37.3;
+        const cycle = (t * (0.9 + (i % 4) * 0.18) + (i * 0.07)) % 1;
+        const sx = ((seed * 19.7) % w);
+        const sy = h * (0.95 - (i % 3) * 0.08);
+        const mx = sx + (orbX - sx) * cycle;
+        const my = sy + (orbY - sy) * cycle - Math.sin(cycle * Math.PI) * 28;
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(186,230,253,${0.25 + cycle * 0.5})` : `rgba(254,249,195,${0.2 + cycle * 0.45})`;
+        ctx.lineWidth = i % 3 === 0 ? 2.6 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx + (orbX - mx) * 0.08, my + (orbY - my) * 0.08);
+        ctx.stroke();
+      }
+
+      // Draw Goku (raising arms) & battered Frieza on the right
+      ctx.save();
+      ctx.translate(gokuX, gokuY);
+      ctx.scale(2.1, 2.1);
+      drawCharacterSprite(ctx, 'goku', 0, 0, 'right', 0, { charging: true, time: t });
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(friezaX, friezaY);
+      ctx.scale(2.05, 2.05);
+      drawCharacterSprite(ctx, impactP > 0 ? 'frieza_wounded' : 'frieza_final', 0, 0, 'left', 0, { hurtFlash: impactP > 0.1, time: t });
+      ctx.restore();
+
+      // Concentric halo glow + pulsing Spirit Bomb core
+      const glow = ctx.createRadialGradient(orbX, orbY, orbR * 0.12, orbX, orbY, orbR * 1.9);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.32, '#e0f2fe');
+      glow.addColorStop(0.58, 'rgba(56,189,248,0.85)');
+      glow.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbR * (0.94 + Math.sin(t * 22) * 0.05), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting energy rings & electric arcs
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(orbX, orbY, orbR * 1.25, orbR * 0.34, t * 2.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(orbX, orbY, orbR * 1.18, orbR * 0.28, -t * 1.8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (impactP > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${impactP * 0.72})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(224,242,254,0.95)';
+      ctx.fillText(impactP > 0.15 ? 'IMPACTO TOTAL!' : launchP > 0 ? 'VAI!! GENKIDAMA!!' : 'GENKIDAMA · ENERGIA DE NAMEKUSEI', w * 0.5, h * 0.14);
+    } else if (kind === 'tempest_blast_sky') {
+      // Dramatic Tempest Blast 100% composition with Liam LSSJ FP sprite & vortex spiral beam
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#022c22');
+      grad.addColorStop(0.55, '#065f46');
+      grad.addColorStop(1, '#14532d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Anime speed lines
+      ctx.strokeStyle = 'rgba(167,243,208,0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 24; i++) {
+        const sy = (i / 24) * h + Math.sin(t * 14 + i) * 4;
+        const sx = (w - ((t * 950 + i * 113) % (w + 180)));
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + 130, sy);
+        ctx.stroke();
+      }
+
+      const fireP = Math.min(1, p / 0.25);
+      const beamLen = w * 0.85 * Math.min(1, p * 1.9);
+      const beamY = h * 0.54;
+      const shakeY = Math.sin(t * 62) * 3.5 * fireP;
+      ctx.translate(0, shakeY);
+
+      // Liam LSSJ FP charging & firing sprite
+      const liamX = w * 0.16;
+      const auraR = 54 + Math.sin(t * 28) * 8;
+      const aura = ctx.createRadialGradient(liamX, beamY - 6, 8, liamX, beamY - 6, auraR);
+      aura.addColorStop(0, 'rgba(254,249,195,0.9)');
+      aura.addColorStop(0.5, 'rgba(52,211,153,0.6)');
+      aura.addColorStop(1, 'rgba(52,211,153,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(liamX, beamY - 6, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(liamX, beamY + 18);
+      ctx.scale(2.25, 2.25);
+      drawCharacterSprite(ctx, 'liam_lssj_fp', 0, 0, 'right', 0, { charging: true, attacking: fireP > 0.3, time: t });
+      ctx.restore();
+
+      // Cell target silhouette on right
+      ctx.save();
+      ctx.translate(w * 0.86, beamY + 18);
+      ctx.scale(2.25, 2.25);
+      drawCharacterSprite(ctx, 'cell_perfect', 0, 0, 'left', 0, { hurtFlash: beamLen > w * 0.62, time: t });
+      ctx.restore();
+
+      // Vortex beam body (tapered outer glow + spiral ribbons + hot white core)
+      const originX = liamX + 34;
+      const coreH = h * (0.09 + Math.sin(t * 32) * 0.018);
+      const beamGlow = ctx.createLinearGradient(0, beamY - coreH * 1.9, 0, beamY + coreH * 1.9);
+      beamGlow.addColorStop(0, 'rgba(52,211,153,0)');
+      beamGlow.addColorStop(0.28, 'rgba(52,211,153,0.85)');
+      beamGlow.addColorStop(0.5, '#fef9c3');
+      beamGlow.addColorStop(0.72, 'rgba(52,211,153,0.85)');
+      beamGlow.addColorStop(1, 'rgba(52,211,153,0)');
+      ctx.fillStyle = beamGlow;
+      ctx.beginPath();
+      ctx.ellipse(originX + beamLen * 0.5, beamY, beamLen * 0.52, coreH * 1.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spiraling plasma ribbon waves
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let x = 0; x <= beamLen; x += 12) {
+        const yOff = Math.sin(x * 0.045 - t * 28) * coreH * 0.72;
+        if (x === 0) ctx.moveTo(originX + x, beamY + yOff);
+        else ctx.lineTo(originX + x, beamY + yOff);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.beginPath();
+      ctx.ellipse(originX + beamLen * 0.5, beamY, beamLen * 0.48, coreH * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shockwave rings near muzzle
+      for (let i = 0; i < 3; i++) {
+        const rx = originX + 24 + ((t * 280 + i * 60) % 160);
+        ctx.strokeStyle = 'rgba(254,249,195,0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(rx, beamY, 10, coreH * 1.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillText('TEMPEST BLAST 100%', w * 0.5, h * 0.14);
+    } else if (kind === 'trio_kamehameha_sky') {
+      // Monumental Multi-Character Kamehameha Trio composition:
+      // 3 live sprites (Gohan, Abel LSSJ2, Hana) + ethereal spirits of Goku SSJ & Liam LSSJ +
+      // 3 distinct converging energy streams merging into 1 massive spiraling core beam!
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#020617');
+      grad.addColorStop(0.45, '#0c4a6e');
+      grad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Dramatic diagonal speed lines
+      ctx.strokeStyle = 'rgba(186,230,253,0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 28; i++) {
+        const sy = (i / 28) * h;
+        const sx = w - ((t * 1050 + i * 97) % (w + 220));
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + 160, sy);
+        ctx.stroke();
+      }
+
+      const chargeP = Math.min(1, p / 0.28);
+      const mergeP = p > 0.24 ? Math.min(1, (p - 0.24) / 0.22) : 0;
+      const blastP = p > 0.36 ? Math.min(1, (p - 0.36) / 0.44) : 0;
+      const shake = (mergeP > 0 ? 2.5 : 1) + (blastP > 0 ? 4.5 : 0);
+      ctx.translate(Math.sin(t * 68) * shake, Math.cos(t * 59) * shake * 0.8);
+
+      // Glowing ethereal spirit silhouettes of Goku SSJ & Liam LSSJ behind the trio
+      ctx.save();
+      ctx.globalAlpha = 0.28 + Math.sin(t * 8) * 0.06;
+      ctx.translate(w * 0.09, h * 0.42);
+      ctx.scale(2.1, 2.1);
+      drawCharacterSprite(ctx, 'goku_ssj', 0, 0, 'right', 0, { charging: true, time: t });
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.32 + Math.cos(t * 7) * 0.06;
+      ctx.translate(w * 0.09, h * 0.72);
+      ctx.scale(2.15, 2.15);
+      drawCharacterSprite(ctx, 'liam_lssj', 0, 0, 'right', 0, { charging: true, time: t });
+      ctx.restore();
+
+      const trio = [
+        { char: 'gohan' as const, x: w * 0.19, y: h * 0.33, col: '#facc15', glow: '#fef08a', scale: 1.75 },
+        { char: 'abel_lssj2' as const, x: w * 0.22, y: h * 0.56, col: '#38bdf8', glow: '#a7f3d0', scale: 2.05 },
+        { char: 'hana' as const, x: w * 0.19, y: h * 0.79, col: '#4ade80', glow: '#bbf7d0', scale: 1.85 },
+      ];
+
+      const mergeX = w * 0.43;
+      const mergeY = h * 0.55;
+
+      // Draw each warrior with blazing aura & individual charging orb
+      for (const hObj of trio) {
+        const auraR = 38 + chargeP * 22 + Math.sin(t * 25) * 6;
+        const ag = ctx.createRadialGradient(hObj.x, hObj.y - 16, 4, hObj.x, hObj.y - 16, auraR);
+        ag.addColorStop(0, '#ffffff');
+        ag.addColorStop(0.45, hObj.col);
+        ag.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(hObj.x, hObj.y - 16, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(hObj.x, hObj.y);
+        ctx.scale(hObj.scale, hObj.scale);
+        drawCharacterSprite(ctx, hObj.char, 0, 0, 'right', 0, { charging: true, attacking: blastP > 0, time: t });
+        ctx.restore();
+
+        // Converging individual energy stream from hero hands to convergence core
+        const mx = hObj.x + 28;
+        const my = hObj.y - 14;
+        const streamEndX = mx + (mergeX - mx) * Math.max(chargeP * 0.75, mergeP);
+        const streamEndY = my + (mergeY - my) * Math.max(chargeP * 0.75, mergeP);
+        ctx.strokeStyle = hObj.col;
+        ctx.lineWidth = 14 + Math.sin(t * 32) * 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.quadraticCurveTo((mx + streamEndX) * 0.5, my + (mergeY - my) * 0.2, streamEndX, streamEndY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.quadraticCurveTo((mx + streamEndX) * 0.5, my + (mergeY - my) * 0.2, streamEndX, streamEndY);
+        ctx.stroke();
+
+        ctx.fillStyle = hObj.glow;
+        ctx.beginPath();
+        ctx.arc(mx, my, 8 + chargeP * 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Convergence fusion node + massive combined Kamehameha beam
+      const nodeR = 26 + mergeP * 28 + Math.sin(t * 36) * 5;
+      const ng = ctx.createRadialGradient(mergeX, mergeY, 6, mergeX, mergeY, nodeR * 1.9);
+      ng.addColorStop(0, '#ffffff');
+      ng.addColorStop(0.35, '#bae6fd');
+      ng.addColorStop(0.7, 'rgba(56,189,248,0.8)');
+      ng.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = ng;
+      ctx.beginPath();
+      ctx.arc(mergeX, mergeY, nodeR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (blastP > 0) {
+        const beamW = (w - mergeX + 60) * Math.min(1, blastP * 1.55);
+        const beamH = h * (0.14 + Math.sin(t * 30) * 0.025);
+        const bg = ctx.createLinearGradient(0, mergeY - beamH * 1.8, 0, mergeY + beamH * 1.8);
+        bg.addColorStop(0, 'rgba(56,189,248,0)');
+        bg.addColorStop(0.24, 'rgba(56,189,248,0.92)');
+        bg.addColorStop(0.5, '#ffffff');
+        bg.addColorStop(0.76, 'rgba(74,222,128,0.85)');
+        bg.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(mergeX - 6, mergeY - beamH * 1.8, beamW, beamH * 3.6);
+
+        // Two intertwined plasma spirals inside the combined beam
+        for (const phaseOff of [0, Math.PI]) {
+          ctx.strokeStyle = phaseOff === 0 ? '#fef08a' : '#86efac';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          for (let bx = 0; bx <= beamW; bx += 14) {
+            const by = Math.sin(bx * 0.04 - t * 32 + phaseOff) * beamH * 0.72;
+            if (bx === 0) ctx.moveTo(mergeX + bx, mergeY + by);
+            else ctx.lineTo(mergeX + bx, mergeY + by);
+          }
+          ctx.stroke();
+        }
+
+        // Expanding concentric shockwave rings along beam
+        for (let i = 0; i < 4; i++) {
+          const rx = mergeX + 18 + ((t * 360 + i * 85) % Math.max(120, beamW));
+          ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(rx, mergeY, 12, beamH * 1.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Super Cell bracing silhouette on far right
+      ctx.save();
+      ctx.translate(w * 0.9, mergeY + 26);
+      ctx.scale(2.2, 2.2);
+      drawCharacterSprite(ctx, 'cell_perfect', 0, 0, 'left', 0, { hurtFlash: blastP > 0.25, time: t });
+      ctx.restore();
+
+      ctx.font = '800 32px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(224,242,254,0.96)';
+      ctx.fillText('KAMEHAMEHA TRIO · ABEL · GOHAN · HANA', w * 0.5, h * 0.12);
+    } else if (kind === 'mecha_arrival_sky' || kind === 'cell_games_sky' || kind === 'liam_sacrifice_sky' || kind === 'family_dawn_sky') {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       if (kind === 'mecha_arrival_sky') {
         grad.addColorStop(0, '#0f172a');
         grad.addColorStop(0.55, '#4c1d95');
         grad.addColorStop(1, '#1e293b');
-      } else if (kind === 'tempest_blast_sky') {
-        grad.addColorStop(0, '#022c22');
-        grad.addColorStop(0.5, '#10b981');
-        grad.addColorStop(1, '#fef08a');
-      } else if (kind === 'trio_kamehameha_sky') {
-        grad.addColorStop(0, '#082f49');
-        grad.addColorStop(0.5, '#0284c7');
-        grad.addColorStop(1, '#fef9c3');
       } else if (kind === 'liam_sacrifice_sky') {
         grad.addColorStop(0, '#1e1b4b');
         grad.addColorStop(0.55, '#be123c');
         grad.addColorStop(1, '#fde047');
       } else if (kind === 'family_dawn_sky') {
         grad.addColorStop(0, '#38bdf8');
-        grad.addColorStop(0.55, '#fbcfe8');
+        grad.addColorStop(0.52, '#fbcfe8');
         grad.addColorStop(1, '#fef9c3');
       } else {
         grad.addColorStop(0, '#0f172a');
@@ -5648,39 +6081,68 @@ export class GameEngine {
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
-      if (kind === 'tempest_blast_sky' || kind === 'trio_kamehameha_sky') {
-        const bw = h * (0.14 + Math.sin(t * 24) * 0.03);
-        ctx.fillStyle = kind === 'trio_kamehameha_sky' ? '#e0f2fe' : '#ecfdf5';
-        ctx.fillRect(0, h * 0.5 - bw * 0.5, w * Math.min(1, p * 1.4), bw);
-        ctx.fillStyle = kind === 'trio_kamehameha_sky' ? '#38bdf8' : '#34d399';
-        ctx.fillRect(0, h * 0.5 - bw * 0.28, w * Math.min(1, p * 1.4), bw * 0.56);
-      } else if (kind === 'liam_sacrifice_sky') {
-        ctx.fillStyle = `rgba(254, 240, 138, ${0.4 + p * 0.5})`;
+
+      if (kind === 'liam_sacrifice_sky') {
+        // Ascending golden column + shockwave rings + floating farewell embers
+        const cx = w * 0.5;
+        const cy = h * (0.58 - p * 0.08);
+        const colW = 28 + p * 180;
+        const lg = ctx.createLinearGradient(cx - colW, 0, cx + colW, 0);
+        lg.addColorStop(0, 'rgba(254,240,138,0)');
+        lg.addColorStop(0.5, `rgba(255,251,235,${0.55 + p * 0.35})`);
+        lg.addColorStop(1, 'rgba(254,240,138,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(cx - colW, 0, colW * 2, h);
+
+        for (let r = 0; r < 3; r++) {
+          const rad = 28 + ((p * 260 + r * 64) % 240);
+          ctx.strokeStyle = `rgba(254,249,195,${Math.max(0, 0.8 - rad / 260)})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, Math.max(0, (p - 0.55) * 1.9))})`;
+        ctx.fillRect(0, 0, w, h);
+      } else if (kind === 'family_dawn_sky') {
+        ctx.fillStyle = '#fffbeb';
         ctx.beginPath();
-        ctx.arc(w * 0.5, h * 0.52, 34 + p * 160, 0, Math.PI * 2);
+        ctx.arc(w * 0.5, h * 0.64, 62, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        for (let i = 0; i < 4; i++) {
+          const cx = ((i * 220 + t * 18) % (w + 180)) - 90;
+          ctx.beginPath();
+          ctx.ellipse(cx, h * (0.28 + (i % 2) * 0.14), 72, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, h * 0.74, w, h * 0.26);
+        for (let i = 0; i < 20; i++) {
+          const px = ((i * 89 + t * 52) % (w + 30)) - 15;
+          const py = ((i * 61 + t * 34) % (h * 0.8));
+          ctx.fillStyle = '#fce7f3';
+          ctx.fillRect(px, py, 6, 4);
+        }
       } else {
         ctx.fillStyle = 'rgba(254,240,138,0.65)';
         ctx.beginPath();
-        ctx.arc(w * 0.5, h * 0.62, kind === 'family_dawn_sky' ? 58 : 42, 0, Math.PI * 2);
+        ctx.arc(w * 0.5, h * 0.62, 42, 0, Math.PI * 2);
         ctx.fill();
       }
+
       const title =
         kind === 'mecha_arrival_sky'
           ? 'A NAVE DO IMPÉRIO'
           : kind === 'cell_games_sky'
             ? 'ARENA DOS JOGOS DE CELL'
-            : kind === 'tempest_blast_sky'
-              ? 'TEMPEST BLAST 100%'
-              : kind === 'trio_kamehameha_sky'
-                ? 'KAMEHAMEHA TRIO'
-                : kind === 'liam_sacrifice_sky'
-                  ? 'O ÚLTIMO ADEUS'
-                  : 'O LEGADO SAIYAJIN';
+            : kind === 'liam_sacrifice_sky'
+              ? 'O ÚLTIMO ADEUS'
+              : 'O LEGADO SAIYAJIN';
       ctx.font = '800 30px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText(title, w * 0.5, h * 0.2);
+      ctx.fillText(title, w * 0.5, h * 0.18);
     } else {
       // Seasonal time-lapse montage window over Yoru's home!
       const isSpring = kind === 'home_seasons_spring';

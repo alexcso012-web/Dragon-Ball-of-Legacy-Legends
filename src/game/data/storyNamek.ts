@@ -1,4 +1,4 @@
-import type { CutsceneDef, DialogueLine } from '../types';
+import type { CutsceneDef, DialogueContext, DialogueLine } from '../types';
 
 /**
  * Definitive Story Expansion:
@@ -215,8 +215,12 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_otherworld_arrive',
     actions: [
       { type: 'camera', x: 11, y: 8, zoom: 2.1, duration: 0.8 },
+      { type: 'move', actor: 'bulma_kl', x: 10.5, y: 8.2, duration: 0.6, dir: 'right', async: true },
+      { type: 'move', actor: 'player', x: 11.8, y: 8.2, duration: 0.6, dir: 'left' },
+      { type: 'emote', actor: 'bulma_kl', emote: 'spark', duration: 0.8 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'determined', useKeyPortrait: true, text: 'Eu já deixei a Nave Cápsula pronta. Partimos assim que vocês estiverem prontos!' },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Enquanto isso... espero que o Liam esteja bem onde quer que esteja.' },
+      { type: 'emote', actor: 'player', emote: 'dots', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Enquanto isso... espero que o Liam esteja bem onde quer que esteja. Nós vamos trazê-lo de volta.' },
       { type: 'fade', to: 1, color: '#fef08a', duration: 1.0 },
       { type: 'sky_cut', kind: 'otherworld_snake_way', duration: 2.6 },
     ],
@@ -408,8 +412,12 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
     actions: [
       { type: 'camera', x: 12.5, y: 13, zoom: 2.5, duration: 0.8 },
       { type: 'move', actor: 'player', x: 12.5, y: 12.5, duration: 0.7, dir: 'down' },
+      { type: 'spawn', actor: 'cs_bul_k', character: 'bulma', x: 11.4, y: 13.6, dir: 'right', name: 'Bulma' },
+      { type: 'emote', actor: 'cs_bul_k', emote: 'spark', duration: 0.8 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'determined', useKeyPortrait: true, text: 'Eu fico na nave operando o Radar do Dragão e o transmissor! Vocês sigam para o norte até a vila — tomem cuidado!' },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Não se preocupe. Voltaremos com as Esferas.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Não se preocupe. Voltaremos com as Esferas — e com o meu irmão inteiro.' },
+      { type: 'emote', actor: 'cs_bul_k', emote: 'heart', duration: 0.8 },
+      { type: 'remove', actor: 'cs_bul_k' },
       { type: 'camera', x: 14, y: 12, reset: true, duration: 0.5 },
     ],
   },
@@ -440,7 +448,11 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'camera', x: 14, y: 7, zoom: 2.4, duration: 0.8 },
       { type: 'move', actor: 'dende_nv', x: 14, y: 8, duration: 0.9, dir: 'down' },
       { type: 'emote', actor: 'dende_nv', emote: '!', duration: 0.7 },
+      { type: 'move', actor: 'player', x: 13.6, y: 9.2, duration: 0.6, dir: 'up' },
       { type: 'dialogue', speaker: 'Dende', character: 'dende', expression: 'scared', text: 'Por favor, nos ajudem! O monstro rosa chamado Dodoria quer a nossa Esfera do Dragão!' },
+      { type: 'anim', actor: 'player', anim: 'ready', duration: 0.45 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Fique atrás de mim, pequeno. Ninguém vai tocar em você nem na sua vila!' },
+      { type: 'emote', actor: 'dende_nv', emote: 'spark', duration: 0.7 },
       { type: 'dialogue', speaker: 'Moori', character: 'moori', expression: 'determined', text: 'Guerreiros da Terra... protejam Dende e o futuro do nosso povo!' },
     ],
   },
@@ -543,7 +555,9 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'spawn', actor: 'cs_g5', character: 'guldo', x: 19, y: 13, dir: 'down', name: 'Guldo' },
       { type: 'camera', x: 15, y: 12, zoom: 1.9, duration: 0.9 },
       { type: 'effect', kind: 'aura_burst', x: 15, y: 11, color: '#a855f7', duration: 0.6 },
+      { type: 'setFlag', flag: 'ginyu_extra_bounty', value: true },
       { type: 'dialogue', speaker: 'Capitão Ginyu', character: 'ginyu', expression: 'happy', text: 'Tokusentai!! Nós somos a Força Especial Ginyu! Que comece o espetáculo!' },
+      { type: 'dialogue', speaker: 'Burter', character: 'burter', expression: 'smiling', text: 'Depois que o Guldo brincar, eu e o Jeice faremos a patrulha azul e vermelha neste planeta!' },
       { type: 'remove', actor: 'cs_g1' },
       { type: 'remove', actor: 'cs_g2' },
       { type: 'remove', actor: 'cs_g3' },
@@ -639,13 +653,17 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'music', track: 'aftermath' },
       { type: 'tint', tint: 'dusk', alpha: 0.4, duration: 1.0 },
       { type: 'spawn', actor: 'cs_veg_d', character: 'vegeta', x: 11, y: 12, dir: 'right', name: 'Vegeta' },
-      { type: 'spawn', actor: 'cs_goku_d', character: 'goku', x: 13, y: 12, dir: 'left', name: 'Goku' },
-      { type: 'camera', x: 12, y: 12, zoom: 2.7, duration: 0.9 },
+      { type: 'spawn', actor: 'cs_goku_d', character: 'goku', x: 13.8, y: 12, dir: 'left', name: 'Goku' },
+      { type: 'camera', x: 12.2, y: 12, zoom: 2.7, duration: 0.9 },
       { type: 'anim', actor: 'cs_veg_d', anim: 'kneel', duration: 1.0 },
+      { type: 'move', actor: 'cs_goku_d', x: 12.6, y: 12, duration: 0.7, dir: 'left' },
+      { type: 'emote', actor: 'cs_veg_d', emote: 'dots', duration: 1.0 },
       { type: 'dialogue', speaker: 'Vegeta', character: 'vegeta', expression: 'crying', useKeyPortrait: true, text: 'Kakarotto... Freeza destruiu nosso planeta, nossos pais... ele nos transformou em armas!' },
-      { type: 'dialogue', speaker: 'Vegeta', character: 'vegeta', expression: 'emotional', useKeyPortrait: true, text: 'Por favor... você e o outro Saiyajin... derrotem Freeza com suas próprias mãos...' },
+      { type: 'dialogue', speaker: 'Vegeta', character: 'vegeta', expression: 'emotional', useKeyPortrait: true, text: 'Aquele órfão da Terra... Liam... ele me poupou quando eu só conhecia crueldade. Agora entendo o que é lutar por algo além do trono.' },
+      { type: 'dialogue', speaker: 'Vegeta', character: 'vegeta', expression: 'emotional', useKeyPortrait: true, text: 'Por favor... você e os outros Saiyajins... derrotem Freeza com suas próprias mãos!' },
       { type: 'anim', actor: 'cs_veg_d', anim: 'sleep', duration: 1.2 },
-      { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'determined', text: 'Descanse em paz, Vegeta. Eu juro pelo orgulho dos Saiyajins que Freeza vai pagar.' },
+      { type: 'effect', kind: 'fireflies', duration: 1.4, async: true },
+      { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'determined', text: 'Descanse em paz, Vegeta. Você também carregou o nosso sangue com orgulho até o fim. Eu juro que Freeza vai pagar.' },
       { type: 'remove', actor: 'cs_veg_d' },
       { type: 'remove', actor: 'cs_goku_d' },
     ],
@@ -754,10 +772,15 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'tint', tint: 'namek_storm', alpha: 0.38, duration: 0.8 },
       { type: 'spawn', actor: 'cs_gk_g', character: 'goku', x: 13, y: 12, dir: 'up', name: 'Goku' },
       { type: 'spawn', actor: 'cs_fr_g', character: 'frieza_final', x: 15, y: 8, dir: 'down', name: 'Freeza' },
+      { type: 'spawn', actor: 'cs_pic_g', character: 'piccolo', x: 11.4, y: 13.4, dir: 'up', name: 'Piccolo' },
+      { type: 'spawn', actor: 'cs_gh_g', character: 'gohan', x: 16.6, y: 13.4, dir: 'up', name: 'Gohan' },
       { type: 'prop', id: 'genki_orb', kind: 'genkidama', x: 13, y: 9.5, glow: true },
       { type: 'camera', x: 14, y: 10.5, zoom: 2.0, duration: 0.9 },
       { type: 'effect', kind: 'genkidama_charge', x: 13, y: 9.5, duration: 1.2 },
+      { type: 'emote', actor: 'cs_pic_g', emote: '!', duration: 0.7 },
       { type: 'dialogue', speaker: 'Goku', character: 'goku', expression: 'determined', text: 'Estrelas, oceanos, seres vivos... emprestem sua energia! Genkidama!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_torn', expression: 'determined', useKeyPortrait: true, text: 'Segura firme, Goku! O céu inteiro está respondendo à sua voz!' },
+      { type: 'sky_cut', kind: 'genkidama_sky', duration: 3.4 },
       { type: 'effect', kind: 'flash', color: '#e0f2fe', duration: 0.6 },
       { type: 'effect', kind: 'explosion', x: 15, y: 8, duration: 1.2 },
       { type: 'effect', kind: 'shake', duration: 0.9 },
@@ -770,6 +793,8 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Freeza', character: 'frieza_wounded', expression: 'injured', useKeyPortrait: true, text: 'Argh... malditos... quase... quase me mataram! Agora vocês vão implorar pela morte!' },
       { type: 'remove', actor: 'cs_gk_g' },
       { type: 'remove', actor: 'cs_fr_g' },
+      { type: 'remove', actor: 'cs_pic_g' },
+      { type: 'remove', actor: 'cs_gh_g' },
     ],
   },
 
@@ -834,11 +859,15 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'music', track: 'lssj' },
       { type: 'tint', tint: 'namek_storm', alpha: 0.5, duration: 0.7 },
       { type: 'camera', x: 15, y: 13, zoom: 2.8, duration: 0.8 },
+      { type: 'anim', actor: 'player', anim: 'kneel', duration: 0.6 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_torn', expression: 'sad', useKeyPortrait: true, text: '...A risada do Kuririn... o sorriso de despedida do Abel... tudo que eu amava...' },
+      { type: 'effect', kind: 'shake', duration: 0.55 },
       { type: 'anim', actor: 'player', anim: 'charge', duration: 1.0 },
       { type: 'effect', kind: 'lssj_lightning', x: 15, y: 13, duration: 1.0 },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_torn', expression: 'angry', useKeyPortrait: true, text: 'Chega... CHEGA!! Primeiro Kuririn... e agora meu irmão...' },
       { type: 'sky_cut', kind: 'lssj_aura_sky', duration: 2.8 },
       { type: 'unlockLssj' },
+      { type: 'effect', kind: 'aura_burst', x: 15, y: 13, color: '#86efac', duration: 0.8 },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj', expression: 'angry', useKeyPortrait: true, text: 'Freeza... eu sou o Lendário Super Saiyajin. E você vai pagar por cada lágrima!' },
     ],
   },
@@ -869,10 +898,13 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_namek_goku_finishes',
     actions: [
       { type: 'music', track: 'aftermath' },
+      { type: 'tint', tint: 'crimson', alpha: 0.28, duration: 0.7 },
       { type: 'camera', x: 15, y: 11, zoom: 2.3, duration: 0.8 },
       { type: 'spawn', actor: 'cs_gk_end', character: 'goku_ssj', x: 13.5, y: 11.5, dir: 'right', name: 'Goku' },
       { type: 'effect', kind: 'shake', duration: 0.9 },
+      { type: 'effect', kind: 'explosion', x: 16, y: 9.5, duration: 0.7 },
       { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Ferido e desesperado, Freeza destrói o núcleo de Namekusei! O planeta tem poucos minutos antes de explodir!' },
+      { type: 'dialogue', speaker: 'Goku', character: 'goku_ssj', expression: 'determined', text: 'Escute, Liam... o chão inteiro está ruindo. Só temos tempo para uma escolha.' },
       { type: 'remove', actor: 'cs_gk_end' },
     ],
   },
@@ -889,10 +921,12 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Goku', character: 'goku_ssj', expression: 'determined', text: 'Liam! Leve a Bulma, o Gohan e os outros para a nave! Eu termino a luta com o Freeza sozinho!' },
       { type: 'emote', actor: 'player', emote: 'dots', duration: 0.9 },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj', expression: 'shocked', useKeyPortrait: true, text: 'Não... não posso te deixar aqui! Eu voltei da morte pra lutar do seu lado!' },
-      { type: 'dialogue', speaker: 'Goku', character: 'goku_ssj', expression: 'smiling', text: 'A Bulma, a Yoru e o Abel precisam de você, Liam. Seja o pilar da Terra por mim!' },
+      { type: 'move', actor: 'cs_gk_f', x: 14.2, y: 11.6, duration: 0.55, dir: 'right' },
+      { type: 'dialogue', speaker: 'Goku', character: 'goku_ssj', expression: 'smiling', text: 'A Bulma, a Yoru e o Abel precisam de você, Liam. Você é a luz de quem espera na Terra. Seja o pilar deles por mim!' },
       { type: 'anim', actor: 'player', anim: 'kneel', duration: 0.5 },
-      { type: 'wait', duration: 0.6 },
+      { type: 'wait', duration: 0.7 },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj', expression: 'crying', useKeyPortrait: true, text: '...Volte vivo, Goku. É uma promessa.' },
+      { type: 'fly_move', actor: 'player', x: 16.5, y: 14, duration: 0.7, dir: 'down' },
       { type: 'remove', actor: 'cs_gk_f' },
     ],
   },
@@ -903,7 +937,10 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_epilogue_return',
     actions: [
       { type: 'sfx', id: 'explosion' },
+      { type: 'effect', kind: 'shake', duration: 0.7 },
       { type: 'effect', kind: 'beam', x: 12, y: 11, tx: 16, ty: 8, color: '#fde047', duration: 0.9 },
+      { type: 'effect', kind: 'flash', color: '#fef9c3', duration: 0.45 },
+      { type: 'dialogue', speaker: 'Goku', character: 'goku_ssj', expression: 'angry', text: 'SEU IDIOTA!!' },
       { type: 'sky_cut', kind: 'namek_explosion', duration: 3.0 },
       { type: 'dialogue', speaker: 'Narrador', expression: 'sad', text: 'Goku derrota Freeza em um último choque lendário... mas desaparece junto com Namekusei em meio às chamas do espaço.' },
       { type: 'fade', to: 1, color: '#090d16', duration: 1.0 },
@@ -921,6 +958,8 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'tint', tint: 'dawn', alpha: 0.14, duration: 0.8 },
       { type: 'fade', to: 0, duration: 0.9 },
       { type: 'sky_cut', kind: 'shenron_sky', duration: 2.6 },
+      { type: 'effect', kind: 'light_burst', x: 11, y: 9, color: '#fde047', duration: 0.7 },
+      { type: 'emote', actor: 'bulma_kl', emote: 'heart', duration: 0.9 },
       { type: 'dialogue', speaker: 'Narrador', expression: 'happy', text: 'Na Terra, as Esferas do Dragão restauram Kuririn, Abel e todas as vítimas de Freeza. Goku, porém, continua desaparecido entre as estrelas.' },
     ],
   },
@@ -961,7 +1000,11 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
     title: 'Um Novo Amanhecer · Início do Arco 3',
     onCompleteFlag: 'namek_epilogue_done',
     actions: [
+      { type: 'tint', tint: 'dawn', alpha: 0.22, duration: 0.7 },
+      { type: 'effect', kind: 'season_petals', duration: 1.8, async: true },
       { type: 'sky_cut', kind: 'dawn_couple', duration: 3.0 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Sabe... olhando esse horizonte, sinto que finalmente podemos respirar e construir um futuro juntos.' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'affectionate', useKeyPortrait: true, text: 'Com você, a mãe, o Abel e todos os nossos amigos... eu nunca tive medo do amanhã.' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'smiling', text: 'Liam torna-se o #1 da Terra e começa a namorar Bulma. Abel torna-se o #2 e um Guerreiro Z. Goku permanece desaparecido... e alguns anos depois, uma nova geração está prestes a despertar.' },
       { type: 'setFlag', flag: 'arc3_unlocked', value: true },
       { type: 'teleport', mapId: 'briefs_home', x: 10, y: 10, dir: 'up' },
@@ -969,57 +1012,85 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
   },
 };
 
-export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>) => DialogueLine[]> = {
+export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
   kami_lookout: (flags) => [
     {
       speaker: 'Kami-Sama',
       character: 'kami',
       expression: flags.kami_warning_seen ? 'neutral' : 'worried',
       text: flags.namek_epilogue_done
-        ? 'A Terra repousa em paz graças a você e Abel. Um dia Goku encontrará o caminho de volta.'
+        ? 'A Terra repousa em paz graças a Liam e Abel. Um dia Goku encontrará o caminho de volta.'
         : flags.kami_warning_seen
           ? 'A Nave Cápsula está pronta ao leste. Reúnam as Esferas de Namekusei e tragam a luz de volta.'
           : 'Aproxime-se do altar central. Preciso compartilhar uma visão urgente sobre Namekusei.',
     },
   ],
-  piccolo_lookout: (flags) => [
-    {
-      speaker: 'Piccolo',
-      character: 'piccolo',
-      expression: 'neutral',
-      text: flags.namek_epilogue_done
-        ? 'Treine duro, Liam. Abel já está quase no seu ritmo.'
-        : 'Estou pronto para partir ao seu lado, Abel.',
-    },
-  ],
-  abel_lookout: (flags) => [
-    {
-      speaker: 'Abel',
-      character: 'abel',
-      expression: 'determined',
-      useKeyPortrait: true,
-      text: flags.namek_epilogue_done
-        ? 'Segundo mais forte da Terra... por enquanto, irmão! Quando quiser treinar, é só chamar.'
-        : 'Nunca mais vamos deixar alguém cair sem lutar.',
-    },
-  ],
-  bulma_lookout: (flags) => [
-    {
-      speaker: 'Bulma',
-      character: 'bulma',
-      expression: flags.namek_epilogue_done ? 'happy' : 'determined',
-      useKeyPortrait: true,
-      text: flags.namek_epilogue_done
+  piccolo_lookout: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? (flags.namek_epilogue_done ? 'liam' : 'abel');
+    const text = hero === 'abel'
+      ? (flags.namek_epilogue_done
+        ? 'Treine duro, Abel. Você conquistou seu lugar entre os Guerreiros Z.'
+        : 'Estou pronto para partir ao seu lado, Abel.')
+      : hero === 'hana'
+        ? 'Mantenha o foco, Hana. Sua força cresce a cada dia.'
+        : (flags.namek_epilogue_done
+          ? 'Treine duro, Liam. Abel já está quase no seu ritmo.'
+          : 'Estamos contando com você para liderar, Liam.');
+    return [{ speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text }];
+  },
+  abel_lookout: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? (flags.namek_epilogue_done ? 'liam' : 'abel');
+    return [
+      {
+        speaker: 'Abel',
+        character: 'abel',
+        expression: 'determined',
+        useKeyPortrait: true,
+        text: hero === 'abel'
+          ? 'Eu jurei proteger a Terra enquanto o meu irmão não volta. Não vou recuar.'
+          : flags.namek_epilogue_done
+            ? 'Segundo mais forte da Terra... por enquanto, irmão! Quando quiser treinar, é só chamar.'
+            : 'Nunca mais vamos deixar alguém cair sem lutar.',
+      },
+    ];
+  },
+  bulma_lookout: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? (flags.namek_epilogue_done ? 'liam' : 'abel');
+    const text = hero === 'liam'
+      ? (flags.namek_epilogue_done
         ? 'O jantar está reservado! E nada de chegar atrasado, viu, Sr. Lendário Super Saiyajin?'
-        : 'A Nave Cápsula está calibrada ao máximo. Confia em mim!',
-    },
-  ],
+        : 'A Nave Cápsula está calibrada ao máximo. Confia em mim, Liam!')
+      : hero === 'abel'
+        ? (flags.namek_epilogue_done
+          ? 'Obrigada por cuidar de todo mundo em Namekusei, Abel. A nave e o laboratório estão sempre abertos para você!'
+          : 'A Nave Cápsula está calibrada ao máximo. Vamos trazer o seu irmão de volta, Abel!')
+        : 'A Nave Cápsula está calibrada ao máximo. Confia em mim!';
+    return [
+      {
+        speaker: 'Bulma',
+        character: 'bulma',
+        expression: flags.namek_epilogue_done ? 'happy' : 'determined',
+        useKeyPortrait: true,
+        text,
+      },
+    ];
+  },
   kuririn_lookout: () => [
     { speaker: 'Kuririn', character: 'kuririn', expression: 'happy', text: 'Se precisar de reforço, é só gritar! Kienzan sempre pronto!' },
   ],
-  gohan_lookout: () => [
-    { speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'Eu também vou ficar forte como você e o tio Abel!' },
-  ],
+  gohan_lookout: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? (flags.namek_epilogue_done ? 'liam' : 'abel');
+    return [
+      {
+        speaker: 'Gohan',
+        character: 'gohan',
+        expression: 'determined',
+        text: hero === 'abel'
+          ? 'Eu também vou ficar forte como você e o tio Liam!'
+          : 'Eu também vou ficar forte como você e o tio Abel!',
+      },
+    ];
+  },
   kaiosama_planet: (flags) => [
     {
       speaker: 'Sr. Kaioh',
@@ -1039,15 +1110,27 @@ export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, co
   bulma_ship: () => [
     { speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Os motores de gravidade estão estáveis. Logo entraremos na órbita de Namekusei!' },
   ],
-  piccolo_ship: () => [
-    { speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: 'Aproveite a viagem para afiar seus reflexos, Abel.' },
-  ],
+  piccolo_ship: (_flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'abel';
+    const name = hero === 'liam' ? 'Liam' : hero === 'hana' ? 'Hana' : hero === 'gohan' ? 'Gohan' : 'Abel';
+    return [{ speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: `Aproveite a viagem para afiar seus reflexos, ${name}.` }];
+  },
   kuririn_ship: () => [
     { speaker: 'Kuririn', character: 'kuririn', expression: 'happy', text: 'Incrível estar viajando pelo espaço numa nave da Corporação Cápsula!' },
   ],
-  gohan_ship: () => [
-    { speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'Vamos salvar o Sr. Piccolo de novo se precisar — e trazer o Liam de volta!' },
-  ],
+  gohan_ship: (_flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'abel';
+    return [
+      {
+        speaker: 'Gohan',
+        character: 'gohan',
+        expression: 'determined',
+        text: hero === 'liam'
+          ? 'Vamos proteger Namekusei juntos, Liam!'
+          : 'Vamos salvar o Sr. Piccolo de novo se precisar — e trazer o Liam de volta!',
+      },
+    ];
+  },
   bulma_namek: () => [
     {
       speaker: 'Bulma',

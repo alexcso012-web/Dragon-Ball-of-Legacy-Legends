@@ -1,4 +1,4 @@
-import type { CutsceneDef, DialogueLine } from '../types';
+import type { CutsceneDef, DialogueContext, DialogueLine } from '../types';
 
 export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
   // =========================================================
@@ -30,12 +30,14 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_03_yoru_blessing',
     actions: [
       { type: 'spawn', actor: 'cs_tr_2', character: 'trunks_kid', x: 11, y: 9.2, dir: 'up', name: 'Trunks' },
-      { type: 'camera', x: 11, y: 9, zoom: 2.6, duration: 0.7 },
+      { type: 'spawn', actor: 'cs_ab_2', character: 'abel', x: 13.8, y: 9.4, dir: 'left', name: 'Abel' },
+      { type: 'camera', x: 12, y: 9, zoom: 2.6, duration: 0.7 },
       { type: 'anim', actor: 'cs_tr_2', anim: 'leap', duration: 0.6 },
       { type: 'emote', actor: 'cs_tr_2', emote: 'spark', duration: 0.8 },
       { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'happy', text: 'Papai! Olha só, eu já consigo flutuar mais alto que o tio Abel!' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Opa, garoto! Calma aí, deixa seu tio terminar o café antes de você me superar!' },
       { type: 'remove', actor: 'cs_tr_2' },
+      { type: 'remove', actor: 'cs_ab_2' },
     ],
   },
 
@@ -45,10 +47,12 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_04_brothers_morning_spar',
     actions: [
       { type: 'spawn', actor: 'cs_yr_3', character: 'yoru', x: 14, y: 8.4, dir: 'left', name: 'Yoru' },
+      { type: 'move', actor: 'cs_yr_3', x: 13.1, y: 8.4, duration: 0.55, dir: 'left' },
       { type: 'camera', x: 12.5, y: 8.4, zoom: 2.5, duration: 0.7 },
       { type: 'emote', actor: 'cs_yr_3', emote: 'heart', duration: 0.9 },
       { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'affectionate', useKeyPortrait: true, text: 'Quando te achei naquela floresta chuvosa, Liam, nunca imaginei ver nossa família tão feliz assim.' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'emotional', useKeyPortrait: true, text: 'Tudo que eu sei sobre amor e coragem, mãe, foi você quem me ensinou.' },
+      { type: 'effect', kind: 'season_petals', duration: 1.0, async: true },
       { type: 'remove', actor: 'cs_yr_3' },
     ],
   },
@@ -59,10 +63,12 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'arc3_family_talk_done',
     actions: [
       { type: 'spawn', actor: 'cs_ab_4', character: 'abel', x: 15, y: 10.6, dir: 'left', name: 'Abel' },
+      { type: 'move', actor: 'cs_ab_4', x: 14, y: 10.4, duration: 0.5, dir: 'left' },
       { type: 'camera', x: 13.5, y: 10.4, zoom: 2.3, duration: 0.7 },
       { type: 'effect', kind: 'impact', x: 13.5, y: 10.4, color: '#38bdf8', duration: 0.4 },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Irmão... o Ki que senti no horizonte agora há pouco... não é humano. É frio. Muito frio.' },
-      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'worried', useKeyPortrait: true, text: 'Eu também senti. Está vindo para as Planícies do Sul. Vamos lá conferir!' },
+      { type: 'emote', actor: 'cs_ab_4', emote: '!', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Irmão... o Ki que senti no horizonte agora há pouco... não é humano. É frio. Muito frio — lembra o Freeza!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'worried', useKeyPortrait: true, text: 'Eu também senti. Está vindo para as Planícies do Sul. Vamos proteger nossa família!' },
       { type: 'remove', actor: 'cs_ab_4' },
     ],
   },
@@ -89,11 +95,11 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'emote', actor: 'cs_hn', emote: 'dots', duration: 0.9 },
       { type: 'dialogue', speaker: 'Trunks do Futuro', character: 'trunks_future', expression: 'determined', text: 'Eu não vou deixar vocês encostarem um dedo na Terra — nem nessa jovem Saiyajin!' },
       { type: 'setFlag', flag: 'arc3_mecha_fight', value: true },
-      { type: 'startBoss', spawnId: 'boss_mecha_frieza' },
       { type: 'remove', actor: 'cs_mf' },
       { type: 'remove', actor: 'cs_kc' },
       { type: 'remove', actor: 'cs_hn' },
       { type: 'remove', actor: 'cs_tf' },
+      { type: 'startBoss', spawnId: 'boss_mecha_frieza' },
     ],
   },
 
@@ -199,9 +205,18 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     title: 'Domando o Instinto Selvagem',
     onCompleteCutscene: 'cs_arc3_12_earth_customs',
     actions: [
-      { type: 'effect', kind: 'aura_burst', x: 16.5, y: 10.6, color: '#fca5a5', duration: 0.6 },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Sua força bruta já é absurda, Hana! Se respirar fundo e focar o Ki no centro, não vai destruir o quintal da Bulma!' },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'angry', text: '(Franze a testa, segura a própria respiração e comprime a aura selvagem em uma calma surpreendente.)' },
+      { type: 'spawn', actor: 'cs_ab_11', character: 'abel', x: 15.2, y: 10.6, dir: 'right', name: 'Abel' },
+      { type: 'spawn', actor: 'cs_hn_11', character: 'hana', x: 17.6, y: 10.6, dir: 'left', name: 'Hana' },
+      { type: 'camera', x: 16.4, y: 10.5, zoom: 2.4, duration: 0.7 },
+      { type: 'effect', kind: 'aura_burst', x: 17.6, y: 10.6, color: '#fca5a5', duration: 0.6 },
+      { type: 'effect', kind: 'shake', duration: 0.35 },
+      { type: 'emote', actor: 'cs_ab_11', emote: 'sweat', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'shocked', useKeyPortrait: true, text: 'Eita — calma, Hana! Isso aí era a fonte decorativa da Bulma! Se ela vir isso, quem voa até o espaço sou eu!' },
+      { type: 'emote', actor: 'cs_hn_11', emote: '?', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'angry', text: '(Franze a testa, segura a própria respiração e comprime a aura selvagem devagar até sobrar apenas uma brisa calma.)' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'smiling', useKeyPortrait: true, text: 'Uau... você tem mais controle do que admite. Só precisa confiar na própria calma.' },
+      { type: 'remove', actor: 'cs_ab_11' },
+      { type: 'remove', actor: 'cs_hn_11' },
     ],
   },
 
@@ -211,9 +226,18 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_13_quiet_trust',
     actions: [
       { type: 'prop', id: 'hn_tbl', kind: 'family_table', x: 15.5, y: 8.8 },
-      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Experimente devagar, querida. É lámen quente feito em casa.' },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'shocked', text: '(Toma uma colherada, os olhos brilham de imediato e ela segura a tigela como se fosse o maior tesouro do mundo.)' },
-      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Haha! Definitivamente é uma Saiyajin!' },
+      { type: 'spawn', actor: 'cs_yr_12', character: 'yoru', x: 14.2, y: 8.8, dir: 'right', name: 'Yoru' },
+      { type: 'spawn', actor: 'cs_hn_12', character: 'hana', x: 16.8, y: 8.8, dir: 'left', name: 'Hana' },
+      { type: 'spawn', actor: 'cs_ab_12', character: 'abel', x: 15.5, y: 10.2, dir: 'up', name: 'Abel' },
+      { type: 'camera', x: 15.5, y: 9.2, zoom: 2.4, duration: 0.7 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Experimente devagar, querida. É lámen quente feito em casa — pode usar a colher se o hashi brigar com você!' },
+      { type: 'emote', actor: 'cs_hn_12', emote: '!', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'shocked', text: '(Segura os hashis ao contrário, derruba um macarrão na mesa, depois toma uma colherada... os olhos brilham de imediato.) ...Bom!' },
+      { type: 'emote', actor: 'cs_ab_12', emote: 'music', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Haha! Definitivamente é uma Saiyajin! Abel, acho que você ganhou uma companheira de mesa!' },
+      { type: 'remove', actor: 'cs_yr_12' },
+      { type: 'remove', actor: 'cs_hn_12' },
+      { type: 'remove', actor: 'cs_ab_12' },
       { type: 'prop', id: 'hn_tbl', kind: 'family_table', x: 15.5, y: 8.8, remove: true },
     ],
   },
@@ -224,11 +248,20 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'arc3_hana_lessons_done',
     onCompleteCutscene: 'cs_arc3_14_android_17_challenge',
     actions: [
-      { type: 'tint', tint: 'dusk', alpha: 0.2, duration: 0.8 },
-      { type: 'effect', kind: 'fireflies', duration: 1.4, async: true },
+      { type: 'tint', tint: 'dusk', alpha: 0.24, duration: 0.8 },
+      { type: 'spawn', actor: 'cs_ab_13', character: 'abel', x: 14.8, y: 10.4, dir: 'right', name: 'Abel' },
+      { type: 'spawn', actor: 'cs_hn_13', character: 'hana', x: 17.4, y: 10.4, dir: 'left', name: 'Hana' },
+      { type: 'camera', x: 16.0, y: 10.4, zoom: 2.5, duration: 0.8 },
+      { type: 'effect', kind: 'fireflies', duration: 1.6, async: true },
+      { type: 'anim', actor: 'cs_hn_13', anim: 'scared', duration: 0.6 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'sad', text: 'Abel... ficar... presa? Não... jaula.' },
+      { type: 'move', actor: 'cs_ab_13', x: 15.6, y: 10.4, duration: 0.6, dir: 'right' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'emotional', useKeyPortrait: true, text: 'Nunca mais, Hana. Você não é uma arma de ninguém aqui. Se um dia quiser partir, a porta está aberta... mas eu gostaria muito que ficasse.' },
+      { type: 'emote', actor: 'cs_hn_13', emote: 'heart', duration: 0.9 },
       { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Abel... amigo. Proteger... lar.' },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'affectionate', useKeyPortrait: true, text: 'Sim, Hana. Agora você tem um lar. E eu sempre vou estar ao seu lado.' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Meses de convivência fortalecem o laço entre os dois guerreiros adultos. Mas um novo aviso do futuro rompe a tranquilidade...' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Meses de paciência transformam o medo em confiança entre os dois guerreiros adultos. Mas um novo aviso do futuro rompe a tranquilidade...' },
+      { type: 'remove', actor: 'cs_ab_13' },
+      { type: 'remove', actor: 'cs_hn_13' },
     ],
   },
 
@@ -297,10 +330,21 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
   cs_arc3_17_abel_pushed_back: {
     id: 'cs_arc3_17_abel_pushed_back',
     title: 'A Energia Absorvida',
+    onCompleteCutscene: 'cs_arc3_18_abel_lssj_awaken',
     actions: [
+      { type: 'music', track: 'boss' },
+      { type: 'spawn', actor: 'cs_a19_p', character: 'android_19', x: 16.2, y: 9, dir: 'left', name: 'Androide 19' },
+      { type: 'spawn', actor: 'cs_hn_17', character: 'hana', x: 10.6, y: 10.2, dir: 'right', name: 'Hana' },
+      { type: 'camera', x: 14.2, y: 9.2, zoom: 2.35, duration: 0.6 },
       { type: 'effect', kind: 'impact', x: 14, y: 9, color: '#f97316', duration: 0.45 },
-      { type: 'anim', actor: 'player', anim: 'hit', duration: 0.35 },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'injured', useKeyPortrait: true, text: 'Tsc... ele absorve Ki pelas mãos! Preciso quebrar esse limite!' },
+      { type: 'effect', kind: 'shake', duration: 0.4 },
+      { type: 'anim', actor: 'player', anim: 'hit', duration: 0.45 },
+      { type: 'dialogue', speaker: 'Androide 19', character: 'android_19', expression: 'smiling', text: 'Seu Ki é um banquete delicioso, Saiyajin! Cada rajada só me deixa mais forte!' },
+      { type: 'emote', actor: 'cs_hn_17', emote: '!', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'worried', text: 'Abel... cuidado!' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'injured', useKeyPortrait: true, text: 'Tsc... ele absorve Ki pelas mãos! E eu não vou deixar essas máquinas encostarem na minha família!' },
+      { type: 'remove', actor: 'cs_a19_p' },
+      { type: 'remove', actor: 'cs_hn_17' },
     ],
   },
 
@@ -310,8 +354,12 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'arc3_android20_start',
     actions: [
       { type: 'music', track: 'lssj' },
+      { type: 'tint', tint: 'storm', alpha: 0.4, duration: 0.6 },
+      { type: 'anim', actor: 'player', anim: 'charge', duration: 0.8 },
+      { type: 'effect', kind: 'lssj_lightning', x: 13.5, y: 9, duration: 1.0 },
       { type: 'sky_cut', kind: 'lssj_aura_sky', duration: 2.5 },
       { type: 'unlockAbelLssj' },
+      { type: 'effect', kind: 'aura_burst', x: 13.5, y: 9, color: '#86efac', duration: 0.7 },
       { type: 'dialogue', speaker: 'Abel', character: 'abel_lssj', expression: 'angry', useKeyPortrait: true, text: 'Vocês não vão tocar no meu irmão, na Bulma, na Yoru... nem na Hana!! Eu também carrego a lenda esmeralda!' },
       { type: 'dialogue', speaker: 'Dr. Gero', character: 'android_20', expression: 'shocked', text: 'Impossível!! Os níveis dele ultrapassaram todas as leituras!!' },
       { type: 'startBoss', spawnId: 'boss_android_20' },
@@ -329,10 +377,13 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'setPlayable', hero: 'liam' },
       { type: 'unlockLssjFp' },
       { type: 'music', track: 'lssj' },
+      { type: 'spawn', actor: 'cs_ab_19', character: 'abel_lssj', x: 14.5, y: 9.2, dir: 'left', name: 'Abel' },
+      { type: 'camera', x: 13.2, y: 9, zoom: 2.35, duration: 0.6 },
       { type: 'effect', kind: 'aura_burst', x: 12, y: 9, color: '#86efac', duration: 0.8 },
       { type: 'anim', actor: 'player', anim: 'charge', duration: 0.7 },
       { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj_fp', expression: 'determined', useKeyPortrait: true, text: 'Finalmente... a calma dentro da tempestade. Poder Total estabilizado!' },
       { type: 'dialogue', speaker: 'Abel', character: 'abel_lssj', expression: 'smiling', useKeyPortrait: true, text: 'E o meu estilo é mais explosivo! Seja lá o que vier agora, estaremos prontos.' },
+      { type: 'remove', actor: 'cs_ab_19' },
     ],
   },
 
@@ -346,10 +397,13 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     actions: [
       { type: 'music', track: 'frieza' },
       { type: 'tint', tint: 'storm', alpha: 0.42, duration: 0.8 },
+      { type: 'effect', kind: 'shake', duration: 0.5 },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Durante dias, cidades inteiras sumiram em silêncio. Uma sombra biomecânica caçou energia nas trevas — evoluindo da forma Imperfeita até a Semi-Perfeita... até finalmente alcançar a perfeição.' },
       { type: 'spawn', actor: 'cs_cell_an', character: 'cell_perfect', x: 16, y: 8, dir: 'down', name: 'Cell Perfeito' },
       { type: 'camera', x: 16, y: 8, zoom: 2.35, duration: 0.6 },
       { type: 'effect', kind: 'aura_burst', x: 16, y: 8, color: '#84cc16', duration: 0.7 },
-      { type: 'dialogue', speaker: 'Cell Perfeito', character: 'cell_perfect', expression: 'smiling', text: 'Saudações, defensores da Terra. Em breve realizarei os Jogos de Cell. O destino deste mundo será decidido na minha arena!' },
+      { type: 'dialogue', speaker: 'Cell Perfeito', character: 'cell_perfect', expression: 'smiling', text: 'Saudações, defensores da Terra. As células de Freeza, Cold, Goku e dos melhores guerreiros agora correm em mim. Em breve realizarei os Jogos de Cell!' },
+      { type: 'dialogue', speaker: 'Cell Perfeito', character: 'cell_perfect', expression: 'angry', text: 'Mostrem-me o valor desta geração... ou observem o planeta desaparecer!' },
       { type: 'remove', actor: 'cs_cell_an' },
     ],
   },
@@ -364,7 +418,13 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'sky_cut', kind: 'cell_games_sky', duration: 2.6 },
       { type: 'prop', id: 'cp1', kind: 'cell_ring_pillar', x: 6, y: 3 },
       { type: 'prop', id: 'cp2', kind: 'cell_ring_pillar', x: 17, y: 3 },
+      { type: 'spawn', actor: 'cs_gh_21', character: 'gohan', x: 10, y: 11.4, dir: 'up', name: 'Gohan' },
+      { type: 'spawn', actor: 'cs_hn_21', character: 'hana', x: 12, y: 11.4, dir: 'up', name: 'Hana' },
+      { type: 'camera', x: 12.5, y: 9.2, zoom: 2.0, duration: 0.8 },
+      { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'determined', text: 'O Ki dele é assustador... mas nós treinamos muito para estar aqui.' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'O vento sopra forte sobre a arena de pedra. Todos sabem que desta vez não haverá espaço para erros.' },
+      { type: 'remove', actor: 'cs_gh_21' },
+      { type: 'remove', actor: 'cs_hn_21' },
     ],
   },
 
@@ -387,8 +447,13 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     title: 'Primeiro Round dos Jogos',
     onCompleteFlag: 'arc3_cell_round1_start',
     actions: [
+      { type: 'music', track: 'boss' },
+      { type: 'camera', x: 13.5, y: 8.5, zoom: 2.25, duration: 0.55 },
       { type: 'effect', kind: 'shake', duration: 0.45 },
-      { type: 'effect', kind: 'aura_burst', x: 13, y: 8.5, color: '#86efac', duration: 0.5 },
+      { type: 'effect', kind: 'aura_burst', x: 12.2, y: 8.5, color: '#86efac', duration: 0.5 },
+      { type: 'effect', kind: 'aura_burst', x: 15.2, y: 8.5, color: '#84cc16', duration: 0.5 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_lssj_fp', expression: 'determined', useKeyPortrait: true, text: 'Prepare-se, Cell — este ringue será o seu limite!' },
+      { type: 'camera', x: 13.5, y: 8.5, reset: true, duration: 0.35 },
       { type: 'startBoss', spawnId: 'boss_cell_perfect' },
     ],
   },
@@ -443,10 +508,16 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_27_farewell_bulma',
     actions: [
       { type: 'music', track: 'lssj' },
+      { type: 'tint', tint: 'storm', alpha: 0.46, duration: 0.6 },
+      { type: 'camera', x: 13, y: 9, zoom: 2.6, duration: 0.7 },
+      { type: 'anim', actor: 'player', anim: 'charge', duration: 0.8 },
       { type: 'effect', kind: 'lssj_lightning', x: 13, y: 9, duration: 1.4 },
+      { type: 'effect', kind: 'shake', duration: 0.55 },
       { type: 'unlockAbelLssj2' },
-      { type: 'dialogue', speaker: 'Abel', character: 'abel_lssj2', expression: 'angry', useKeyPortrait: true, text: 'Raios... fúria... eu sou o Lendário Super Saiyajin 2! Acabou para o Cell Jr.!' },
-      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Mas ferido e encurralado, Cell começa a inflar o próprio corpo ameaçando destruir toda a Terra! Resta apenas uma escolha impossível...' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel_lssj2', expression: 'angry', useKeyPortrait: true, text: 'Raios... fúria... eu não vou deixar ninguém machucar a Hana! Eu sou o Lendário Super Saiyajin 2! Acabou para o Cell Jr.!' },
+      { type: 'effect', kind: 'flash', color: '#fef08a', duration: 0.4 },
+      { type: 'dialogue', speaker: 'Cell Perfeito', character: 'cell_perfect', expression: 'shocked', text: 'Impossível!! Mesmo ferido eu não vou perder... SE EU NÃO POSSO VENCER, VOU EXPLODIR JUNTO COM ESTE PLANETA!' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'worried', text: 'Encurralado, Cell começa a inflar o próprio corpo ameaçando destruir toda a Terra! Resta apenas uma escolha impossível...' },
     ],
   },
 
@@ -476,7 +547,10 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_29_farewell_yoru',
     actions: [
       { type: 'spawn', actor: 'cs_tr_f', character: 'trunks_kid', x: 11.4, y: 9.2, dir: 'right', name: 'Trunks' },
+      { type: 'move', actor: 'cs_tr_f', x: 12.1, y: 9.2, duration: 0.45, dir: 'right' },
+      { type: 'camera', x: 12, y: 9.1, zoom: 2.65, duration: 0.6 },
       { type: 'anim', actor: 'player', anim: 'kneel', duration: 0.5, holdPose: true },
+      { type: 'emote', actor: 'cs_tr_f', emote: 'heart', duration: 0.8 },
       { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'crying', text: 'Papai... você vai voltar logo?' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Cuida bem da sua mãe, filho. Seja forte, gentil e orgulhoso de quem você é. Eu sempre vou olhar por você lá de cima.' },
       { type: 'remove', actor: 'cs_tr_f' },
@@ -489,9 +563,12 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteCutscene: 'cs_arc3_30_farewell_abel',
     actions: [
       { type: 'spawn', actor: 'cs_yr_f', character: 'yoru', x: 11.4, y: 9, dir: 'right', name: 'Yoru' },
+      { type: 'move', actor: 'cs_yr_f', x: 12.0, y: 9, duration: 0.5, dir: 'right' },
+      { type: 'camera', x: 12, y: 9, zoom: 2.65, duration: 0.6 },
       { type: 'emote', actor: 'cs_yr_f', emote: 'heart', duration: 1.0 },
-      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'crying', useKeyPortrait: true, text: 'Meu menino... minha estrela que caiu do céu...' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'crying', useKeyPortrait: true, text: 'Meu menino... minha estrela que caiu do céu... sempre soube que você nasceu para iluminar este mundo.' },
       { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'emotional', useKeyPortrait: true, text: 'Você me salvou naquela noite fria, mãe. Hoje eu devolvo o seu amor salvando o mundo que você tanto ama.' },
+      { type: 'effect', kind: 'fireflies', duration: 1.0, async: true },
       { type: 'remove', actor: 'cs_yr_f' },
     ],
   },
@@ -589,11 +666,18 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     title: 'Epílogo · O Futuro de Abel, Gohan e Hana',
     onCompleteCutscene: 'cs_arc3_36_final_legacy',
     actions: [
+      { type: 'spawn', actor: 'cs_ab_35', character: 'abel', x: 12.6, y: 10.2, dir: 'right', name: 'Abel' },
+      { type: 'spawn', actor: 'cs_hn_35', character: 'hana', x: 13.8, y: 10.2, dir: 'left', name: 'Hana' },
+      { type: 'spawn', actor: 'cs_gh_35', character: 'gohan', x: 15.2, y: 10.2, dir: 'left', name: 'Gohan' },
       { type: 'camera', x: 14, y: 10, zoom: 2.3, duration: 0.6 },
       { type: 'effect', kind: 'light_burst', x: 14, y: 10, color: '#fef08a', duration: 0.6 },
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Enquanto eu respirar, ninguém vai ameaçar este planeta. E você, Gohan... continue crescendo.' },
       { type: 'dialogue', speaker: 'Gohan', character: 'gohan', expression: 'smiling', text: 'Pode deixar, tio Abel. Eu vou honrar o meu pai e o tio Liam!' },
+      { type: 'emote', actor: 'cs_hn_35', emote: 'heart', duration: 0.9 },
       { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Abel. Casa. Sempre juntos.' },
+      { type: 'remove', actor: 'cs_ab_35' },
+      { type: 'remove', actor: 'cs_hn_35' },
+      { type: 'remove', actor: 'cs_gh_35' },
     ],
   },
 
@@ -603,61 +687,93 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     onCompleteFlag: 'arc3_epilogue_done',
     actions: [
       { type: 'setFlag', flag: 'arc3_epilogue_started', value: true },
+      { type: 'tint', tint: 'dawn', alpha: 0.2, duration: 0.8 },
+      { type: 'effect', kind: 'season_petals', duration: 2.0, async: true },
       { type: 'sky_cut', kind: 'family_dawn_sky', duration: 3.4 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Obrigada por tudo, Liam. Onde quer que esteja... nossa família nunca vai te esquecer.' },
       { type: 'dialogue', speaker: 'Narrador', expression: 'smiling', text: 'Sob o céu dourado, o legado de Goku e Liam permanece vivo em Bulma, Trunks, Yoru, Abel, Gohan e Hana. Uma nova geração desperta — pronta para proteger o amanhã.' },
       { type: 'ending' },
     ],
   },
 };
 
-export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>) => DialogueLine[]> = {
-  arc3_bulma_home: (flags) => [
-    {
-      speaker: 'Bulma',
-      character: 'bulma',
-      expression: flags.arc3_epilogue_done ? 'emotional' : 'smiling',
-      useKeyPortrait: true,
-      text: flags.arc3_epilogue_done
-        ? 'Trunks pergunta todos os dias como o pai era forte... eu sempre digo que o coração dele era ainda maior.'
-        : 'Cuide bem do nosso menino, Liam! O laboratório nunca foi tão alegre desde que você chegou.',
-    },
-  ],
-  arc3_trunks_home: () => [
+export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
+  arc3_bulma_home: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    const postSacrifice = Boolean(flags.arc3_epilogue_done || flags.arc3_cell_super_start);
+    const text = postSacrifice
+      ? 'Trunks pergunta todos os dias como o pai era forte... eu sempre digo que o coração dele era ainda maior.'
+      : hero === 'abel'
+        ? 'Obrigada por estar sempre por perto, Abel. Ver você e a Hana encontrando paz aqui alegra demais esta casa!'
+        : hero === 'hana'
+          ? 'Se quiser mais lámen ou descansar no jardim, Hana, esta casa também é sua!'
+          : 'Cuide bem do nosso menino, Liam! O laboratório nunca foi tão alegre desde que você chegou.';
+    return [
+      {
+        speaker: 'Bulma',
+        character: 'bulma',
+        expression: postSacrifice ? 'emotional' : 'smiling',
+        useKeyPortrait: true,
+        text,
+      },
+    ];
+  },
+  arc3_trunks_home: (flags) => [
     {
       speaker: 'Trunks',
       character: 'trunks_kid',
       expression: 'happy',
-      text: 'Quando eu crescer vou ser mais forte que o papai, que o tio Abel e que todo mundo!',
+      text: flags.arc3_epilogue_done
+        ? 'Quando eu crescer vou proteger a mamãe e ficar forte igual ao papai e ao tio Abel!'
+        : 'Quando eu crescer vou ser mais forte que o papai, que o tio Abel e que todo mundo!',
     },
   ],
-  arc3_yoru_home: () => [
-    {
-      speaker: 'Yoru',
-      character: 'yoru',
-      expression: 'affectionate',
-      useKeyPortrait: true,
-      text: 'Preparei uma mesa farta para todos. Não existe nada mais valioso que ver minha família reunida.',
-    },
-  ],
-  arc3_abel_home: (flags) => [
-    {
-      speaker: 'Abel',
-      character: 'abel',
-      expression: 'determined',
-      useKeyPortrait: true,
-      text: flags.arc3_hana_rescued
-        ? 'Hana está evoluindo incrivelmente rápido. Ela merece conhecer o lado bom deste mundo.'
-        : 'Estou pronto se qualquer nova ameaça surgir nas Planícies do Sul.',
-    },
-  ],
+  arc3_yoru_home: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    const postSacrifice = Boolean(flags.arc3_epilogue_done || flags.arc3_cell_super_start);
+    const text = postSacrifice
+      ? 'A mesa continua posta para todos nós. O sorriso do meu menino vive em cada um de vocês.'
+      : hero === 'hana'
+        ? 'Coma devagar, Hana querida. Sempre há um prato quentinho esperando por você.'
+        : hero === 'abel'
+          ? 'Que orgulho ver você cuidando de todos com tanta paciência, Abel.'
+          : 'Preparei uma mesa farta para todos. Não existe nada mais valioso que ver minha família reunida.';
+    return [
+      {
+        speaker: 'Yoru',
+        character: 'yoru',
+        expression: postSacrifice ? 'sad' : 'affectionate',
+        useKeyPortrait: true,
+        text,
+      },
+    ];
+  },
+  arc3_abel_home: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    return [
+      {
+        speaker: 'Abel',
+        character: 'abel',
+        expression: 'determined',
+        useKeyPortrait: true,
+        text: hero === 'hana'
+          ? 'Está se acostumando com a casa, Hana? Sempre que quiser treinar ou apenas caminhar no jardim, me chame.'
+          : flags.arc3_hana_rescued
+            ? 'Hana está evoluindo incrivelmente rápido. Ela merece conhecer o lado bom deste mundo.'
+            : 'Estou pronto se qualquer nova ameaça surgir nas Planícies do Sul.',
+      },
+    ];
+  },
   arc3_hana_home: (flags) => [
     {
       speaker: 'Hana',
       character: 'hana',
       expression: 'smiling',
-      text: flags.arc3_hana_lessons_done
-        ? 'Abel... amigo. Lámen... muito bom!'
-        : '(Observa você com atenção silenciosa, segurando uma flor cuidadosamente.)',
+      text: flags.arc3_epilogue_done
+        ? 'Abel. Casa. Sempre juntos.'
+        : flags.arc3_hana_lessons_done
+          ? 'Abel... amigo. Lámen... muito bom!'
+          : '(Observa você com atenção silenciosa, segurando uma flor cuidadosamente.)',
     },
   ],
   arc3_future_trunks: () => [
@@ -676,14 +792,23 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
       text: '(Bate os punhos de leve com confiança. Ela quer lutar para proteger seu novo lar.)',
     },
   ],
-  arc3_gohan_cg: () => [
-    {
-      speaker: 'Gohan',
-      character: 'gohan',
-      expression: 'determined',
-      text: 'Eu estou pronto para lutar ao lado de vocês, tio Abel e tio Liam!',
-    },
-  ],
+  arc3_gohan_cg: (flags, _counters, ctx) => {
+    const hero = ctx?.playableCharacter ?? 'liam';
+    const postSacrifice = Boolean(flags.arc3_epilogue_done || flags.arc3_cell_super_start);
+    const text = postSacrifice || hero === 'abel'
+      ? 'Eu estou pronto para lutar ao lado de você e da Hana, tio Abel! Pelo meu pai e pelo tio Liam!'
+      : hero === 'hana'
+        ? 'Vamos proteger todo mundo juntos, Hana!'
+        : 'Eu estou pronto para lutar ao lado de vocês, tio Abel e tio Liam!';
+    return [
+      {
+        speaker: 'Gohan',
+        character: 'gohan',
+        expression: 'determined',
+        text,
+      },
+    ];
+  },
   arc3_hana_cg: () => [
     {
       speaker: 'Hana',

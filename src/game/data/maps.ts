@@ -1527,11 +1527,11 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'briefs_to_plains', x: 25, y: 8, w: 1, h: 2, targetMap: 'south_plains_arc3', targetX: 2, targetY: 9, direction: 'right', label: 'Planícies do Sul' },
     ],
     npcs: [
-      { id: 'bulma_bh', character: 'bulma', name: 'Bulma', x: 10, y: 8, dir: 'right', dialogueId: 'arc3_bulma_home', ambientLines: ['Trunks dormiu finalmente!', 'Liam, cuidado com o jardim!'] },
-      { id: 'trunks_bh', character: 'trunks_kid', name: 'Trunks', x: 11, y: 8, dir: 'down', dialogueId: 'arc3_trunks_home', ambientLines: ['Papai! Vamos voar!', 'Tio Abel é legal!'] },
+      { id: 'bulma_bh', character: 'bulma', name: 'Bulma', x: 10, y: 8, dir: 'right', dialogueId: 'arc3_bulma_home', ambientLines: ['Trunks dormiu finalmente!', 'O jardim ficou lindo hoje!'] },
+      { id: 'trunks_bh', character: 'trunks_kid', name: 'Trunks', x: 11, y: 8, dir: 'down', dialogueId: 'arc3_trunks_home', ambientLines: ['Quero treinar bem forte!', 'Tio Abel é legal!'] },
       { id: 'yoru_bh', character: 'yoru', name: 'Yoru', x: 15, y: 7, dir: 'down', dialogueId: 'arc3_yoru_home', ambientLines: ['Que alegria ver essa casa cheia de vida.', 'Preparei lámen para todos!'] },
       { id: 'abel_bh', character: 'abel', name: 'Abel', x: 16, y: 11, dir: 'left', dialogueId: 'arc3_abel_home', ambientLines: ['Ficarei mais forte... por todos.', 'Hana está aprendendo rápido.'] },
-      { id: 'hana_bh', character: 'hana', name: 'Hana', x: 18, y: 11, dir: 'left', visibleWhenFlag: 'arc3_hana_rescued', dialogueId: 'arc3_hana_home', ambientLines: ['...', '(Aponta curiosa para as flores.)'] },
+      { id: 'hana_bh', character: 'hana', name: 'Hana', x: 18, y: 11, dir: 'left', visibleWhenFlag: 'arc3_hana_rescued', dialogueId: 'arc3_hana_home', ambientLines: ['...', '(Observa as flores com calma.)'] },
       { id: 'shrine_bh', character: 'elder', name: 'Santuário', x: 4, y: 15, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
     ],
     chests: [
@@ -1604,7 +1604,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'boss_mecha_frieza', kind: 'mecha_frieza_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_mecha_fight', hiddenWhenFlag: 'arc3_mecha_defeated', onDefeatFlag: 'arc3_mecha_defeated', onDefeatCutscene: 'cs_arc3_06_king_cold_battle' },
       { id: 'boss_king_cold', kind: 'king_cold_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_king_cold_fight', hiddenWhenFlag: 'arc3_king_cold_defeated', onDefeatFlag: 'arc3_king_cold_defeated', onDefeatCutscene: 'cs_arc3_07_hana_spared' },
       { id: 'boss_android_17_spar', kind: 'android_17_spar', x: 17, y: 9, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_hana_vs_17_start', hiddenWhenFlag: 'arc3_hana_vs_17_done', onDefeatFlag: 'arc3_hana_vs_17_done', onDefeatCutscene: 'cs_arc3_15_android_17_respect' },
-      { id: 'boss_android_19', kind: 'android_19_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android19_start', hiddenWhenFlag: 'arc3_android19_defeated', onDefeatFlag: 'arc3_android19_defeated', onDefeatCutscene: 'cs_arc3_18_abel_lssj_awaken' },
+      { id: 'boss_android_19', kind: 'android_19_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android19_start', hiddenWhenFlag: 'arc3_android19_defeated', onDefeatFlag: 'arc3_android19_defeated', onDefeatCutscene: 'cs_arc3_17_abel_pushed_back' },
       { id: 'boss_android_20', kind: 'android_20_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android20_start', hiddenWhenFlag: 'arc3_android20_defeated', onDefeatFlag: 'arc3_android20_defeated', onDefeatCutscene: 'cs_arc3_20_cell_announcement' },
     ],
     storyTriggers: [

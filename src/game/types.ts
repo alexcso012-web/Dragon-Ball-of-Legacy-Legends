@@ -398,6 +398,14 @@ export interface DialogueChoice {
   trainingChallenge?: string;
 }
 
+export interface DialogueContext {
+  playableCharacter: 'liam' | 'abel' | 'hana' | 'gohan';
+  arc: StoryArc;
+  lifeStage: 'child' | 'teen' | 'adult';
+  datingBulma: boolean;
+  liamDead: boolean;
+}
+
 export interface DialogueLine {
   speaker: string;
   character?: CharacterId;
@@ -543,6 +551,7 @@ export type CutsceneAction =
         | 'dawn_couple'
         | 'mecha_arrival_sky'
         | 'cell_games_sky'
+        | 'genkidama_sky'
         | 'tempest_blast_sky'
         | 'trio_kamehameha_sky'
         | 'liam_sacrifice_sky'
