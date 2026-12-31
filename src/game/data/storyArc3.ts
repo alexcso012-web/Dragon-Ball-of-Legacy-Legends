@@ -246,7 +246,7 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     id: 'cs_arc3_13_quiet_trust',
     title: 'Confiança Silenciosa',
     onCompleteFlag: 'arc3_hana_lessons_done',
-    onCompleteCutscene: 'cs_arc3_14_android_17_challenge',
+    onCompleteCutscene: 'cs_arc3_13b_android_omen',
     actions: [
       { type: 'tint', tint: 'dusk', alpha: 0.24, duration: 0.8 },
       { type: 'spawn', actor: 'cs_ab_13', character: 'abel', x: 14.8, y: 10.4, dir: 'right', name: 'Abel' },
@@ -265,8 +265,52 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
     ],
   },
 
+  cs_arc3_13b_android_omen: {
+    id: 'cs_arc3_13b_android_omen',
+    title: 'Sinais Artificiais no Horizonte',
+    onCompleteFlag: 'arc3_android_omen_seen',
+    onCompleteCutscene: 'cs_arc3_16_androids_19_20_arrive',
+    actions: [
+      { type: 'teleport', mapId: 'south_plains_arc3', x: 12, y: 9, dir: 'right' },
+      { type: 'setPlayable', hero: 'liam' },
+      { type: 'music', track: 'tension' },
+      { type: 'tint', tint: 'dusk', alpha: 0.28, duration: 0.7 },
+      { type: 'spawn', actor: 'cs_ab_om', character: 'abel', x: 13.6, y: 8.6, dir: 'right', name: 'Abel' },
+      { type: 'spawn', actor: 'cs_hn_om', character: 'hana', x: 13.6, y: 10.2, dir: 'right', name: 'Hana' },
+      { type: 'camera', x: 13.8, y: 9.2, zoom: 2.25, duration: 0.7 },
+      { type: 'emote', actor: 'cs_hn_om', emote: '!', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'worried', text: 'Vento... sem cheiro de vida. Metal... frio.' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Ela tem razão. Não dá para sentir nenhum Ki — exatamente como o Trunks do Futuro alertou sobre os Androides.' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Fiquem próximos. Bulma avisou que dois sinais desconhecidos acabaram de tocar o solo ao sul!' },
+      { type: 'remove', actor: 'cs_ab_om' },
+      { type: 'remove', actor: 'cs_hn_om' },
+    ],
+  },
+
+  cs_arc3_18b_gero_retreat_wake_17_18: {
+    id: 'cs_arc3_18b_gero_retreat_wake_17_18',
+    title: 'O Despertar de 17, 18 e 16',
+    onCompleteFlag: 'arc3_17_18_awakened',
+    onCompleteCutscene: 'cs_arc3_14_android_17_challenge',
+    actions: [
+      { type: 'music', track: 'frieza' },
+      { type: 'tint', tint: 'storm', alpha: 0.36, duration: 0.7 },
+      { type: 'spawn', actor: 'cs_a20_r', character: 'android_20', x: 18, y: 8.4, dir: 'left', name: 'Dr. Gero (20)' },
+      { type: 'spawn', actor: 'cs_a17_w', character: 'android_17', x: 16.4, y: 9.2, dir: 'left', name: 'Androide 17' },
+      { type: 'camera', x: 16.8, y: 8.8, zoom: 2.25, duration: 0.7 },
+      { type: 'effect', kind: 'smoke', x: 18, y: 8.4, color: '#94a3b8', duration: 0.7 },
+      { type: 'dialogue', speaker: 'Dr. Gero', character: 'android_20', expression: 'injured', text: 'Maldita energia esmeralda... não tive escolha! Despertei os modelos 17 e 18... e a cápsula do 16 ainda vibra no laboratório!' },
+      { type: 'effect', kind: 'aura_burst', x: 16.4, y: 9.2, color: '#38bdf8', duration: 0.55 },
+      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'smiling', text: 'Velho imprudente... você nos acordou só para apanhar? Fiquem tranquilos, o 18 e o 16 ainda estão avaliando o terreno.' },
+      { type: 'move', actor: 'cs_a20_r', x: 22, y: 8.4, duration: 0.65, dir: 'right' },
+      { type: 'remove', actor: 'cs_a20_r' },
+      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'determined', text: 'Quanto a mim... aquela guerreira silenciosa ali chamou a minha atenção.' },
+      { type: 'remove', actor: 'cs_a17_w' },
+    ],
+  },
+
   // =========================================================
-  // D) HANA EM FORMA BASE VS ANDROIDE 17
+  // D) HANA EM FORMA BASE VS ANDROIDE 17 (DEPOIS DE 19 & 20!)
   // =========================================================
   cs_arc3_14_android_17_challenge: {
     id: 'cs_arc3_14_android_17_challenge',
@@ -288,17 +332,17 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
   cs_arc3_15_android_17_respect: {
     id: 'cs_arc3_15_android_17_respect',
     title: 'Empate de Titãs',
-    onCompleteCutscene: 'cs_arc3_16_androids_19_20_arrive',
+    onCompleteCutscene: 'cs_arc3_20_cell_announcement',
     actions: [
       { type: 'setPlayable', hero: 'liam' },
       { type: 'music', track: 'peace' },
       { type: 'spawn', actor: 'cs_a17_r', character: 'android_17', x: 17, y: 9, dir: 'left', name: 'Androide 17' },
       { type: 'camera', x: 15.5, y: 9, zoom: 2.3, duration: 0.5 },
       { type: 'emote', actor: 'cs_a17_r', emote: 'spark', duration: 0.7 },
-      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'smiling', text: 'Nada mal... em forma base você acompanhou minha velocidade inteira. Só vim porque os modelos 19 e 20 perderam o juízo.' },
-      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'determined', text: '19... 20... inimigos?' },
+      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'smiling', text: 'Nada mal... em forma base você acompanhou minha velocidade inteira. 19 e 20 já caíram, mas algo bem pior está devorando cidades às escondidas.' },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'determined', text: 'Monstro... sombra... perigo.' },
       { type: 'move', actor: 'cs_a17_r', x: 20, y: 9, duration: 0.6, dir: 'right' },
-      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'neutral', text: 'Se quiserem paz, cuidem deles primeiro.' },
+      { type: 'dialogue', speaker: 'Androide 17', character: 'android_17', expression: 'neutral', text: 'Até o 16 sentiu essa assinatura biológica. Fiquem atentos... a verdadeira caçada vai começar.' },
       { type: 'remove', actor: 'cs_a17_r' },
     ],
   },
@@ -751,6 +795,43 @@ export const ARC3_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'remove', actor: 'cs_10_abel' },
     ],
   },
+
+  cs_side_arc3_bulma_scanner: {
+    id: 'cs_side_arc3_bulma_scanner',
+    title: 'Calibrando o Scanner de Androides',
+    onCompleteFlag: 'side_arc3_bulma_scanner_done',
+    actions: [
+      { type: 'spawn', actor: 'cs_bs_bulma', character: 'bulma', name: 'Bulma', x: 10.6, y: 8.4, dir: 'right' },
+      { type: 'camera', x: 11.4, y: 8.8, zoom: 2.3, duration: 0.55 },
+      { type: 'emote', actor: 'cs_bs_bulma', emote: 'spark', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'determined', useKeyPortrait: true, text: 'Como os Androides não emitem Ki natural, ajustei o radar para captar assinaturas térmicas e ondas magnéticas!' },
+      { type: 'effect', kind: 'light_burst', x: 10.6, y: 8.4, color: '#38bdf8', duration: 0.5 },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'worried', useKeyPortrait: true, text: 'Duas leituras fracas acenderam ao sul e uma terceira assinatura biológica estranha está sumindo perto das cidades...' },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma', expression: 'smiling', useKeyPortrait: true, text: 'Fiquem atentos. Não vou deixar ninguém entrar nessa luta sem preparo!' },
+      { type: 'remove', actor: 'cs_bs_bulma' },
+    ],
+  },
+
+  cs_side_arc3_hana_trust_walk: {
+    id: 'cs_side_arc3_hana_trust_walk',
+    title: 'Caminhada Sob as Estrelas',
+    onCompleteFlag: 'side_arc3_hana_trust_done',
+    actions: [
+      { type: 'tint', tint: 'night', alpha: 0.34, duration: 0.7 },
+      { type: 'effect', kind: 'fireflies', duration: 1.6, async: true },
+      { type: 'spawn', actor: 'cs_ht_abel', character: 'abel', name: 'Abel', x: 15.2, y: 11.2, dir: 'right' },
+      { type: 'spawn', actor: 'cs_ht_hana', character: 'hana', name: 'Hana', x: 17.6, y: 11.2, dir: 'left' },
+      { type: 'camera', x: 16.4, y: 11.2, zoom: 2.35, duration: 0.6 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'neutral', text: 'Estrelas... lembram espaço. Mas aqui... vento quente. Não frio.' },
+      { type: 'move', actor: 'cs_ht_abel', x: 16.2, y: 11.2, duration: 0.6, dir: 'right' },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'affectionate', useKeyPortrait: true, text: 'Durante muito tempo eu também olhava o céu sem saber qual lugar era meu. Agora eu sei — é aqui, protegendo vocês.' },
+      { type: 'emote', actor: 'cs_ht_hana', emote: 'heart', duration: 0.9 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Abel... bom companheiro. Lutar... lado a lado.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.5 },
+      { type: 'remove', actor: 'cs_ht_abel' },
+      { type: 'remove', actor: 'cs_ht_hana' },
+    ],
+  },
 };
 
 export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, counters: Record<string, number>, ctx?: DialogueContext) => DialogueLine[]> = {
@@ -772,6 +853,9 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
         useKeyPortrait: true,
         text,
         choices: [
+          ...(!flags.side_arc3_bulma_scanner_done
+            ? [{ label: 'Calibrar scanner de Androides', startCutscene: 'cs_side_arc3_bulma_scanner', affection: 1, bondKey: 'bulmaBond' as const }]
+            : []),
           ...(!flags.side_arc3_cell_10days_done
             ? [{ label: 'Reunir a família na calmaria', startCutscene: 'cs_side_arc3_cell_10days', affection: 1, bondKey: 'bulmaBond' as const }]
             : []),
@@ -845,6 +929,9 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
       choices: [
         ...(!flags.side_arc3_hana_garden_done
           ? [{ label: 'Cuidar das flores com Hana', startCutscene: 'cs_side_arc3_hana_garden' }]
+          : []),
+        ...(!flags.side_arc3_hana_trust_done && flags.arc3_hana_lessons_done
+          ? [{ label: 'Caminhar sob as estrelas com Abel e Hana', startCutscene: 'cs_side_arc3_hana_trust_walk', affection: 1, bondKey: 'abelBond' as const }]
           : []),
         { label: 'Sorrir para Hana.' },
       ],

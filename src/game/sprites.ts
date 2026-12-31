@@ -1829,17 +1829,32 @@ export function drawCharacterSprite(
       crying: opts?.crying,
       laughing: opts?.laughing,
     });
-  } else if (dir === 'right') {
-    px(ctx, halfSw - 3, torsoTop + 1, armW + 3 + punchOffset, 5, '#0a0f1a');
-    px(ctx, halfSw - 2, torsoTop + 2, armW + 1 + punchOffset, 3, pal.skin);
-    px(ctx, halfSw - 2, torsoTop + 1, 3, 2, pal.skinShade); // shoulder contour
-    if (wristCol) px(ctx, halfSw - 1 + punchOffset, torsoTop + 2, 2, 3, wristCol);
-    px(ctx, halfSw + 1 + punchOffset, torsoTop + 2, 2, 3, pal.skin); // fist
-  } else if (dir === 'left') {
-    px(ctx, -halfSw - armW - punchOffset, torsoTop + 1, armW + 3 + punchOffset, 5, '#0a0f1a');
-    px(ctx, -halfSw - armW + 1 - punchOffset, torsoTop + 2, armW + 1 + punchOffset, 3, pal.skin);
-    if (wristCol) px(ctx, -halfSw - 1 - punchOffset, torsoTop + 2, 2, 3, wristCol);
-    px(ctx, -halfSw - armW - 1 - punchOffset, torsoTop + 2, 2, 3, pal.skin); // fist
+  } else if (dir === 'right' || dir === 'left') {
+    const sign = dir === 'right' ? 1 : -1;
+    const isExtended = Boolean(opts?.attacking || opts?.ready || opts?.waving || opts?.reaching);
+    if (isExtended) {
+      const ext = punchOffset + (opts?.reaching ? 3 : 0);
+      if (dir === 'right') {
+        px(ctx, halfSw - 3, torsoTop + 1, armW + 3 + ext, 5, '#0a0f1a');
+        px(ctx, halfSw - 2, torsoTop + 2, armW + 1 + ext, 3, pal.skin);
+        px(ctx, halfSw - 2, torsoTop + 1, 3, 2, pal.skinShade);
+        if (wristCol) px(ctx, halfSw - 1 + ext, torsoTop + 2, 2, 3, wristCol);
+        px(ctx, halfSw + 1 + ext, torsoTop + 2, 2, 3, pal.skin);
+      } else {
+        px(ctx, -halfSw - armW - ext, torsoTop + 1, armW + 3 + ext, 5, '#0a0f1a');
+        px(ctx, -halfSw - armW + 1 - ext, torsoTop + 2, armW + 1 + ext, 3, pal.skin);
+        if (wristCol) px(ctx, -halfSw - 1 - ext, torsoTop + 2, 2, 3, wristCol);
+        px(ctx, -halfSw - armW - 1 - ext, torsoTop + 2, 2, 3, pal.skin);
+      }
+    } else {
+      // Natural downward resting arm at torso side with subtle walk swing
+      const swing = Math.round(Math.sin(walkPhase) * 2 * sign);
+      const ax = dir === 'right' ? -1 + swing : -armW + 1 + swing;
+      px(ctx, ax - 1, torsoTop + 1, armW + 2, 10, '#0a0f1a');
+      px(ctx, ax, torsoTop + 2, armW, 4, id === 'bulma' || id === 'trunks_future' || id === 'yoru' ? pal.top : pal.skin);
+      px(ctx, ax, torsoTop + 6, armW, 4, pal.skin);
+      if (wristCol) px(ctx, ax, torsoTop + 6, armW, 2, wristCol);
+    }
   } else {
     // Left arm with sculpted shoulder & wrist
     px(ctx, -halfSw - armW, torsoTop + 1, armW + 2, 9, '#0a0f1a');
@@ -2121,12 +2136,13 @@ export function drawCharacterSprite(
   }
 
   // Expressive Eyes + blinking + emotional states
+  const idSeed = id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const isBlinking =
     !opts?.attacking &&
     !opts?.hurtFlash &&
     !opts?.sleeping &&
     !opts?.crying &&
-    Math.sin(t * 0.9 + x * 0.13) > 0.985;
+    Math.sin(t * 0.72 + x * 0.37 + idSeed * 1.13) > 0.996;
   if (dir !== 'up') {
     const eyeCol =
       pal.ikariAura || isSuperHair
@@ -2140,13 +2156,19 @@ export function drawCharacterSprite(
               : isFriezaClan
                 ? '#dc2626'
                 : '#0f172a';
+    const browCol = isSuperHair ? '#4d7c0f' : isYoru ? '#292524' : pal.hair;
+    const lashCol = '#1e1b18';
     const ey = headY + 5;
     if (isBlinking || opts?.sleeping || opts?.laughing) {
       if (dir === 'down') {
-        px(ctx, -4, ey + 1, 3, 1, pal.hair);
-        px(ctx, 1, ey + 1, 3, 1, pal.hair);
+        px(ctx, -4, ey + 1, 3, 1, lashCol);
+        px(ctx, 1, ey + 1, 3, 1, lashCol);
+        px(ctx, -5, ey - 1, 4, 1, browCol);
+        px(ctx, 1, ey - 1, 4, 1, browCol);
       } else {
-        px(ctx, dir === 'left' ? -5 : 2, ey + 1, 3, 1, pal.hair);
+        const ex = dir === 'left' ? -5 : 2;
+        px(ctx, ex, ey + 1, 3, 1, lashCol);
+        px(ctx, ex, ey - 1, 3, 1, browCol);
       }
       if (opts?.laughing) px(ctx, -2, ey + 3, 4, 2, '#be123c');
     } else if (dir === 'down') {
@@ -2157,7 +2179,6 @@ export function drawCharacterSprite(
       px(ctx, -3, ey, 1, 1, '#ffffff');
       px(ctx, 2, ey, 1, 1, '#ffffff');
       // Intense angled brows for fighters / super forms
-      const browCol = isSuperHair ? pal.hair : pal.hair;
       if (isSuperHair || opts?.ready || opts?.attacking || isVegeta || isAbelGroup || isCell || isFriezaClan) {
         px(ctx, -5, ey - 2, 3, 1, browCol);
         px(ctx, -2, ey - 1, 2, 1, browCol);
@@ -2178,7 +2199,7 @@ export function drawCharacterSprite(
       const ex = dir === 'left' ? -5 : 2;
       px(ctx, ex, ey, 3, 3, '#ffffff');
       px(ctx, ex + (dir === 'left' ? 0 : 1), ey, 2, 3, eyeCol);
-      px(ctx, ex, ey - 1, 3, 1, pal.hair);
+      px(ctx, ex, ey - 1, 3, 1, browCol);
     }
     if (pal.hasScouter) {
       px(ctx, 1, ey - 1, 5, 4, 'rgba(34, 197, 94, 0.78)');

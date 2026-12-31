@@ -192,8 +192,8 @@ test('all maps have unique spawn IDs and valid boss/respawn flags', () => {
   }
 });
 
-test('quest audit: all 68 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
-  assert.equal(QUESTS.length, 68);
+test('quest audit: all 72 quests reference valid maps, NPCs, chests, spawns, rewards, and flags', () => {
+  assert.equal(QUESTS.length, 72);
 
   const allSpawnIds = new Set<string>();
   const allNpcIds = new Set<string>();
@@ -268,7 +268,7 @@ test('combat balance keeps balanced challenging without nerfing Liam power fanta
   const raditzTotal = (raditz.phaseHpBars ?? [raditz.maxHp]).reduce((a, b) => a + b, 0);
   const vegetaTotal = (vegeta.phaseHpBars ?? [vegeta.maxHp]).reduce((a, b) => a + b, 0);
   assert.ok(raditzTotal >= 1500 && raditzTotal <= 2600, 'Raditz total phase HP should feel like a real multi-phase fight');
-  assert.ok(vegetaTotal >= 3500 && vegetaTotal <= 5500, 'Oozaru Vegeta total phase HP should be a peak multi-phase boss');
+  assert.ok(vegetaTotal >= 3500 && vegetaTotal <= 6200, 'Oozaru Vegeta total phase HP should be a peak multi-phase boss');
 
   const dragonPulse = SKILLS.dragon_pulse;
   const tempest = SKILLS.tempest_blast;

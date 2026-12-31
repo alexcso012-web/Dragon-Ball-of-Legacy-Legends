@@ -880,6 +880,61 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     ],
   },
 
+  snake_way_map: {
+    id: 'snake_way_map',
+    name: 'Caminho da Serpente',
+    subtitle: 'A Estrada Entre as Nuvens do Outro Mundo',
+    width: 30,
+    height: 16,
+    music: 'king_kai',
+    ambient: 'dust',
+    timeTint: 'dawn',
+    fastTravel: true,
+    tiles: padRows(
+      [
+        'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
+        'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
+        'SSppppppppppppppppppppppppppSS',
+        'SSpFFFFFFFFFFFFFFFFFFFFFFFFpSS',
+        'SSpFF,,FFFFF,,,,FFFFF,,FFFFpSS',
+        'SSppppppppppppppppppppppppppSS',
+        'SSSSSSSSSSSSSSppSSSSSSSSSSSSSS',
+        'SSppppppppppppppppppppppppppSS',
+        'SSpFFFFFFFFFFFFFFFFFFFFFFFFpSS',
+        'SSpFFFF,,FFFF,,FFFF,,FFFFFFpSS',
+        'SSpFFFFFFFFFFFFXFFFFFFFFFFFpSS',
+        'SSppppppppppppppppppppppppppSS',
+        'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
+        'SSqqqqqqqqqqqqqqqqqqqqqqqqqqSS',
+        'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
+        'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
+      ],
+      30,
+      16
+    ),
+    portals: [
+      { id: 'sw_to_kk', x: 28, y: 7, w: 2, h: 3, targetMap: 'king_kai_planet', targetX: 11, targetY: 15, direction: 'up', requiredFlag: 'snake_way_cleared', blockedMessage: 'Fale com o Ogro Guardião e prove sua determinação para alcançar o Planeta do Sr. Kaioh!' },
+    ],
+    npcs: [
+      { id: 'oni_guard_sw', character: 'elder', name: 'Ogro Guardião', x: 15, y: 3, dir: 'down', dialogueId: 'sw_oni_guard', ambientLines: ['Um milhão de quilômetros!', 'Só os decididos atravessam!'] },
+      { id: 'shrine_sw', character: 'elder', name: 'Santuário', x: 4, y: 10, dir: 'down', isTravelShrine: true, label: 'Viagem Rápida' },
+    ],
+    chests: [
+      { id: 'chest_sw_orb', x: 24, y: 3, itemId: 'senzu_bean', itemQty: 1, zeni: 450 },
+    ],
+    destructibles: [
+      { id: 'rock_sw_1', x: 9, y: 8, kind: 'boulder', dropType: 'ki' },
+      { id: 'rock_sw_2', x: 21, y: 8, kind: 'boulder', dropType: 'hp' },
+    ],
+    spawns: [
+      { id: 'sw_sentinel_1', kind: 'bubbles_trial', x: 10, y: 8, respawns: true, respawnCooldownSec: 40 },
+      { id: 'sw_sentinel_2', kind: 'bubbles_trial', x: 20, y: 8, respawns: true, respawnCooldownSec: 40 },
+    ],
+    storyTriggers: [
+      { id: 'trig_sw_end', x: 24, y: 7, w: 4, h: 4, requiredFlag: 'snake_way_cleared', unlessFlag: 'otherworld_arrived', cutsceneId: 'cs_otherworld_arrive' },
+    ],
+  },
+
   king_kai_planet: {
     id: 'king_kai_planet',
     name: 'Planeta do Sr. Kaioh',
@@ -1584,7 +1639,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
     ),
     portals: [
       { id: 'sp_to_briefs', x: 0, y: 8, w: 1, h: 2, targetMap: 'briefs_home', targetX: 23, targetY: 9, direction: 'left', label: 'Residência Briefs' },
-      { id: 'sp_to_cell', x: 27, y: 8, w: 1, h: 2, targetMap: 'cell_games_arena', targetX: 2, targetY: 9, direction: 'right', label: 'Arena dos Jogos de Cell', requiredFlag: 'arc3_android20_defeated', blockedMessage: 'Derrote os Androides 19 e 20 antes de seguir aos Jogos de Cell!' },
+      { id: 'sp_to_cell', x: 27, y: 8, w: 1, h: 2, targetMap: 'cell_games_arena', targetX: 2, targetY: 9, direction: 'right', label: 'Arena dos Jogos de Cell', requiredFlag: 'arc3_hana_vs_17_done', blockedMessage: 'Enfrente os Androides 19, 20 e 17 antes de seguir aos Jogos de Cell!' },
     ],
     npcs: [
       { id: 'trunks_future_sp', character: 'trunks_future', name: 'Trunks do Futuro', x: 11, y: 7, dir: 'down', visibleWhenFlag: 'arc3_mecha_arrived', hiddenWhenFlag: 'arc3_cell_games_started', dialogueId: 'arc3_future_trunks' },
@@ -1605,7 +1660,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'boss_king_cold', kind: 'king_cold_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_king_cold_fight', hiddenWhenFlag: 'arc3_king_cold_defeated', onDefeatFlag: 'arc3_king_cold_defeated', onDefeatCutscene: 'cs_arc3_07_hana_spared' },
       { id: 'boss_android_17_spar', kind: 'android_17_spar', x: 17, y: 9, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_hana_vs_17_start', hiddenWhenFlag: 'arc3_hana_vs_17_done', onDefeatFlag: 'arc3_hana_vs_17_done', onDefeatCutscene: 'cs_arc3_15_android_17_respect' },
       { id: 'boss_android_19', kind: 'android_19_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android19_start', hiddenWhenFlag: 'arc3_android19_defeated', onDefeatFlag: 'arc3_android19_defeated', onDefeatCutscene: 'cs_arc3_17_abel_pushed_back' },
-      { id: 'boss_android_20', kind: 'android_20_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android20_start', hiddenWhenFlag: 'arc3_android20_defeated', onDefeatFlag: 'arc3_android20_defeated', onDefeatCutscene: 'cs_arc3_20_cell_announcement' },
+      { id: 'boss_android_20', kind: 'android_20_boss', x: 18, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_android20_start', hiddenWhenFlag: 'arc3_android20_defeated', onDefeatFlag: 'arc3_android20_defeated', onDefeatCutscene: 'cs_arc3_18b_gero_retreat_wake_17_18' },
     ],
     storyTriggers: [
       { id: 'trig_arc3_mecha', x: 4, y: 7, w: 6, h: 4, requiredFlag: 'arc3_started', unlessFlag: 'arc3_mecha_arrived', cutsceneId: 'cs_arc3_05_mecha_arrival' },
@@ -1668,7 +1723,7 @@ export const WORLD_MAPS: Record<string, WorldMapDef> = {
       { id: 'boss_cell_super', kind: 'cell_super_boss', x: 16, y: 8, isBoss: true, respawns: false, visibleWhenFlag: 'arc3_cell_super_start', hiddenWhenFlag: 'arc3_cell_super_defeated', onDefeatFlag: 'arc3_cell_super_defeated', onDefeatCutscene: 'cs_arc3_33_trio_kamehameha' },
     ],
     storyTriggers: [
-      { id: 'trig_cell_arrive', x: 3, y: 7, w: 6, h: 4, requiredFlag: 'arc3_android20_defeated', unlessFlag: 'arc3_cell_games_started', cutsceneId: 'cs_arc3_21_cell_arena_entry' },
+      { id: 'trig_cell_arrive', x: 3, y: 7, w: 6, h: 4, requiredFlag: 'arc3_hana_vs_17_done', unlessFlag: 'arc3_cell_games_started', cutsceneId: 'cs_arc3_21_cell_arena_entry' },
     ],
   },
 };
@@ -1684,6 +1739,7 @@ export const FAST_TRAVEL_NODES = [
   { mapId: 'lookout_training', x: 19, y: 6, name: 'Planalto de Treinamento', region: 'Ventos Altos' },
   { mapId: 'wasteland_battlefield', x: 14, y: 3, name: 'Cânion Desolado', region: 'Campo de Batalha' },
   { mapId: 'kame_lookout', x: 11, y: 12, name: 'Plataforma Celeste', region: 'Templo de Kami-Sama' },
+  { mapId: 'snake_way_map', x: 4, y: 8, name: 'Caminho da Serpente', region: 'Outro Mundo' },
   { mapId: 'king_kai_planet', x: 11, y: 12, name: 'Planeta do Sr. Kaioh', region: 'Outro Mundo' },
   { mapId: 'capsule_ship', x: 11, y: 11, name: 'Nave Cápsula', region: 'Espaço Sideral' },
   { mapId: 'namek_landing', x: 14, y: 13, name: 'Planícies de Namek', region: 'Planeta Namekusei' },

@@ -56,6 +56,10 @@ export function DialogueBox({ dialogue, onAdvance, onSelectChoice }: DialogueBox
 
   const isDoneTyping = dialogue.text.length >= dialogue.fullText.length;
 
+  if (!dialogue.fullText || !dialogue.fullText.trim()) {
+    return null;
+  }
+
   return (
     <div className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 sm:px-6 sm:pb-6">
       <div

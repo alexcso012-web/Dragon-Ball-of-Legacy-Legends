@@ -162,28 +162,41 @@ export function getAbelZenkaiStats(stage: number): {
 }
 
 export const LSSJ_MULTIPLIERS = {
-  str: 3.1,
-  kiPow: 3.0,
-  def: 2.0,
-  kiDef: 1.85,
-  spd: 1.52,
+  str: 2.35,
+  kiPow: 2.3,
+  def: 1.55,
+  kiDef: 1.45,
+  spd: 1.32,
 } as const;
 
 export const LSSJ_FP_MULTIPLIERS = {
-  str: 3.45,
-  kiPow: 3.4,
-  def: 2.2,
-  kiDef: 2.05,
-  spd: 1.58,
+  str: 2.65,
+  kiPow: 2.6,
+  def: 1.72,
+  kiDef: 1.62,
+  spd: 1.38,
 } as const;
 
 export const LSSJ2_MULTIPLIERS = {
-  str: 4.1,
-  kiPow: 4.05,
-  def: 2.4,
-  kiDef: 2.25,
-  spd: 1.68,
+  str: 3.1,
+  kiPow: 3.05,
+  def: 1.9,
+  kiDef: 1.8,
+  spd: 1.48,
 } as const;
+
+export function getBaseCharacterFamily(id: string): string {
+  if (id === 'liam' || id.startsWith('liam_')) return 'liam';
+  if (id === 'abel' || id.startsWith('abel_')) return 'abel';
+  if (id === 'goku' || id.startsWith('goku_')) return 'goku';
+  if (id === 'bulma' || id.startsWith('bulma_')) return 'bulma';
+  if (id === 'yoru' || id.startsWith('yoru_')) return 'yoru';
+  if (id === 'vegeta' || id === 'great_ape_vegeta') return 'vegeta';
+  if (id === 'trunks_future' || id === 'trunks_kid') return 'trunks';
+  if (id === 'frieza_1' || id === 'frieza_2' || id === 'frieza_3' || id === 'frieza_final' || id === 'frieza_wounded' || id === 'mecha_frieza') return 'frieza';
+  if (id === 'cell_perfect' || id === 'cell_super') return 'cell';
+  return id;
+}
 
 export interface DamageInput {
   attackerPower: number;
@@ -268,15 +281,15 @@ export function grantXp(
     next.xp -= next.xpToNext;
     next.level += 1;
     levelsGained += 1;
-    next.maxHp += 32;
-    next.maxKi += 18;
+    next.maxHp += 20;
+    next.maxKi += 12;
     next.hp = next.maxHp;
     next.ki = next.maxKi;
-    next.str += 5;
-    next.def += 4;
-    next.kiDef = (next.kiDef ?? Math.round(stats.def * 0.9)) + 4;
-    next.kiPow += 5;
-    next.spd += 2;
+    next.str += 2;
+    next.def += 2;
+    next.kiDef = (next.kiDef ?? Math.round(stats.def * 0.9)) + 2;
+    next.kiPow += 2;
+    next.spd += 1;
     next.skillPoints += 2;
     next.xpToNext = xpForLevel(next.level);
   }

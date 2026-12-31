@@ -30,6 +30,7 @@ import {
   consumeKi,
   getAbelZenkaiStats,
   getArcLabel,
+  getBaseCharacterFamily,
   getBossAiTuning,
   getBossPhase,
   getDifficultyMultiplier,
@@ -1196,7 +1197,14 @@ export class GameEngine {
       return;
     }
     this.dialogueIdx += 1;
-    this.dialogueCharIdx = 0;
+    while (
+      this.dialogueIdx < this.dialogueQueue.length &&
+      (!this.dialogueQueue[this.dialogueIdx]?.text || !this.dialogueQueue[this.dialogueIdx].text.trim())
+    ) {
+      this.dialogueIdx += 1;
+    }
+    const nextLine = this.dialogueQueue[this.dialogueIdx];
+    this.dialogueCharIdx = nextLine ? Math.min(nextLine.text.length, 4) : 0;
     this.dialogueChoicesVisible = false;
     gameAudio.sfx('menu');
 
@@ -1246,18 +1254,18 @@ export class GameEngine {
       kiDef = Math.round(kiDef * (0.95 + z.statMult * 0.1));
       spd = Math.round(spd * (0.95 + z.statMult * 0.08));
     } else if (this.save.playableCharacter === 'hana') {
-      // Wild Saiyan base strength matching Android 17
-      str = Math.round(str * 1.48);
-      kiPow = Math.round(kiPow * 1.32);
-      def = Math.round(def * 1.36);
-      kiDef = Math.round(kiDef * 1.28);
-      spd = Math.round(spd * 1.32);
+      // Wild Saiyan base strength matching Android 17 without double-scaling
+      str = Math.round(str * 1.18);
+      kiPow = Math.round(kiPow * 1.15);
+      def = Math.round(def * 1.14);
+      kiDef = Math.round(kiDef * 1.12);
+      spd = Math.round(spd * 1.14);
     } else if (this.save.playableCharacter === 'gohan') {
-      str = Math.round(str * 1.45);
-      kiPow = Math.round(kiPow * 1.65);
-      def = Math.round(def * 1.32);
-      kiDef = Math.round(kiDef * 1.42);
-      spd = Math.round(spd * 1.24);
+      str = Math.round(str * 1.16);
+      kiPow = Math.round(kiPow * 1.22);
+      def = Math.round(def * 1.12);
+      kiDef = Math.round(kiDef * 1.16);
+      spd = Math.round(spd * 1.12);
     }
     if (this.pActiveTransform === 'lssj2') {
       str = Math.round(str * (LSSJ2_MULTIPLIERS.str + tree.lssjDmgBonus));
@@ -1397,8 +1405,8 @@ export class GameEngine {
         if (n.hiddenWhenFlag && flags[n.hiddenWhenFlag]) return false;
         // Systemic spar-NPC guard: hide standing spar NPCs ONLY while their boss counterpart is actively alive!
         if (n.id === 'yoru_home_npc' && flags.yoru_spar_start && !flags.yoru_spar_done) return false;
-        if (n.id === 'gohan_lt' && flags.gohan_spar_start && !flags.gohan_spar_done) return false;
-        if (n.id === 'goku_child_bf' && flags.goku_child_spar_start && !flags.goku_child_spar_done) return false;
+        if (n.id === 'gohan_lt' && flags.gohan_spar_start && !flags.gohan_spar_done && !flags.arc2_done) return false;
+        if (n.id === 'goku_child_bf' && flags.goku_child_spar_start && !flags.goku_child_spar_done && !flags.goku_child_done) return false;
         return true;
       })
       .map((n) => ({
@@ -1696,6 +1704,18 @@ export class GameEngine {
     this.pAnimTimer = 0;
     this.pEmote = null;
     this.pEmoteTimer = 0;
+    if (
+      id === 'cs_arc3_34_epilogue_grief' ||
+      id === 'cs_arc3_12_earth_customs' ||
+      id === 'cs_arc3_01_family_dawn' ||
+      id === 'cs_arc3_02_liam_bulma_trunks' ||
+      id === 'cs_arc3_03_yoru_peace'
+    ) {
+      this.pActiveTransform = 'base';
+      this.pLssjActive = false;
+      this.pTransformed = false;
+      this.pKaiokenLevel = 0;
+    }
     this.emitHud();
   }
 
@@ -1872,6 +1892,10 @@ export class GameEngine {
     const action: CutsceneAction = cs.actions[this.csIndex];
     switch (action.type) {
       case 'dialogue':
+        if (!action.text || !action.text.trim()) {
+          this.csIndex += 1;
+          break;
+        }
         this.dialogueQueue = [
           {
             speaker: action.speaker,
@@ -1882,7 +1906,7 @@ export class GameEngine {
           },
         ];
         this.dialogueIdx = 0;
-        this.dialogueCharIdx = 0;
+        this.dialogueCharIdx = Math.min(action.text.length, 4);
         this.dialogueCharTimer = 0;
         this.csWaitingForDialogue = true;
         this.emitHud();
@@ -2928,7 +2952,8 @@ export class GameEngine {
         const dmg = calculateDamage({
           attackerPower: str,
           defenderDefense: e.arch.defense,
-          multiplier: (this.pTransformed ? 1.25 : 1.0) * tree.meleeMult * comboStrMult,
+          // Transform scaling is already applied inside computeEffectiveStats (avoid double-multiplier)
+          multiplier: tree.meleeMult * comboStrMult,
           comboStep: this.pAttackStep,
           isCrit,
           difficultyScale: diffMult,
@@ -3238,6 +3263,12 @@ export class GameEngine {
 
       if (e.onDefeatFlag) {
         this.save.flags[e.onDefeatFlag] = true;
+        if (e.onDefeatFlag === 'arc2_done') {
+          this.save.flags.gohan_spar_done = true;
+        }
+        if (e.onDefeatFlag === 'goku_child_done') {
+          this.save.flags.goku_child_spar_done = true;
+        }
         this.updateArcFromFlag(e.onDefeatFlag);
         this.syncQuestCompletions();
         if (e.onDefeatFlag === 'dojo_1_done' || e.arch.isBoss) {
@@ -3273,7 +3304,8 @@ export class GameEngine {
       vx: dv.x * 340,
       vy: dv.y * 340,
       radius: this.pTransformed ? 8 : 6,
-      damage: Math.round(kiPow * tree.kiPowMult * (this.pTransformed ? 1.65 : 1.18) * diffMult),
+      // kiPow already includes transform scaling from computeEffectiveStats
+      damage: Math.round(kiPow * tree.kiPowMult * 1.12 * diffMult),
       friendly: true,
       life: 1.4,
       color: this.pTransformed ? '#22c55e' : '#38bdf8',
@@ -3726,13 +3758,15 @@ export class GameEngine {
             datingBulma: Boolean(this.save.datingBulma),
             liamDead: Boolean(this.save.liamDead),
           };
-          const lines = DIALOGUES[npc.dialogueId](this.save.flags, this.save.counters, dlgCtx);
+          const lines = DIALOGUES[npc.dialogueId](this.save.flags, this.save.counters, dlgCtx).filter(
+            (l) => Boolean(l.text && l.text.trim())
+          );
           if (lines.length > 0) {
             // Turn NPC toward Liam politely during conversation
             npc.dir = this.getDirToward(this.px - npc.x, this.py - npc.y);
             this.dialogueQueue = lines;
             this.dialogueIdx = 0;
-            this.dialogueCharIdx = 0;
+            this.dialogueCharIdx = Math.min(lines[0].text.length, 4);
             this.dialogueChoicesVisible = false;
             gameAudio.sfx('menu');
             this.emitHud();
@@ -4904,18 +4938,32 @@ export class GameEngine {
     }
 
     const activeCsId = this.activeCutscene?.id;
+    const playerFamily = getBaseCharacterFamily(this.getPlayerSpriteId());
+    const tempFamilies = new Set<string>();
+    for (const n of this.npcs) {
+      if (n.temp && n.visible) {
+        tempFamilies.add(getBaseCharacterFamily(n.character));
+      }
+    }
     const hidePlayerForOrigin =
       activeCsId === 'cs_origin_arrival' ||
       activeCsId === 'cs_origin_first_days' ||
       activeCsId === 'cs_origin_first_months' ||
       activeCsId === 'cs_origin_first_years' ||
       (activeCsId === 'cs_origin_to_childhood' && Boolean(this.csSkyCut));
+    // Hide the playable sprite whenever an active cutscene spawns a scripted actor of the same character family
+    const hidePlayerForCutsceneActor = Boolean(activeCsId && tempFamilies.has(playerFamily));
     // Also hide standing Yoru/Taro NPCs during origin cutscenes so only scripted actors appear
     const hideWorldNpcsForOrigin = Boolean(activeCsId && activeCsId.startsWith('cs_origin_'));
 
     for (const npc of this.npcs) {
       if (!npc.visible) continue;
       if (hideWorldNpcsForOrigin && !npc.temp) continue;
+      if (!npc.temp) {
+        const fam = getBaseCharacterFamily(npc.character);
+        // Never duplicate the currently playable hero or an active scripted cutscene actor of the same character
+        if (fam === playerFamily || tempFamilies.has(fam)) continue;
+      }
       drawList.push({
         y: npc.y,
         draw: () => {
@@ -5000,6 +5048,7 @@ export class GameEngine {
 
     if (!hideWorldNpcsForOrigin) {
       for (const e of this.enemies) {
+        if (activeCsId && e.state === 'ko') continue;
         drawList.push({
           y: e.y,
           draw: () => {
@@ -5018,7 +5067,7 @@ export class GameEngine {
       }
     }
 
-    if (!hidePlayerForOrigin) {
+    if (!hidePlayerForOrigin && !hidePlayerForCutsceneActor) {
       drawList.push({
         y: this.py,
         draw: () => {

@@ -212,7 +212,7 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
   cs_aftermath_wish_plan: {
     id: 'cs_aftermath_wish_plan',
     title: 'O Plano de Resgate',
-    onCompleteCutscene: 'cs_otherworld_arrive',
+    onCompleteCutscene: 'cs_snake_way_start',
     actions: [
       { type: 'camera', x: 11, y: 8, zoom: 2.1, duration: 0.8 },
       { type: 'move', actor: 'bulma_kl', x: 10.5, y: 8.2, duration: 0.6, dir: 'right', async: true },
@@ -223,6 +223,41 @@ export const NAMEK_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'determined', useKeyPortrait: true, text: 'Enquanto isso... espero que o Liam esteja bem onde quer que esteja. Nós vamos trazê-lo de volta.' },
       { type: 'fade', to: 1, color: '#fef08a', duration: 1.0 },
       { type: 'sky_cut', kind: 'otherworld_snake_way', duration: 2.6 },
+    ],
+  },
+
+  cs_snake_way_start: {
+    id: 'cs_snake_way_start',
+    title: 'O Caminho da Serpente',
+    onCompleteFlag: 'snake_way_started',
+    actions: [
+      { type: 'setPlayable', hero: 'liam' },
+      { type: 'teleport', mapId: 'snake_way_map', x: 3, y: 8, dir: 'right' },
+      { type: 'music', track: 'king_kai' },
+      { type: 'tint', tint: 'otherworld', alpha: 0.22, duration: 0.7 },
+      { type: 'fade', to: 0, duration: 0.8 },
+      { type: 'banner', title: 'CAMINHO DA SERPENTE', subtitle: 'Outro Mundo · A Travessia', duration: 2.6 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'shocked', useKeyPortrait: true, text: 'Então este é o Caminho da Serpente... nuvens infinitas abaixo de mim! Não posso parar — preciso chegar ao Senhor Kaioh!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'determined', useKeyPortrait: true, text: 'Vou superar os guardiões desta estrada e provar que mereço treinar no Outro Mundo.' },
+      { type: 'camera', x: 8, y: 8, reset: true, duration: 0.45 },
+    ],
+  },
+
+  cs_side_namek_elders_lore: {
+    id: 'cs_side_namek_elders_lore',
+    title: 'As Árvores Ajisa e a Memória de Namek',
+    onCompleteFlag: 'side_namek_elders_done',
+    actions: [
+      { type: 'tint', tint: 'dawn', alpha: 0.18, duration: 0.6 },
+      { type: 'spawn', actor: 'cs_ml_moori', character: 'moori', x: 12.2, y: 5.2, dir: 'down', name: 'Ancião Moori' },
+      { type: 'spawn', actor: 'cs_ml_dende', character: 'dende', x: 14.4, y: 5.4, dir: 'left', name: 'Dende' },
+      { type: 'camera', x: 13.2, y: 5.8, zoom: 2.25, duration: 0.6 },
+      { type: 'dialogue', speaker: 'Ancião Moori', character: 'moori', expression: 'neutral', text: 'Antes de Freeza, nossa geração passou séculos replantando árvores ajisa depois de uma tempestade cósmica.' },
+      { type: 'dialogue', speaker: 'Dende', character: 'dende', expression: 'happy', text: 'Cada árvore guarda o canto do vento de Namekusei. Quando vencermos, queremos mostrar a paz deste céu aos seus amigos!' },
+      { type: 'dialogue', speaker: 'Ancião Moori', character: 'moori', expression: 'smiling', text: 'Vocês honram o sangue que corre também em Piccolo. Que a esperança guie seus passos.' },
+      { type: 'tint', tint: 'none', alpha: 0, duration: 0.45 },
+      { type: 'remove', actor: 'cs_ml_moori' },
+      { type: 'remove', actor: 'cs_ml_dende' },
     ],
   },
 
@@ -1187,8 +1222,35 @@ export const NAMEK_DIALOGUES: Record<string, (flags: Record<string, boolean>, co
   piccolo_namek: () => [
     { speaker: 'Piccolo', character: 'piccolo', expression: 'neutral', text: 'Mantenha o foco. Aqui o ar é calmo, mas a tempestade já começou.' },
   ],
-  moori_village: () => [
-    { speaker: 'Ancião Moori', character: 'moori', expression: 'neutral', text: 'Obrigado por defenderem nossa vila, guerreiros da Terra. A Fortaleza de Freeza fica ao norte.' },
+  moori_village: (flags) => [
+    {
+      speaker: 'Ancião Moori',
+      character: 'moori',
+      expression: 'neutral',
+      text: 'Obrigado por defenderem nossa vila, guerreiros da Terra. A Fortaleza de Freeza fica ao norte.',
+      choices: [
+        ...(!flags.side_namek_elders_done
+          ? [{ label: 'Ouvir a história das árvores ajisa', startCutscene: 'cs_side_namek_elders_lore' }]
+          : []),
+        { label: 'Seguiremos protegendo Namek!' },
+      ],
+    },
+  ],
+  sw_oni_guard: (flags) => [
+    {
+      speaker: 'Ogro Guardião',
+      character: 'elder',
+      expression: flags.snake_way_cleared ? 'happy' : 'determined',
+      text: flags.snake_way_cleared
+        ? 'Você já provou sua determinação! Siga para o leste até o Planeta do Senhor Kaioh.'
+        : 'Alto lá, viajante! Muitos desistem no meio do Caminho da Serpente. Você promete nunca cair da estrada nem desistir da Terra?',
+      choices: flags.snake_way_cleared
+        ? [{ label: 'Obrigado pela passagem!' }]
+        : [
+            { label: 'Eu juro atravessar até o fim!', setFlag: 'snake_way_cleared', heal: true },
+            { label: 'Ainda estou recuperando o fôlego.' },
+          ],
+    },
   ],
   dende_village: (flags) => [
     {
