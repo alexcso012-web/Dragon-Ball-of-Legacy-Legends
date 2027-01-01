@@ -897,9 +897,6 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
         useKeyPortrait: true,
         text,
         choices: [
-          ...(flags.arc4_started && !flags.s_a4_yoru_tea_done
-            ? [{ label: 'Tomar chá de bambu e recordar o vale (Opcional)', setFlag: 's_a4_yoru_tea_done', affection: 1, bondKey: 'yoruBond' as const }]
-            : []),
           { label: 'Obrigado por tudo, mãe.' },
         ],
       },
@@ -943,9 +940,6 @@ export const ARC3_DIALOGUES: Record<string, (flags: Record<string, boolean>, cou
           : []),
         ...(!flags.side_arc3_hana_trust_done && flags.arc3_hana_lessons_done
           ? [{ label: 'Caminhar sob as estrelas com Abel e Hana', startCutscene: 'cs_side_arc3_hana_trust_walk', affection: 1, bondKey: 'abelBond' as const }]
-          : []),
-        ...(flags.arc4_started && !flags.arc4_hana_dead && !flags.s_a4_hana_garden_done
-          ? [{ label: 'Cuidar das flores para o amanhã (Opcional)', setFlag: 's_a4_hana_garden_done', affection: 1, bondKey: 'abelBond' as const }]
           : []),
         { label: 'Sorrir para Hana.' },
       ],

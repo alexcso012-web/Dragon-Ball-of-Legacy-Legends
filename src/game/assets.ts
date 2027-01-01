@@ -25,5 +25,11 @@ export const GAME_ASSETS = {
     majin_buu: '/src/assets/images/majin_buu_portrait_1798688745935.jpg',
     super_buu: '/src/assets/images/majin_buu_portrait_1798688745935.jpg',
     kid_buu: '/src/assets/images/majin_buu_portrait_1798688745935.jpg',
+    goku: '/src/assets/images/goku_portrait_1798843708891.jpg',
+    gohan: '/src/assets/images/gohan_portrait_1798843709939.jpg',
+    piccolo: '/src/assets/images/piccolo_portrait_1798843709641.jpg',
+    kuririn: '/src/assets/images/kuririn_portrait_1798843710355.jpg',
+    bra: '/src/assets/images/bra_portrait_1798843711429.jpg',
+    liabel: '/src/assets/images/liabel_portrait_1798843711184.jpg',
   } as Record<string, string>,
 } as const;

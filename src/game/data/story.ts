@@ -1044,6 +1044,8 @@ export const CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'smiling', useKeyPortrait: true, text: 'Sempre achei incrível como você enxerga soluções onde ninguém vê nada. Parece até mágica.' },
       { type: 'emote', actor: 'cs_tb_bulma', emote: 'heart', duration: 0.7 },
       { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'smiling', text: 'É ciência, bobinho! Toma esta cápsula médica — quando for ao torneio, vê se não perde na primeira luta!' },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_teen', expression: 'neutral', useKeyPortrait: true, text: 'Às vezes tenho um sonho estranho sobre um céu vermelho e alguém me esperando lá em cima... mas estar aqui com você e minha mãe me lembra quem eu realmente sou.' },
+      { type: 'dialogue', speaker: 'Bulma', character: 'bulma_teen', expression: 'affectionate', text: 'Ei... se algum dia descobrir de onde veio, não esquece de voltar pra cá me ajudar com a próxima moto, tá?' },
       { type: 'remove', actor: 'cs_tb_bulma' },
     ],
   },

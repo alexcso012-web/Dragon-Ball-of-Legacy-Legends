@@ -177,9 +177,9 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
 
         {/* Top-center: Boss bar when fighting a boss (independent full HP bar per phase) */}
         {hud.boss && !hud.letterbox && (
-          <div className="rpg-panel-amber rounded-md px-3 py-1.5 w-full max-w-[360px] hidden sm:block">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-sm font-extrabold tracking-wide text-amber-300 truncate">
+          <div className="rpg-panel-amber rounded-md px-3 py-1.5 w-full max-w-[460px] hidden sm:block">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-display text-sm font-extrabold tracking-wide text-amber-300 whitespace-nowrap">
                 {hud.boss.name}
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -389,7 +389,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
 
       {/* Toast message */}
       {hud.toast && !hud.dialogue && !hud.beamClash && (
-        <div className="pointer-events-none fixed left-1/2 bottom-20 sm:bottom-16 -translate-x-1/2 rpg-panel rounded-md px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 whitespace-nowrap max-w-[92vw] truncate">
+        <div className="pointer-events-none fixed left-1/2 bottom-48 sm:bottom-16 -translate-x-1/2 z-30 rpg-panel rounded-md px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 whitespace-nowrap max-w-[92vw] truncate">
           {hud.toast}
         </div>
       )}
@@ -419,7 +419,7 @@ export function HUD({ hud, onPause, onToggleMute, onQuickSave, onInteract, onBea
           <button
             type="button"
             onClick={onInteract}
-            className="pointer-events-auto rpg-btn mx-auto rounded-md border-2 border-amber-300 bg-[#0d1526]/95 px-4 py-1.5 text-xs font-bold text-amber-200 shadow-lg hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
+            className="pointer-events-auto rpg-btn fixed left-1/2 -translate-x-1/2 bottom-36 md:static md:translate-x-0 md:mx-auto z-20 rounded-md border-2 border-amber-300 bg-[#0d1526]/95 px-4 py-1.5 text-xs font-bold text-amber-200 shadow-lg hover:bg-amber-500 hover:text-slate-950 cursor-pointer whitespace-nowrap"
           >
             {adaptPrompt(hud.interactPrompt)}
           </button>

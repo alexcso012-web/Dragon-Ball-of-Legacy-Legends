@@ -725,6 +725,45 @@ export function renderPixelPortrait(
         ctx.moveTo(31, shY + 4); ctx.lineTo(50, shY + 28);
         ctx.moveTo(65, shY + 4); ctx.lineTo(46, shY + 28);
         ctx.stroke();
+      } else if (ch === 'dende') {
+        // Earth Guardian high golden collar & white sash
+        r(ctx, 30, shY - 2, 36, 10, '#f8fafc');
+        r(ctx, 32, shY + 1, 32, 6, '#f59e0b');
+        r(ctx, 43, shY + 7, 10, 24, '#f8fafc');
+      } else if (ch === 'mr_satan') {
+        // Championship lapel gold trim + chest hair + belt emblem hint
+        r(ctx, 38, shY + 6, 20, 14, p.skin);
+        r(ctx, 42, shY + 9, 12, 8, '#1f2937');
+        r(ctx, 28, shY + 2, 10, 28, '#dc2626');
+        r(ctx, 58, shY + 2, 10, 28, '#dc2626');
+        r(ctx, 32, shY + 22, 32, 10, '#facc15');
+        r(ctx, 42, shY + 24, 12, 6, '#b45309');
+      } else if (ch === 'buutenks') {
+        // Gotenks iconic black/yellow fusion vest
+        r(ctx, shX + 2, shY + 2, shW - 4, 32, '#0f172a');
+        r(ctx, 36, shY + 4, 24, 28, p.skin);
+        r(ctx, 22, shY + 2, 16, 12, '#facc15');
+        r(ctx, 58, shY + 2, 16, 12, '#facc15');
+        r(ctx, 26, shY + 12, 12, 22, '#0f172a');
+        r(ctx, 58, shY + 12, 12, 22, '#0f172a');
+      } else if (ch === 'buuhan') {
+        // Gohan orange gi over blue undershirt
+        r(ctx, 34, shY + 2, 28, 30, '#1d4ed8');
+        r(ctx, shX + 2, shY + 4, 20, 30, '#ea580c');
+        r(ctx, shX + shW - 22, shY + 4, 20, 30, '#ea580c');
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(28, shY + 4); ctx.lineTo(48, shY + 28);
+        ctx.moveTo(68, shY + 4); ctx.lineTo(48, shY + 28);
+        ctx.stroke();
+      } else if (ch === 'vegetto') {
+        // Vegetto iconic blue outer gi + orange undershirt
+        r(ctx, 34, shY + 2, 28, 30, '#ea580c');
+        r(ctx, shX, shY + 4, 22, 30, '#1d4ed8');
+        r(ctx, shX + shW - 22, shY + 4, 22, 30, '#1d4ed8');
+        r(ctx, 30, shY + 1, 10, 12, '#1e3a8a');
+        r(ctx, 56, shY + 1, 10, 12, '#1e3a8a');
       }
     }
   }
@@ -744,8 +783,11 @@ export function renderPixelPortrait(
   r(ctx, headX + headW - 2, earY, 7, 11, '#090d16');
   r(ctx, headX + headW - 1, earY + 2, 4, 7, p.skin);
   if (p.earrings) {
-    r(ctx, headX - 3, earY + 9, 4, 4, '#facc15');
-    r(ctx, headX + headW - 1, earY + 9, 4, 4, '#facc15');
+    // Potara earrings (glowing golden orbs)
+    r(ctx, headX - 4, earY + 9, 6, 6, '#090d16');
+    r(ctx, headX - 3, earY + 10, 4, 4, '#facc15');
+    r(ctx, headX + headW - 2, earY + 9, 6, 6, '#090d16');
+    r(ctx, headX + headW - 1, earY + 10, 4, 4, '#facc15');
   }
 
   // Head silhouette with rounded chin
@@ -902,6 +944,18 @@ export function renderPixelPortrait(
       ctx.moveTo(headX + 4, headY + 6); ctx.lineTo(headX + 16, headY + 18); ctx.lineTo(headX + 20, headY + 6); ctx.fill();
       ctx.beginPath();
       ctx.moveTo(headX + 20, headY + 6); ctx.lineTo(headX + 28, headY + 16); ctx.lineTo(headX + 36, headY + 6); ctx.fill();
+    } else if (ch === 'mr_satan') {
+      // Iconic towering curly afro + sideburns!
+      r(ctx, headX - 10, headY - 12, headW + 20, 26, '#090d16');
+      r(ctx, headX - 8, headY - 10, headW + 16, 22, p.hair);
+      r(ctx, headX - 12, headY - 2, 14, 16, '#090d16');
+      r(ctx, headX - 10, headY, 10, 12, p.hair);
+      r(ctx, headX + headW - 2, headY - 2, 14, 16, '#090d16');
+      r(ctx, headX + headW, headY, 10, 12, p.hair);
+      r(ctx, headX + 4, headY - 8, headW - 12, 6, p.hairHi);
+      // Bold sideburns
+      r(ctx, headX - 2, headY + 12, 6, 18, p.hair);
+      r(ctx, headX + headW - 4, headY + 12, 6, 18, p.hair);
     } else {
       r(ctx, headX - 2, headY - 4, headW + 4, 14, '#090d16');
       r(ctx, headX, headY - 2, headW, 11, p.hair);
@@ -947,6 +1001,21 @@ export function renderPixelPortrait(
       r(ctx, headX - 2, headY + headH + 2, 10, 6, '#facc15');
       r(ctx, headX + headW - 8, headY + headH + 2, 10, 6, '#facc15');
     }
+  } else if (ch === 'dende' || ch === 'kami' || ch === 'moori') {
+    // Expressive Namekian antennae + pointed crown lines
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(36, headY + 6); ctx.quadraticCurveTo(30, headY - 6, 26, headY + 4);
+    ctx.moveTo(60, headY + 6); ctx.quadraticCurveTo(66, headY - 6, 70, headY + 4);
+    ctx.stroke();
+    ctx.strokeStyle = p.skin;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(36, headY + 6); ctx.quadraticCurveTo(30, headY - 6, 26, headY + 4);
+    ctx.moveTo(60, headY + 6); ctx.quadraticCurveTo(66, headY - 6, 70, headY + 4);
+    ctx.stroke();
+    r(ctx, headX + 10, headY + 2, headW - 20, 4, p.skinHi);
   } else if (ch === 'kuririn') {
     r(ctx, 41, headY + 9, 2, 2, '#7c2d12');
     r(ctx, 47, headY + 9, 2, 2, '#7c2d12');
@@ -1148,8 +1217,20 @@ export function renderPixelPortrait(
   }
 
   if (p.ikari) {
-    ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+    ctx.strokeStyle =
+      ch === 'liabel_lssj_ikari2'
+        ? 'rgba(244, 63, 94, 0.9)'
+        : ch === 'liam_ssj4'
+          ? 'rgba(251, 113, 133, 0.9)'
+          : ch === 'abel_ssj_ikari'
+            ? 'rgba(250, 204, 21, 0.9)'
+            : 'rgba(74, 222, 128, 0.85)';
     ctx.lineWidth = 3;
     ctx.strokeRect(2, 2, w - 4, h - 4);
+    if (ch === 'liabel_lssj_ikari2' || ch === 'abel_ssj_ikari') {
+      ctx.strokeStyle = 'rgba(132, 204, 22, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+    }
   }
 }

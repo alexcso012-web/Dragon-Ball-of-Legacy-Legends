@@ -1497,6 +1497,8 @@ export class GameEngine {
         if (n.id === 'yoru_home_npc' && flags.yoru_spar_start && !flags.yoru_spar_done) return false;
         if (n.id === 'gohan_lt' && flags.gohan_spar_start && !flags.gohan_spar_done && !flags.arc2_done) return false;
         if (n.id === 'goku_child_bf' && flags.goku_child_spar_start && !flags.goku_child_spar_done && !flags.goku_child_done) return false;
+        // Hide earlier-arc Hana in Residência Briefs once her Epilogue version spawns (arc4_s10_done)
+        if (n.id === 'hana_bh' && flags.arc4_s10_done) return false;
         return true;
       })
       .map((n) => ({
@@ -3352,6 +3354,23 @@ export class GameEngine {
       return;
     }
 
+    // Tactical anti-regeneration mechanic: Ki/Special attacks shatter Majin Buu's regen cycle!
+    const isBuuBoss =
+      e.kind === 'majin_buu_boss' ||
+      e.kind === 'buutenks_boss' ||
+      e.kind === 'buuhan_boss' ||
+      e.kind === 'kid_buu_boss';
+    if (isBuuBoss && isSpecial && this.buuRegenTimer > 0.4) {
+      this.buuRegenTimer = 0;
+      e.state = 'recover';
+      e.stateTimer = Math.max(e.stateTimer, 0.42);
+      e.pendingAttack = null;
+      this.spawnFloat(e.x, e.y - 44, 'REGEN QUEBRADA!', '#38bdf8', true);
+      this.emitParticles(e.x, e.y - 14, 18, '#38bdf8', 150, 3.6);
+      this.buuRegenNotice = { text: `Técnica de Ki interrompeu a regeneração de ${e.arch.name}!`, timer: 2.2 };
+      this.addTrauma(0.28);
+    }
+
     // Phase-scaled damage cap, independent full phase bars, kiDefense, and anti-spam resistance for bosses
     let appliedDmg = dmg;
     const totalPhases = e.arch.phases ?? 1;
@@ -4392,11 +4411,17 @@ export class GameEngine {
         if (p >= 2 && e.attackPatternIdx === 2) return 'beam';
         return 'charge';
       case 'buutenks_boss':
-      case 'buuhan_boss':
-        if (e.attackPatternIdx === 0) return 'beam';
+        // High-speed aggressive fusion: relentless rushdown + barrages
+        if (e.attackPatternIdx === 0) return 'charge';
         if (e.attackPatternIdx === 1) return 'barrage';
-        if (p >= 2 && e.attackPatternIdx === 2) return 'guard';
-        return 'slam';
+        if (e.attackPatternIdx === 2) return p >= 2 ? 'beam' : 'charge';
+        return 'barrage';
+      case 'buuhan_boss':
+        // Tactical genius: counter-guard -> sweeping beam -> heavy AoE slam
+        if (e.attackPatternIdx === 0) return 'guard';
+        if (e.attackPatternIdx === 1) return 'beam';
+        if (p >= 2 && e.attackPatternIdx === 2) return 'slam';
+        return p >= 3 ? 'barrage' : 'beam';
       case 'kid_buu_boss':
         if (e.attackPatternIdx === 0) return 'barrage';
         if (e.attackPatternIdx === 1) return 'charge';

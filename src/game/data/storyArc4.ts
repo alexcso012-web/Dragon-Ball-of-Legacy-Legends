@@ -796,6 +796,152 @@ export const ARC4_CUTSCENES: Record<string, CutsceneDef> = {
       { type: 'ending' },
     ],
   },
+
+  // ---------- 6 MISSÕES SECUNDÁRIAS ANIMADAS — ARCO 4 ----------
+  cs_side_a4_yoru_tea: {
+    id: 'cs_side_a4_yoru_tea',
+    title: 'Chá de Bambu sob a Brisa',
+    onCompleteFlag: 's_a4_yoru_tea_done',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'camera', x: 15, y: 7.5, duration: 0.45, zoom: 2.25 },
+      { type: 'effect', kind: 'season_petals', duration: 2.2, async: true },
+      { type: 'spawn', actor: 'cs_yoru_tea', character: 'yoru', name: 'Yoru', x: 15, y: 7, dir: 'down' },
+      { type: 'move', actor: 'player', x: 14, y: 8, duration: 0.5, dir: 'right' },
+      { type: 'emote', actor: 'cs_yoru_tea', emote: 'music', duration: 0.9 },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Sente-se um instante, querido. O chá de bambu ainda tem o mesmo aroma daquela cabana no Monte Paozu.' },
+      { type: 'dialogue', speaker: 'Yoru', character: 'yoru', expression: 'affectionate', useKeyPortrait: true, text: 'Quando te encontrei no meio da floresta, você cabia nos meus braços. Hoje protege mundos inteiros... e ainda assim nunca esqueceu o caminho de casa.' },
+      { type: 'emote', actor: 'player', emote: 'heart', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'emotional', useKeyPortrait: true, text: 'Foi a sua mão que me ensinou que força de verdade nasce da paz que a gente escolhe defender, mãe.' },
+      { type: 'effect', kind: 'aura_burst', color: '#fef08a', duration: 0.55 },
+      { type: 'sfx', id: 'pickup' },
+      { type: 'healFull' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'O vínculo com Yoru aqueceu seu coração. HP e Ki restaurados completamente!' },
+      { type: 'remove', actor: 'cs_yoru_tea' },
+      { type: 'camera', x: 13, y: 8.5, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_side_a4_hana_garden: {
+    id: 'cs_side_a4_hana_garden',
+    title: 'Flores para o Amanhã',
+    onCompleteFlag: 's_a4_hana_garden_done',
+    actions: [
+      { type: 'music', track: 'village' },
+      { type: 'camera', x: 17.5, y: 11, duration: 0.45, zoom: 2.3 },
+      { type: 'effect', kind: 'season_petals', duration: 2.4, async: true },
+      { type: 'spawn', actor: 'cs_hana_g', character: 'hana', name: 'Hana', x: 18, y: 11, dir: 'left' },
+      { type: 'spawn', actor: 'cs_abel_g', character: 'abel', name: 'Abel', x: 16.5, y: 11, dir: 'right' },
+      { type: 'move', actor: 'player', x: 17.2, y: 12.2, duration: 0.5, dir: 'up' },
+      { type: 'emote', actor: 'cs_hana_g', emote: 'spark', duration: 0.9 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Estas pétalas cresceram fortes porque ninguém desistiu delas durante o inverno.' },
+      { type: 'anim', actor: 'cs_abel_g', anim: 'smile', duration: 0.5, async: true },
+      { type: 'dialogue', speaker: 'Abel', character: 'abel', expression: 'affectionate', useKeyPortrait: true, text: 'Depois que tudo isso passar, vou ajudar você a replantar o vale inteiro, Hana.' },
+      { type: 'emote', actor: 'cs_hana_g', emote: 'heart', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Hana', character: 'hana', expression: 'affectionate', text: 'Obrigada... por me ensinar que até quem foi feito para lutar pode escolher cultivar a vida.' },
+      { type: 'effect', kind: 'flash', color: '#fce7f3', duration: 0.35 },
+      { type: 'sfx', id: 'pickup' },
+      { type: 'remove', actor: 'cs_hana_g' },
+      { type: 'remove', actor: 'cs_abel_g' },
+      { type: 'camera', x: 13, y: 9, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_side_a4_kids_race: {
+    id: 'cs_side_a4_kids_race',
+    title: 'Corrida dos Pequenos Saiyajins',
+    onCompleteFlag: 's_a4_kids_race_done',
+    actions: [
+      { type: 'music', track: 'tournament' },
+      { type: 'camera', x: 10.5, y: 12.5, duration: 0.4, zoom: 2.05 },
+      { type: 'spawn', actor: 'cs_goten_r', character: 'goten', name: 'Goten', x: 7, y: 12.5, dir: 'right' },
+      { type: 'spawn', actor: 'cs_trunks_r', character: 'trunks_kid', name: 'Trunks', x: 8, y: 13.5, dir: 'right' },
+      { type: 'emote', actor: 'cs_goten_r', emote: '!', duration: 0.65 },
+      { type: 'dialogue', speaker: 'Goten', character: 'goten', expression: 'happy', text: 'Três... dois... um... QUEM CHEGAR NA LINHA DO TATAME PRIMEIRO PAGA O LANCHE!' },
+      { type: 'move', actor: 'cs_goten_r', x: 14.5, y: 12.2, duration: 0.42, dir: 'right', async: true },
+      { type: 'move', actor: 'cs_trunks_r', x: 14.8, y: 13.2, duration: 0.45, dir: 'right', async: true },
+      { type: 'effect', kind: 'smoke', x: 11, y: 12.8, color: '#fde68a', duration: 0.5 },
+      { type: 'sfx', id: 'dash' },
+      { type: 'move', actor: 'player', x: 14, y: 12.7, duration: 0.48, dir: 'right' },
+      { type: 'emote', actor: 'cs_trunks_r', emote: 'spark', duration: 0.8 },
+      { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'happy', text: 'Haha! Ganhei por um fio de cabelo! E nem precisei virar Super Saiyajin!' },
+      { type: 'dialogue', speaker: 'Goten', character: 'goten', expression: 'smiling', text: 'Valeu por correr com a gente! A gente vai ficar forte igualzinho ao meu pai e ao tio Liam!' },
+      { type: 'effect', kind: 'aura_burst', color: '#facc15', duration: 0.45 },
+      { type: 'remove', actor: 'cs_goten_r' },
+      { type: 'remove', actor: 'cs_trunks_r' },
+      { type: 'camera', x: 11.5, y: 12.5, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_side_a4_satan_crowd: {
+    id: 'cs_side_a4_satan_crowd',
+    title: 'Os Bastidores do Campeão',
+    onCompleteFlag: 's_a4_satan_crowd_done',
+    actions: [
+      { type: 'music', track: 'tournament' },
+      { type: 'camera', x: 8, y: 14, duration: 0.4, zoom: 2.2 },
+      { type: 'spawn', actor: 'cs_satan_c', character: 'mr_satan', name: 'Mr. Satan', x: 6.5, y: 14, dir: 'right' },
+      { type: 'move', actor: 'player', x: 8.2, y: 14, duration: 0.45, dir: 'left' },
+      { type: 'emote', actor: 'cs_satan_c', emote: 'sweat', duration: 0.85 },
+      { type: 'dialogue', speaker: 'Mr. Satan', character: 'mr_satan', expression: 'worried', text: 'Psst! Ei, garotão! A torcida está pedindo um autógrafo a cada cinco segundos e a minha mão já tá dormente!' },
+      { type: 'anim', actor: 'cs_satan_c', anim: 'wave', duration: 0.5, async: true },
+      { type: 'dialogue', speaker: 'Mr. Satan', character: 'mr_satan', expression: 'determined', text: 'Mas quer saber? Enquanto eles acreditarem que o mundo está seguro, eu seguro esse microfone até o fim!' },
+      { type: 'emote', actor: 'player', emote: 'music', duration: 0.85 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam', expression: 'smiling', useKeyPortrait: true, text: 'Às vezes dar coragem pras pessoas comuns vale tanto quanto qualquer golpe de Ki, Mr. Satan.' },
+      { type: 'effect', kind: 'aura_burst', color: '#fbbf24', duration: 0.5 },
+      { type: 'sfx', id: 'pickup' },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'Você ajudou a organizar a multidão nos bastidores! Todos aplaudiram ainda mais alto.' },
+      { type: 'remove', actor: 'cs_satan_c' },
+      { type: 'camera', x: 11, y: 13, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_side_a4_kids_drill: {
+    id: 'cs_side_a4_kids_drill',
+    title: 'Sintonia de Ki na Plataforma',
+    onCompleteFlag: 's_a4_kids_drill_done',
+    actions: [
+      { type: 'music', track: 'training' },
+      { type: 'camera', x: 11.5, y: 10.5, duration: 0.4, zoom: 2.15 },
+      { type: 'spawn', actor: 'cs_goten_d', character: 'goten', name: 'Goten', x: 10.5, y: 10.5, dir: 'right' },
+      { type: 'spawn', actor: 'cs_trunks_d', character: 'trunks_kid', name: 'Trunks', x: 12.8, y: 10.5, dir: 'left' },
+      { type: 'effect', kind: 'aura_burst', color: '#38bdf8', duration: 0.6 },
+      { type: 'sfx', id: 'power_up' },
+      { type: 'dialogue', speaker: 'Goten', character: 'goten', expression: 'determined', text: 'Agora! Respira fundo... sente o Ki do Trunks e iguala o ritmo!' },
+      { type: 'dialogue', speaker: 'Trunks', character: 'trunks_kid', expression: 'determined', text: 'Tô tentando! Não espirra agora, Goten, senão a gente sai torto de novo!' },
+      { type: 'effect', kind: 'impact', x: 11.6, y: 10.3, color: '#fef08a', duration: 0.45 },
+      { type: 'effect', kind: 'shake', duration: 0.25 },
+      { type: 'emote', actor: 'cs_goten_d', emote: 'spark', duration: 0.9 },
+      { type: 'dialogue', speaker: 'Narrador', expression: 'neutral', text: 'As duas auras se alinharam perfeitamente por um instante luminoso — a promessa de uma fusão ainda maior no futuro!' },
+      { type: 'remove', actor: 'cs_goten_d' },
+      { type: 'remove', actor: 'cs_trunks_d' },
+      { type: 'camera', x: 12, y: 11, duration: 0.3, reset: true },
+    ],
+  },
+
+  cs_side_a4_bra_promise: {
+    id: 'cs_side_a4_bra_promise',
+    title: 'A Promessa para a Nova Geração',
+    onCompleteFlag: 's_a4_bra_promise_done',
+    actions: [
+      { type: 'music', track: 'rebirth' },
+      { type: 'camera', x: 11.5, y: 11.5, duration: 0.45, zoom: 2.25 },
+      { type: 'effect', kind: 'season_petals', duration: 2.4, async: true },
+      { type: 'spawn', actor: 'cs_bra_p', character: 'bra', name: 'Bra', x: 10.5, y: 12, dir: 'right' },
+      { type: 'spawn', actor: 'cs_renji_p', character: 'renji_kid', name: 'Renji', x: 12.8, y: 12, dir: 'left' },
+      { type: 'move', actor: 'player', x: 11.6, y: 10.8, duration: 0.45, dir: 'down' },
+      { type: 'emote', actor: 'cs_bra_p', emote: 'spark', duration: 0.85 },
+      { type: 'dialogue', speaker: 'Bra', character: 'bra', expression: 'happy', text: 'Papai! Quando eu crescer, você vai me ensinar aquele golpe que ilumina o céu inteiro?' },
+      { type: 'dialogue', speaker: 'Renji', character: 'renji_kid', expression: 'determined', text: 'Eu também quero aprender, tio Liam! Vou proteger todo mundo igual ao meu pai!' },
+      { type: 'emote', actor: 'player', emote: 'heart', duration: 1.0 },
+      { type: 'dialogue', speaker: 'Liam', character: 'liam_reborn', expression: 'smiling', useKeyPortrait: true, text: 'Eu prometo. Enquanto houver alguém disposto a proteger quem ama, o legado Saiyajin nunca vai acabar.' },
+      { type: 'effect', kind: 'aura_burst', color: '#facc15', duration: 0.6 },
+      { type: 'sfx', id: 'pickup' },
+      { type: 'remove', actor: 'cs_bra_p' },
+      { type: 'remove', actor: 'cs_renji_p' },
+      { type: 'camera', x: 12, y: 10, duration: 0.3, reset: true },
+    ],
+  },
 };
 
 // =========================================================
@@ -911,7 +1057,21 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         },
       ];
     }
-    return [{ speaker: 'Yoru', character: 'yoru', expression: 'smiling', useKeyPortrait: true, text: 'Que casa cheia de amor e lembranças boas.' }];
+    return [
+      {
+        speaker: 'Yoru',
+        character: 'yoru',
+        expression: 'smiling',
+        useKeyPortrait: true,
+        text: 'Que casa cheia de amor e lembranças boas.',
+        choices: [
+          ...(!flags.s_a4_yoru_tea_done
+            ? [{ label: 'Tomar chá de bambu e recordar o vale (Opcional)', startCutscene: 'cs_side_a4_yoru_tea', affection: 1, bondKey: 'yoruBond' as const }]
+            : []),
+          { label: 'Obrigado por tudo, mãe.' },
+        ],
+      },
+    ];
   },
 
   arc3_abel_home: (flags, counters, ctx) => {
@@ -967,7 +1127,20 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
         },
       ];
     }
-    return [{ speaker: 'Hana', character: 'hana', expression: 'smiling', text: 'Cuide bem do Abel no Torneio.' }];
+    return [
+      {
+        speaker: 'Hana',
+        character: 'hana',
+        expression: 'smiling',
+        text: 'Cuide bem do Abel no Torneio.',
+        choices: [
+          ...(!flags.arc4_hana_dead && !flags.s_a4_hana_garden_done
+            ? [{ label: 'Cuidar das flores para o amanhã (Opcional)', startCutscene: 'cs_side_a4_hana_garden', affection: 1, bondKey: 'abelBond' as const }]
+            : []),
+          { label: 'Vou cuidar de todos, Hana.' },
+        ],
+      },
+    ];
   },
 
   a4_gohan_bh: (flags) => [
@@ -1034,7 +1207,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
       expression: 'happy',
       text: 'Boa sorte, Trunks! E ei, tio Liam — aposta uma corrida de reflexos comigo antes de começar?',
       choices: !flags.s_a4_kids_race_done
-        ? [{ label: 'Aceitar corrida dos pequenos Saiyajins (Opcional)', setFlag: 's_a4_kids_race_done' }]
+        ? [{ label: 'Aceitar corrida dos pequenos Saiyajins (Opcional)', startCutscene: 'cs_side_a4_kids_race' }]
         : [{ label: 'Mandou bem demais, Goten!' }],
     },
   ],
@@ -1077,7 +1250,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           ? [{ label: 'Encerrar conversa do intervalo', setFlag: 'a4_s3_interval_done' }]
           : []),
         ...(flags.arc4_s02_done && !flags.s_a4_satan_crowd_done
-          ? [{ label: 'Ajudar a acalmar os fãs nos bastidores (Opcional)', setFlag: 's_a4_satan_crowd_done' }]
+          ? [{ label: 'Ajudar a acalmar os fãs nos bastidores (Opcional)', startCutscene: 'cs_side_a4_satan_crowd' }]
           : []),
         { label: 'Claro, Mr. Satan...' },
       ],
@@ -1205,7 +1378,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           ? [{ label: 'Acompanhar o controle de Ki de Goten', setFlag: 'a4_s5_goten_ki_done' }]
           : []),
         ...(flags.a4_s5_goten_ki_done && !flags.s_a4_kids_drill_done
-          ? [{ label: 'Desafio extra de foco de Ki (Opcional)', setFlag: 's_a4_kids_drill_done' }]
+          ? [{ label: 'Desafio extra de foco de Ki (Opcional)', startCutscene: 'cs_side_a4_kids_drill' }]
           : []),
         { label: 'Boa, Goten!' },
       ],
@@ -1434,7 +1607,7 @@ export const ARC4_DIALOGUES: Record<string, DialogueFn> = {
           ? [{ label: 'Brincar com Bra', setFlag: 'a4_s11_bra_done' }]
           : []),
         ...(flags.a4_s11_bra_done && !flags.s_a4_bra_promise_done
-          ? [{ label: 'Prometer treinar a nova geração (Opcional)', setFlag: 's_a4_bra_promise_done' }]
+          ? [{ label: 'Prometer treinar a nova geração (Opcional)', startCutscene: 'cs_side_a4_bra_promise' }]
           : []),
         { label: 'Haha, mostra pra ele!' },
       ],
