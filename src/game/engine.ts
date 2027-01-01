@@ -87,6 +87,12 @@ import {
   drawTile,
   type CutscenePropRuntime,
 } from './sprites';
+import {
+  drawTileContactShadow,
+  drawWorldProp,
+  MAP_PROPS,
+  type WorldPropDef,
+} from './worldArt';
 import type {
   CharacterId,
   CutsceneAction,
@@ -4234,7 +4240,82 @@ export class GameEngine {
         }
       }
     }
+    // 3. Optional interactive world props (never shadows chests or NPCs)
+    const prop = this.getNearbyInteractiveProp();
+    if (prop?.interact) {
+      const inter = prop.interact;
+      if (inter.action === 'heal_full') {
+        const eff = this.getEffectiveStats();
+        this.save.stats.hp = eff.maxHp;
+        this.save.stats.ki = eff.maxKi;
+        this.pGhostHp = eff.maxHp;
+        gameAudio.sfx('pickup');
+        this.emitParticles(this.px, this.py - 10, 14, '#4ade80', 95, 2.8);
+        this.spawnFloat(this.px, this.py - 32, 'HP & KI CHEIOS!', '#4ade80', true);
+        this.showToast('Você descansou e recuperou totalmente HP e Ki.');
+        this.emitHud();
+        return true;
+      }
+      if (inter.action === 'heal_ki') {
+        const eff = this.getEffectiveStats();
+        this.save.stats.ki = eff.maxKi;
+        gameAudio.sfx('pickup');
+        this.emitParticles(this.px, this.py - 10, 12, '#38bdf8', 90, 2.6);
+        this.spawnFloat(this.px, this.py - 32, 'KI RESTAURADO!', '#38bdf8', true);
+        this.showToast('Você recuperou o fôlego e restaurou o Ki.');
+        this.emitHud();
+        return true;
+      }
+      if (inter.action === 'computer_info') {
+        const eff = this.getEffectiveStats();
+        const pl = computeDynamicPowerLevel(eff, this.save.stats.level, this.save.stats.powerLevelNarrative);
+        const mapsCount = this.save.discoveredMaps.length;
+        const arcText = getArcLabel(this.save.arc);
+        this.dialogueQueue = [
+          {
+            speaker: 'Terminal Capsule Corp',
+            text: `Registro ativo: Nv. ${this.save.stats.level} · PL ${pl.toLocaleString('pt-BR')} · ${arcText}.`,
+          },
+          {
+            speaker: 'Terminal Capsule Corp',
+            text: `Recursos: ${this.save.stats.zeni.toLocaleString('pt-BR')} Zeni · ${(this.save.zOrbs ?? 0).toLocaleString('pt-BR')} Z-Orbs · ${mapsCount} áreas mapeadas.`,
+          },
+        ];
+        this.dialogueIdx = 0;
+        this.dialogueCharIdx = Math.min(this.dialogueQueue[0].text.length, 6);
+        this.dialogueChoicesVisible = false;
+        gameAudio.sfx('menu');
+        this.emitHud();
+        return true;
+      }
+      if (inter.action === 'dialogue' && inter.text) {
+        this.dialogueQueue = [
+          {
+            speaker: inter.speaker ?? 'Ambiente',
+            text: inter.text,
+          },
+        ];
+        this.dialogueIdx = 0;
+        this.dialogueCharIdx = Math.min(inter.text.length, 6);
+        this.dialogueChoicesVisible = false;
+        gameAudio.sfx('menu');
+        this.emitHud();
+        return true;
+      }
+    }
     return false;
+  }
+
+  private getNearbyInteractiveProp(): WorldPropDef | null {
+    const props = MAP_PROPS[this.map.id];
+    if (!props) return null;
+    for (const p of props) {
+      if (!p.interact) continue;
+      const cx = (p.x + (p.w ?? 1) * 0.5) * TILE_SIZE;
+      const cy = (p.y + (p.h ?? 1) * 0.5) * TILE_SIZE;
+      if (Math.hypot(cx - this.px, cy - this.py) < 40) return p;
+    }
+    return null;
   }
 
   private getInteractPrompt(): string | null {
@@ -4251,7 +4332,8 @@ export class GameEngine {
         return npc.isTravelShrine ? '[E] Viagem Rápida' : `[E] Falar com ${npc.name}`;
       }
     }
-    return null;
+    const prop = this.getNearbyInteractiveProp();
+    return prop?.interact?.label ?? null;
   }
 
   private chooseBossAttack(e: EnemyRuntime, dist: number): EnemyAttackKind {
@@ -5318,7 +5400,20 @@ export class GameEngine {
           w: decodeTile(row[tx - 1] ?? ch),
           e: decodeTile(row[tx + 1] ?? ch),
         };
-        drawTile(ctx, decodeTile(ch), tx * TILE_SIZE, ty * TILE_SIZE, tx, ty, this.time, neighbors);
+        const tile = decodeTile(ch);
+        drawTile(ctx, tile, tx * TILE_SIZE, ty * TILE_SIZE, tx, ty, this.time, neighbors);
+        drawTileContactShadow(ctx, tile, neighbors.n, tx * TILE_SIZE, ty * TILE_SIZE);
+      }
+    }
+
+    // World architectural background & mid props (rugs, pipes, facades, doors, furniture)
+    const mapProps = MAP_PROPS[this.map.id];
+    if (mapProps) {
+      for (const prop of mapProps) {
+        if (prop.layer === 'bg') drawWorldProp(ctx, prop, this.time);
+      }
+      for (const prop of mapProps) {
+        if (prop.layer === 'mid') drawWorldProp(ctx, prop, this.time);
       }
     }
 
@@ -5665,7 +5760,13 @@ export class GameEngine {
           y: e.y,
           draw: () => {
             if (e.state === 'ko') ctx.globalAlpha = Math.max(0, e.koTimer / 0.45);
-            drawEnemySprite(ctx, e.arch.sprite, e.x, e.y, e.dir, e.walkPhase, e.hurtFlash > 0, this.time);
+            drawEnemySprite(ctx, e.arch.sprite, e.x, e.y, e.dir, e.walkPhase, e.hurtFlash > 0, this.time, {
+              attacking: e.state === 'charge' || (e.state === 'windup' && (e.pendingAttack === 'melee' || e.pendingAttack === 'slam')),
+              charging: e.state === 'windup' && (e.pendingAttack === 'beam' || e.pendingAttack === 'barrage' || e.pendingAttack === 'ranged'),
+              blocking: e.state === 'guard',
+              falling: e.state === 'ko',
+              ready: e.state === 'idle' && e.arch.isBoss,
+            });
             ctx.globalAlpha = 1;
             if (!e.arch.isBoss && e.hp < e.maxHp && e.state !== 'ko') {
               const bw = 28;
@@ -5804,6 +5905,13 @@ export class GameEngine {
 
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.draw();
+
+    // Foreground architectural details & lighting (chimney smoke, dome logos, antennas, arches, window glow)
+    if (mapProps) {
+      for (const prop of mapProps) {
+        if (prop.layer === 'fg') drawWorldProp(ctx, prop, this.time);
+      }
+    }
 
     // Active energy beams (Tempest Blast)
     for (const b of this.beams) {
